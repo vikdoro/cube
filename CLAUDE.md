@@ -6,7 +6,7 @@ Tadacube is a mobile-first web game that teaches the beginner method for the 3×
 
 Vue 3 (Composition API) + TypeScript + Vite + Vitest, deployed as static assets on Cloudflare Workers. No router, no backend; progress lives in `localStorage`.
 
-- `src/cube/`: the drills (`drills.ts` undo, `lily.ts`, `cross.ts`, `corners.ts`, `middle.ts`, `yellow.ts`, `edges.ts`), `lastCorners.ts` (the hint for the last step; no drill yet) and `method.ts` (the steps as one path, for the hint and labels outside a drill), pure and stateless, each with a `.test.ts`.
+- `src/cube/`: the drills (`drills.ts` undo, `lily.ts`, `cross.ts`, `corners.ts`, `middle.ts`, `yellow.ts`, `edges.ts`), `lastCorners.ts` (the hint for the last step; no drill yet), `base.ts` (seeing the cube with another colour first) and `method.ts` (the steps as one path, for the hint and labels outside a drill), pure and stateless, each with a `.test.ts`.
 - `src/composables/`: shared app state (`usePlayer`, `usePractice`, `useMethod`, `useSheets`).
 - `src/components/`: UI; sheets are built on `BottomSheet.vue`.
 - `src/board.ts`, `src/storage.ts`, `src/text.ts`: the one board, saved progress, player-facing wording.

@@ -1,4 +1,5 @@
-import { isSolved, type CubeState, type Move } from 'flatcube'
+import { FACES, isSolved, type CubeState, type Face, type Move } from 'flatcube'
+import { moveBack, moveTo, seenFrom } from './base'
 import { isFirstLayer } from './corners'
 import { isCross, isSettled } from './cross'
 import { isYellowEdges } from './edges'
@@ -59,4 +60,51 @@ export function track(progress: Progress, state: CubeState): { progress: Progres
   if (now === progress.best) return { progress: { best: now, below: 0 }, reached: null }
   const below = progress.below + 1
   return { progress: below >= SETTLE_TURNS ? { best: now, below: 0 } : { best: progress.best, below }, reached: null }
+}
+
+/**
+ * Following the method from whichever colour the player builds first (see base.ts): the colour followed, and the
+ * progress of every colour, so one that gets ahead can take over.
+ */
+export interface Tracker { base: Face; progress: Record<Face, Progress> }
+
+// when colours are level, the one followed stays, then white, then the faces in order
+const ranked = (base: Face): Face[] => [base, 'D', ...FACES.filter(f => f !== base && f !== 'D')]
+
+/** The colour furthest along, keeping `base` when level. */
+export function leading(state: CubeState, base: Face = 'D'): Face {
+  let best = base, bestLevel = -1
+  for (const f of ranked(base)) {
+    const l = level(seenFrom(state, f))
+    if (l > bestLevel) { best = f; bestLevel = l }
+  }
+  return best
+}
+
+/** A tracker from a position the player didn't reach by turning: it follows the colour furthest along, white if none is. */
+export function trackerAt(state: CubeState, base?: Face): Tracker {
+  const b = base ?? leading(state)
+  return { base: b, progress: Object.fromEntries(FACES.map(f => [f, progressAt(seenFrom(state, f))])) as Record<Face, Progress> }
+}
+
+/**
+ * A tracker after a turn, and the step to announce, if any. Another colour takes over only when it gets past the best
+ * step of the one followed, not when a routine takes that step apart for a while. With `fixed`, the colour followed
+ * never changes, as in a drill.
+ */
+export function follow(tracker: Tracker, state: CubeState, fixed = false): { tracker: Tracker; reached: Stage | null } {
+  const results = Object.fromEntries(FACES.map(f => [f, track(tracker.progress[f], seenFrom(state, f))])) as Record<Face, ReturnType<typeof track>>
+  const progress = Object.fromEntries(FACES.map(f => [f, results[f].progress])) as Record<Face, Progress>
+  let base = tracker.base
+  if (!fixed) {
+    const ahead = leading(state, base)
+    if (level(seenFrom(state, ahead)) > tracker.progress[base].best) base = ahead
+  }
+  return { tracker: { base, progress }, reached: results[base].reached }
+}
+
+/** The next quarter turn of the method built from `base`, as a turn of the real cube. */
+export function methodHintFrom(state: CubeState, recent: readonly Move[], base: Face): Move | null {
+  const move = methodHint(seenFrom(state, base), recent.map(m => moveTo(m, base)))
+  return move && moveBack(move, base)
 }
