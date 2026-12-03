@@ -11,6 +11,7 @@ import { edgesHint, edgesPuzzle, edgesTurns, isYellowEdges } from '../cube/edges
 import { isPlaced, lastCornersHint, placedPuzzle, placedTurns, twistPuzzle, twistTurns } from '../cube/lastCorners'
 import { loadPractice, savePractice } from '../storage'
 import { board as cube } from '../board'
+import { track, turnsBucket } from '../analytics'
 import { useSheets } from './useSheets'
 
 /** The drill in progress, if any. Replaced as a whole on every change. */
@@ -129,8 +130,16 @@ function startTwist(level = 1) {
   cube.setView(IDENTITY)
 }
 
+/** Report the drill in progress as quit, unless it was done. Called before it is replaced or stopped. */
+function leave() {
+  const d = drill.value
+  if (d && !d.done) track('drill-quit', { drill: d.kind, level: d.level, turns: turnsBucket(d.moves) })
+}
+
 function begin(next: Drill) {
+  leave()
   drill.value = next
+  track('drill-start', { drill: next.kind, level: next.level })
   cube.reset(next.start)
   sheets.close()
   // the steps are explained once, before the first puzzle; after that they are behind "Steps"
@@ -162,6 +171,7 @@ function retry() {
 }
 
 function stop() {
+  leave()
   drill.value = null
 }
 
@@ -206,6 +216,7 @@ function hint() {
   const move = HINT[d.kind](d)
   if (!move) return
   drill.value = { ...d, hints: d.hints + 1, hintShown: true }
+  track('hint', { drill: d.kind, level: d.level })
   cube.showArrows(move, 900) // hold the arrows a little longer than after a turn
 }
 
@@ -213,6 +224,7 @@ cube.onTurnApplied(() => {
   const d = drill.value
   if (!d || d.done || !GOAL[d.kind](cube.state.value)) return
   drill.value = { ...d, done: true }
+  track('drill-done', { drill: d.kind, level: d.level, turns: turnsBucket(d.moves), hints: d.hints })
   setTimeout(() => { if (drill.value?.done) sheets.open('done') }, TURN_MS + 300) // let the last turn land first
 })
 

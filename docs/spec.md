@@ -25,7 +25,8 @@ Tadacube is an interactive 3×3 cube on a flat board (one face in the middle, th
 - Last level per drill and "intro seen" flags are remembered in `localStorage`.
 - Dark theme only, whatever the device's light or dark setting.
 - `?debug` labels every sticker with the place it starts on.
-- Unit tests for the drills, the method's hint and labels, the last corners, building from any colour, text and the engine boundary (12 files, 83 tests, all pass).
+- Anonymous usage analytics (Umami, cookieless): drill start, done and quit, hints, scrambles, and the turns and visible time per visit as buckets. Only in a production build with `VITE_UMAMI_WEBSITE_ID` set; see `docs/analytics.md`.
+- Unit tests for the drills, the method's hint and labels, the last corners, building from any colour, text, analytics and the engine boundary (13 files, 96 tests, all pass).
 
 ## Next up
 
@@ -49,4 +50,4 @@ Don't build or change these without asking Viktor:
 - The engine (`flatcube`): it lives in vikdoro/flatcube. Don't change it here or update the locked version.
 - The `learning-full` branch and the guided course: parked on purpose.
 - The displayed title ("Tadacube"; it was renamed to "Tadacuber" and reverted), the board's layout and move naming.
-- Deploy config (`wrangler.jsonc`), dependencies, and any backend, accounts, analytics or ads.
+- Deploy config (`wrangler.jsonc`), dependencies, and any backend, accounts or ads.
