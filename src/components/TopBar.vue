@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { isSolved } from 'flatcube'
-import { scramble } from '../cube/drills'
 import { board as cube } from '../board'
 import { usePlayer } from '../composables/usePlayer'
 import { usePractice } from '../composables/usePractice'
@@ -9,7 +8,7 @@ import { useSheets } from '../composables/useSheets'
 import { doneTitle, drillTitle, plural } from '../text'
 
 const { drill, startOver } = usePractice()
-const { turnsMade } = usePlayer()
+const { turnsMade, scramble } = usePlayer()
 const sheets = useSheets()
 
 // the logo starts over, asking first if that would throw away more than a couple of turns
@@ -38,7 +37,7 @@ const count = computed(() => {
       <span class="count" aria-live="polite">{{ count }}</span>
     </button>
     <h1 v-else><button class="logo" @click="onLogo">Tadacube</button></h1>
-    <button v-if="canScramble" @click="cube.reset(scramble(cube.state.value))">Scramble</button>
+    <button v-if="canScramble" @click="scramble">Scramble</button>
     <button aria-haspopup="dialog" @click="sheets.open('practice')">Practice</button>
   </header>
 </template>

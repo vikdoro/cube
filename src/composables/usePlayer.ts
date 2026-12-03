@@ -1,7 +1,9 @@
 import { shallowRef } from 'vue'
 import { inverse, type Move } from 'flatcube'
 import { UNDO_MS } from 'flatcube/board'
+import { scramble as scrambled } from '../cube/drills'
 import { board as cube } from '../board'
+import { track, visit } from '../analytics'
 import { usePractice } from './usePractice'
 
 /**
@@ -34,6 +36,7 @@ function playerTurn(move: Move, undoing = false) {
   hideUndo()
   if (!undoing) undoable.push(move)
   turnsMade.value++
+  if (!undoing) visit.turn()
   practice.recordTurn(move)
   cube.turn(move, true)
   offerUndo()
@@ -44,8 +47,14 @@ function undo() {
   playerTurn(inverse(undoable.pop()!), true)
 }
 
+/** Scramble the solved cube from the top bar. */
+function scramble() {
+  cube.reset(scrambled(cube.state.value))
+  track('scramble')
+}
+
 cube.onReset(() => { undoable.length = 0; turnsMade.value = 0; hideUndo() })
 
 export function usePlayer() {
-  return { undoOffered, turnsMade, playerTurn, undo, hideUndo }
+  return { undoOffered, turnsMade, playerTurn, undo, hideUndo, scramble }
 }
