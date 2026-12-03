@@ -1,4 +1,4 @@
-import { applyMoves, faceOf, inverse, isSolved, pieceSlots, sameMove, SLOTS, type CubeState, type Face, type Move } from 'flatcube'
+import { applyMove, applyMoves, faceOf, inverse, isSolved, pieceSlots, sameMove, SLOTS, SOLVED, type CubeState, type Face, type Move } from 'flatcube'
 import { edgesHint, isYellowEdges } from './edges'
 import { isTwoLayers } from './middle'
 
@@ -15,6 +15,9 @@ import { isTwoLayers } from './middle'
  * the right side, white, done twice or four times until yellow is on top. The first two layers look broken in between,
  * which is expected. Then turn only yellow to bring the next corner to twist into the same place, and repeat. Once all
  * are twisted the first two layers are back, and a last turn of yellow finishes the cube.
+ *
+ * The method's last two drills come from here too: placing, from the yellow edges home, and twisting, from every corner
+ * in place.
  */
 
 const SIDES: Face[] = ['F', 'R', 'B', 'L']
@@ -128,10 +131,76 @@ function placingInProgress(state: CubeState, recent: readonly Move[]): Move | nu
  */
 export function lastCornersHint(state: CubeState, recent: readonly Move[] = []): Move | null {
   if (isSolved(state)) return null
-  const t = twist(state)
-  if (t) return twistHint(state, t)
+  // placing first: one turn before its eighth, the cube also looks like one turn into twisting from the corners in place
   const going = placingInProgress(state, recent)
   if (going) return going
+  const t = twist(state)
+  if (t) return twistHint(state, t)
   if (!isYellowEdges(state)) return edgesHint(state, recent)
   return placing(placingSide(state))[0]
+}
+
+/** How many yellow corners are twisted, yellow not on top, wherever they are. */
+export const twistedCount = (state: CubeState) => SIDES.filter(x => !upright(state, x)).length
+
+/** How many yellow corners are in their own places, however twisted. */
+export const inPlaceCount = (state: CubeState) => inPlace(state).length
+
+/** How many turns it takes to follow the hint from here until `done`. */
+function turnsUntil(state: CubeState, done: (state: CubeState) => boolean) {
+  let turns = 0, recent: Move[] = []
+  while (!done(state)) {
+    const move = lastCornersHint(state, recent)
+    if (!move) break
+    state = applyMove(state, move)
+    recent = [...recent, move].slice(-7)
+    turns++
+  }
+  return turns
+}
+
+/** How many turns the placing takes from here, the yellow edges home, to every corner in place. */
+export const placedTurns = (state: CubeState) => turnsUntil(state, isPlaced)
+
+/** How many turns the twisting takes from here, every corner in place, to the solved cube. */
+export const twistTurns = (state: CubeState) => turnsUntil(state, isSolved)
+
+/** How many corners each placing level starts with in place; the last level is either. */
+const LEVEL_IN_PLACE: Record<number, number | null> = { 1: 1, 2: 0, 3: null }
+
+/**
+ * A placing puzzle from a full scramble: it puts the yellow edges home, then works the eight placing turns from random
+ * sides until the corners in place are the ones `level` asks for (1 one in place, 2 none, 3 either). The corners are
+ * twisted however the scramble left them.
+ */
+export function placedPuzzle(scrambled: () => CubeState, level: number, random = Math.random): CubeState {
+  const wanted = LEVEL_IN_PLACE[level]
+  for (;;) {
+    let state = scrambled(), recent: Move[] = []
+    for (let move = edgesHint(state); move; move = edgesHint(state, recent)) {
+      state = applyMove(state, move)
+      recent = [...recent, move].slice(-8)
+    }
+    for (let tries = 0; tries < 20; tries++) {
+      const n = inPlace(state).length
+      if (wanted === null ? n < 4 : n === wanted) return state
+      state = applyMoves(state, placing(SIDES[Math.floor(random() * 4)]))
+    }
+  }
+}
+
+/**
+ * A twisting puzzle: every corner in place and `level + 1` of them twisted (2, 3 or 4). It twists the corners from a
+ * solved cube with the routine itself, two goes of four for one twist and four for the other way, turning yellow in
+ * between. The twists add up to whole turns, or the first two layers wouldn't come back.
+ */
+export function twistPuzzle(level: number, random = Math.random): CubeState {
+  const wanted = level + 1
+  for (;;) {
+    // how each corner is twisted: 0 not at all, 1 one way, 2 the other
+    const twists = SIDES.map(() => Math.floor(random() * 3))
+    if (twists.filter(Boolean).length !== wanted || twists.reduce((a, b) => a + b, 0) % 3) continue
+    const moves = twists.flatMap(t => [...Array.from({ length: 2 * t }, () => twisting('F')).flat(), turn('U')])
+    return applyMoves(SOLVED, moves)
+  }
 }

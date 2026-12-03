@@ -3,7 +3,7 @@ import { applyMove, applyMoves, isSolved, SOLVED, type Face, type Move } from 'f
 import { randomTurns, scramble } from './drills'
 import { edgesHint, isYellowEdges } from './edges'
 import { isTwoLayers } from './middle'
-import { isPlaced, lastCornersHint, placing, twist, twisting } from './lastCorners'
+import { inPlaceCount, isPlaced, lastCornersHint, placedPuzzle, placedTurns, placing, twist, twistedCount, twisting, twistPuzzle, twistTurns } from './lastCorners'
 
 const SIDES: Face[] = ['F', 'R', 'B', 'L']
 const seeded = (seed: number) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
@@ -81,5 +81,64 @@ describe('the last corners hint', () => {
   it('leads back from a few turns that break the last layer', () => {
     const random = seeded(8)
     for (let i = 0; i < 40; i++) solve(applyMoves(SOLVED, randomTurns(4, random)))
+  })
+})
+
+describe('the placing drill', () => {
+  it('starts each level with the yellow edges home and its corners in place', () => {
+    const random = seeded(10)
+    for (let level = 1; level <= 3; level++) {
+      for (let i = 0; i < 8; i++) {
+        const state = placedPuzzle(() => scramble(SOLVED, random), level, random)
+        expect(isYellowEdges(state)).toBe(true)
+        expect(isPlaced(state)).toBe(false)
+        if (level === 1) expect(inPlaceCount(state)).toBe(1)
+        if (level === 2) expect(inPlaceCount(state)).toBe(0)
+      }
+    }
+  })
+
+  it('puts the corners in place with one or two goes of eight, or three from none in place', () => {
+    const random = seeded(12)
+    for (let level = 1; level <= 3; level++) {
+      for (let i = 0; i < 8; i++) {
+        const start = placedPuzzle(() => scramble(SOLVED, random), level, random)
+        let state = start, recent: Move[] = [], turns = 0
+        while (!isPlaced(state)) {
+          const move = lastCornersHint(state, recent)!
+          state = applyMove(state, move)
+          recent = [...recent, move].slice(-7)
+          turns++
+        }
+        expect(isYellowEdges(state)).toBe(true)
+        expect(turns).toBe(placedTurns(start))
+        expect([8, 16, 24]).toContain(turns)
+        if (level === 1) expect(turns).toBeLessThanOrEqual(16)
+      }
+    }
+  })
+})
+
+describe('the twisting drill', () => {
+  it('starts each level with every corner in place and 2, 3 or 4 of them twisted', () => {
+    const random = seeded(14)
+    for (let level = 1; level <= 3; level++) {
+      for (let i = 0; i < 12; i++) {
+        const state = twistPuzzle(level, random)
+        expect(isPlaced(state)).toBe(true)
+        expect(isTwoLayers(state)).toBe(true)
+        expect(twistedCount(state)).toBe(level + 1)
+      }
+    }
+  })
+
+  it('takes the routine to the solved cube, counting its turns', () => {
+    const random = seeded(16)
+    for (let level = 1; level <= 3; level++) {
+      for (let i = 0; i < 8; i++) {
+        const start = twistPuzzle(level, random)
+        expect(solve(start)).toBe(twistTurns(start))
+      }
+    }
   })
 })

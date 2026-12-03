@@ -94,6 +94,29 @@ const { drill, start, resetToSolved, currentLevel } = usePractice()
         >{{ n === MAX_LEVEL.edges ? 'Any order' : n }}</button>
       </div>
     </div>
+    <div class="pick">
+      <b>Put the yellow corners in place</b>
+      <p>With the yellow edges home, the yellow corners swap round until each one sits between the sides of its colours, however it's twisted. Eight turns, done once or twice. Pick how many are in place at the start.</p>
+      <div class="chips">
+        <button
+          v-for="n in MAX_LEVEL.placed" :key="n" class="btn level"
+          :class="{ wide: n === MAX_LEVEL.placed }"
+          :aria-pressed="n === currentLevel('placed')" :aria-label="`Yellow corners, ${levelName('placed', n)}`"
+          @click="start('placed', n)"
+        >{{ ['One', 'None', 'Either'][n - 1] }}</button>
+      </div>
+    </div>
+    <div class="pick">
+      <b>Twist the yellow corners</b>
+      <p>The last step: with every corner in its place, each one twists until its yellow is on the yellow face. Four turns, done twice or four times for each corner. Pick how many corners are twisted.</p>
+      <div class="chips">
+        <button
+          v-for="n in MAX_LEVEL.twist" :key="n" class="btn level"
+          :aria-pressed="n === currentLevel('twist')" :aria-label="`Corner twists, ${levelName('twist', n)}`"
+          @click="start('twist', n)"
+        >{{ n + 1 }}</button>
+      </div>
+    </div>
     <button v-if="drill" class="btn plain" @click="resetToSolved">Stop practising</button>
   </BottomSheet>
 </template>

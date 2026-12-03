@@ -12,7 +12,7 @@ Tadacube is an interactive 3×3 cube on a flat board (one face in the middle, th
 - Hint outside a drill too: from any position it leads back to the furthest step of the method still standing, then on through the steps, also after turns off the plan, until the cube is solved. The last step puts the yellow corners in place, then twists them; while they are twisted the first two layers look broken, and the hint recognises that as part of the step.
 - Any colour first in free play: the hint and labels follow white until another colour gets past white's best step ("✓ Blue cross", "✓ Green edges"), then keep to that colour. Drills are always white first.
 - A short label above the board when a step is reached ("✓ White cross", "✓ Yellow corners in place", "✓ Solved"). It fades on its own, gives way to a move being made, and isn't repeated when a routine takes a step apart and puts it back. In a drill it doesn't show for the drill's own goal, nor in the undo drill.
-- Seven drills in the Practice sheet, each with levels, an intro sheet shown once, and a done sheet:
+- Nine drills in the Practice sheet, each with levels, an intro sheet shown once, and a done sheet:
   - Undo the scramble (1–5 turns)
   - Make the white lily (1–4 petals missing, or full scramble)
   - Make the white cross (1–5 petals, or full scramble)
@@ -20,23 +20,24 @@ Tadacube is an interactive 3×3 cube on a flat board (one face in the middle, th
   - Put in the middle layer (1–5, or full scramble)
   - Make the yellow cross (from a line, an L, a dot, or any shape)
   - Put the yellow edges in place (from a pair side by side, a pair across, or any order)
+  - Put the yellow corners in place (from one in place, none, or either)
+  - Twist the yellow corners (2, 3 or 4 twisted), which ends with the solved cube
 - Last level per drill and "intro seen" flags are remembered in `localStorage`.
 - Dark theme only, whatever the device's light or dark setting.
 - `?debug` labels every sticker with the place it starts on.
-- Unit tests for the drills, the method's hint and labels, the last corners, building from any colour, text and the engine boundary (12 files, 79 tests, all pass).
+- Unit tests for the drills, the method's hint and labels, the last corners, building from any colour, text and the engine boundary (12 files, 83 tests, all pass).
 
 ## Next up
 
 Confirmed by Viktor 2026-11-21 (the repo has no TODO comments or issues; these came from the method and the README).
 
-1. Drills for the last corners (put them in place, then twist them), finishing the method; the hint for them is in `lastCorners.ts`
-2. Chain the drills into one guided course, as parked on the `learning-full` branch
-3. Show progress across drills, e.g. which levels were completed
-4. Add a lint step
+1. Chain the drills into one guided course, as parked on the `learning-full` branch
+2. Show progress across drills, e.g. which levels were completed
+3. Add a lint step
 
 ## Known bugs and limits
 
-- No known bugs.
+- Outside a drill, "✓ Yellow corners in place" shows one turn early, after the seventh of the eight placing turns: by then the cube also looks like one turn into twisting from the corners in place. The hint isn't fooled, since it finishes a placing go begun first.
 - Progress is per browser (`localStorage`); no accounts, no sync.
 - No lint step.
 - Stale docs at the repo root: `engine-handoff.md` and `engine-spec.md` describe an engine workspace (`packages/engine`) that was since moved to its own repo.
