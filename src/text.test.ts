@@ -25,6 +25,10 @@ describe('drill names', () => {
     expect(levelName('yellow', 4)).toBe('any shape')
     expect(levelName('edges', 2)).toBe('a pair across')
     expect(levelName('edges', 3)).toBe('any order')
+    expect(levelName('placed', 1)).toBe('one in place')
+    expect(levelName('placed', 3)).toBe('either')
+    expect(levelName('twist', 1)).toBe('2 corners')
+    expect(levelName('twist', 3)).toBe('4 corners')
   })
 
   it('titles a drill by its goal and level', () => {
@@ -36,6 +40,8 @@ describe('drill names', () => {
     expect(drillTitle(drill('middle', 3))).toBe('Middle layer · 3 edges')
     expect(drillTitle(drill('yellow', 1))).toBe('Yellow cross · a line')
     expect(drillTitle(drill('edges', 1))).toBe('Yellow edges · a pair side by side')
+    expect(drillTitle(drill('placed', 2))).toBe('Yellow corners · none in place')
+    expect(drillTitle(drill('twist', 2))).toBe('Corner twists · 3 corners')
   })
 
   it('says what was made, and in how many moves', () => {
@@ -46,6 +52,8 @@ describe('drill names', () => {
     expect(doneTitle(drill('middle', 1, 8))).toBe('Middle layer in 8 moves')
     expect(doneTitle(drill('yellow', 3, 18))).toBe('Yellow cross in 18 moves')
     expect(doneTitle(drill('edges', 1, 10))).toBe('Yellow edges in 10 moves')
+    expect(doneTitle(drill('placed', 1, 8))).toBe('Corners in place in 8 moves')
+    expect(doneTitle(drill('twist', 1, 18))).toBe('Solved in 18 moves')
   })
 })
 

@@ -2,6 +2,7 @@ import { computed, shallowRef } from 'vue'
 import { isSolved, type Face, type Move } from 'flatcube'
 import { TURN_MS } from 'flatcube/board'
 import { follow, methodHintFrom, trackerAt, type Stage } from '../cube/method'
+import type { DrillKind } from '../cube/drills'
 import { board as cube } from '../board'
 import { usePractice } from './usePractice'
 
@@ -15,6 +16,11 @@ const practice = usePractice()
 
 /** How long a step's label stays up. */
 const LABEL_MS = 2400
+
+/** The step each drill ends on, so its label isn't shown: the done sheet says it. Undo isn't about the steps. */
+const GOAL_STAGE: Record<DrillKind, Stage | null> = {
+  undo: null, lily: 'lily', cross: 'cross', corners: 'corners', middle: 'middle', yellow: 'yellow', edges: 'edges', placed: 'placed', twist: 'solved',
+}
 
 let recent: Move[] = []
 let tracker = trackerAt(cube.state.value)
@@ -49,7 +55,7 @@ cube.onTurnApplied(() => {
   const d = practice.drill.value
   const next = follow(tracker, cube.state.value, !!d)
   tracker = next.tracker
-  if (next.reached && d?.kind !== 'undo' && d?.kind !== next.reached) announce(next.reached, tracker.base)
+  if (next.reached && d?.kind !== 'undo' && (!d || GOAL_STAGE[d.kind] !== next.reached)) announce(next.reached, tracker.base)
 })
 
 /** The hint is offered outside a drill until the cube is solved. */

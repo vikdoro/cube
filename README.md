@@ -11,7 +11,9 @@ white face, the first layer of the beginner method: the white lily (the four
 white edges round the yellow centre), the white cross (the petals dropped onto
 the white face, each on the side of its own colour) and the white corners
 (put in round the cross with a four-turn trigger). After that, the middle layer
-drill puts the four middle edges in with an eight-turn sequence. The guided course (the
+drill puts the four middle edges in with an eight-turn sequence, and four more
+finish the cube: the yellow cross, the yellow edges, the yellow corners put in
+place, and the corners twisted until it is solved. The guided course (the
 beginner method taught backwards) is parked on the `learning-full` branch.
 
 Vue 3 (Composition API) + TypeScript + Vite, deployed as static assets on
@@ -64,7 +66,7 @@ up, so its top row reads D3 D2 D1.
 | Folder | What lives there |
 | --- | --- |
 | `flatcube` | The open engine, installed from [vikdoro/flatcube](https://github.com/vikdoro/flatcube) (see its README). `src/model.ts`: slots, moves as permutations, solved check. `src/view.ts`: how the cube is held on the board, rolling it, board-relative move names. `src/notation.ts`, `src/facelets.ts`, `src/cube.ts`: standard notation, solver facelets, a headless cube. `src/board/`: the flat board, pure geometry. `src/vue/`: `createBoard` (the cube, its turn queue and animation clock), `CubeBoard` (SVG + dragging) and the keyboard. |
-| `src/cube/` | The drills, pure and stateless. `drills.ts`: building and hinting the undo puzzles. `lily.ts`, `cross.ts`, `corners.ts` and `middle.ts`: the white lily, white cross, white corners and middle layer drills, their goals, hints and puzzles. |
+| `src/cube/` | The drills, pure and stateless. `drills.ts`: building and hinting the undo puzzles. `lily.ts`, `cross.ts`, `corners.ts`, `middle.ts`, `yellow.ts`, `edges.ts` and `lastCorners.ts`: the drills from the white lily to the twisted corners, their goals, hints and puzzles. |
 | `src/board.ts` | The app's one board, made with `createBoard`. |
 | `src/composables/` | App state, one shared instance each. `usePlayer`: the player's turns and undo. `usePractice`: the drill in progress. `useSheets`: which bottom sheet is open. |
 | `src/components/` | The UI: `TopBar` (which shows the drill in progress), `UndoButton` and `HintButton` under the board, and the sheets built on `BottomSheet` (`PracticeSheet`, `DrillIntroSheet`, `DrillDoneSheet`). |

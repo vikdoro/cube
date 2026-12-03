@@ -2,6 +2,7 @@
 
 Newest first: date, what changed, link.
 
+- 2026-12-03: Added the last two drills, putting the yellow corners in place and twisting them, and stopped the hint from switching to twisting one turn before a placing go ends ([PR #13](https://github.com/vikdoro/cube/pull/13))
 - 2026-12-03: Let free play follow whichever colour is built first, for the hint and the stage labels ([PR #12](https://github.com/vikdoro/cube/pull/12))
 - 2026-12-03: Took the hint outside drills on to the solved cube: placing and twisting the last corners, with labels for both ([PR #11](https://github.com/vikdoro/cube/pull/11))
 - 2026-12-03: Added the hint outside drills, leading through the method's steps from any position, and a label when a step is reached ([PR #10](https://github.com/vikdoro/cube/pull/10))
