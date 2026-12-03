@@ -2,7 +2,7 @@
 
 Newest first: date, what changed, link.
 
-- 2026-12-03: Took the hint outside drills on to the solved cube: placing and twisting the last corners, with labels for both (PR_LINK)
+- 2026-12-03: Took the hint outside drills on to the solved cube: placing and twisting the last corners, with labels for both ([PR #11](https://github.com/vikdoro/cube/pull/11))
 - 2026-12-03: Added the hint outside drills, leading through the method's steps from any position, and a label when a step is reached ([PR #10](https://github.com/vikdoro/cube/pull/10))
 - 2026-11-26: Made the app dark-only, whatever the device setting ([PR #9](https://github.com/vikdoro/cube/pull/9))
 - 2026-11-26: Rolled main back to before guided play (reverts PRs #5 and #6); the work is parked on the `guided-play` branch ([PR #8](https://github.com/vikdoro/cube/pull/8))
