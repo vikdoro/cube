@@ -8,6 +8,7 @@ import { isLily, lilyDistance, lilyHint, lilyPuzzle } from '../cube/lily'
 import { isTwoLayers, middleHint, middlePuzzle, middleTurns } from '../cube/middle'
 import { isYellowCross, yellowHint, yellowPuzzle, yellowTurns } from '../cube/yellow'
 import { edgesHint, edgesPuzzle, edgesTurns, isYellowEdges } from '../cube/edges'
+import { isPlaced, lastCornersHint, placedPuzzle, placedTurns, twistPuzzle, twistTurns } from '../cube/lastCorners'
 import { loadPractice, savePractice } from '../storage'
 import { board as cube } from '../board'
 import { track, turnsBucket } from '../analytics'
@@ -20,7 +21,8 @@ export interface Drill {
    * Undo: how many turns the cube was scrambled by. Lily: how many petals are left to place, 4 for a full scramble.
    * Cross: how many petals are left to drop, 5 for a full scramble. Corners: how many corners are left to place, 5 for
    * a full scramble. Middle: how many middle edges are left to place, 5 for a full scramble. Yellow: the goes of six turns left, 1 a
-   * line, 2 an L, 3 a dot, 4 any shape. Edges: 1 a pair next to each other, 2 a pair across, 3 either.
+   * line, 2 an L, 3 a dot, 4 any shape. Edges: 1 a pair next to each other, 2 a pair across, 3 either. Placed: 1 one
+   * corner in place, 2 none, 3 either. Twist: one less than the corners twisted, so 1 is two corners and 3 all four.
    */
   level: number
   start: CubeState
@@ -35,15 +37,16 @@ export interface Drill {
   done: boolean
   /** Undo: the turns from solved to the current position, kept up to date as the player turns. */
   path: readonly Move[]
-  /** The last seven turns as made, newest last, so the corners, middle, yellow and edges hints can finish a sequence begun. */
+  /** The last seven turns as made, newest last, so the hints from the corners on can finish a sequence begun. */
   recent: readonly Move[]
 }
 
-export const MAX_LEVEL: Record<DrillKind, number> = { undo: 5, lily: 4, cross: 5, corners: 5, middle: 5, yellow: 4, edges: 3 }
+export const MAX_LEVEL: Record<DrillKind, number> = { undo: 5, lily: 4, cross: 5, corners: 5, middle: 5, yellow: 4, edges: 3, placed: 3, twist: 3 }
 
 /** Whether the drill's goal is reached. */
 const GOAL: Record<DrillKind, (state: CubeState) => boolean> = {
   undo: isSolved, lily: isLily, cross: isCross, corners: isFirstLayer, middle: isTwoLayers, yellow: isYellowCross, edges: isYellowEdges,
+  placed: isPlaced, twist: isSolved,
 }
 
 const sheets = useSheets()
@@ -111,6 +114,22 @@ function startEdges(level = 1) {
   cube.setView(IDENTITY)
 }
 
+/** Put the yellow corners in their own places, from one in place, none or either. Yellow starts in the middle. */
+function startPlaced(level = 1) {
+  const start = placedPuzzle(() => scramble(SOLVED), level)
+  savePractice({ placedLevel: level })
+  begin({ kind: 'placed', level, start, startPath: [], par: placedTurns(start), path: [], ...fresh })
+  cube.setView(IDENTITY)
+}
+
+/** Twist the yellow corners until the cube is solved, with two, three or four twisted. Yellow starts in the middle. */
+function startTwist(level = 1) {
+  const start = twistPuzzle(level)
+  savePractice({ twistLevel: level })
+  begin({ kind: 'twist', level, start, startPath: [], par: twistTurns(start), path: [], ...fresh })
+  cube.setView(IDENTITY)
+}
+
 /** Report the drill in progress as quit, unless it was done. Called before it is replaced or stopped. */
 function leave() {
   const d = drill.value
@@ -133,6 +152,7 @@ function begin(next: Drill) {
 
 const START: Record<DrillKind, (level: number) => void> = {
   undo: startUndo, lily: startLily, cross: startCross, corners: startCorners, middle: startMiddle, yellow: startYellow, edges: startEdges,
+  placed: startPlaced, twist: startTwist,
 }
 
 /** Start a drill at a level. */
@@ -186,6 +206,8 @@ const HINT: Record<DrillKind, (d: Drill) => Move | null> = {
   middle: d => middleHint(cube.state.value, d.recent),
   yellow: d => yellowHint(cube.state.value, d.recent),
   edges: d => edgesHint(cube.state.value, d.recent),
+  placed: d => lastCornersHint(cube.state.value, d.recent),
+  twist: d => lastCornersHint(cube.state.value, d.recent),
 }
 
 function hint() {
@@ -214,7 +236,7 @@ export function usePractice() {
     currentLevel: (kind: DrillKind) => {
       if (drill.value?.kind === kind) return drill.value.level
       const memory = loadPractice()
-      return ({ undo: memory.level, lily: memory.lilyLevel, cross: memory.crossLevel, corners: memory.cornersLevel, middle: memory.middleLevel, yellow: memory.yellowLevel, edges: memory.edgesLevel }[kind]) ?? 1
+      return ({ undo: memory.level, lily: memory.lilyLevel, cross: memory.crossLevel, corners: memory.cornersLevel, middle: memory.middleLevel, yellow: memory.yellowLevel, edges: memory.edgesLevel, placed: memory.placedLevel, twist: memory.twistLevel }[kind]) ?? 1
     },
   }
 }

@@ -72,6 +72,23 @@ function startOver() {
         <li><span>{{ drill.level < MAX_LEVEL.edges ? `The edges start with ${levelName('edges', drill.level)} to find.` : 'The edges can start in any order.' }} The routine takes {{ plural(drill.par ?? 0, 'turn') }}.</span></li>
         <li><span>Stuck? <b>Hint</b> draws the next turn on the board.</span></li>
       </ol>
+      <ol v-else-if="drill.kind === 'placed'" class="steps">
+        <li><span>Put the four <b>yellow corners</b> in their own places, each between the three sides of its colours. Which way round they're twisted doesn't matter yet. The yellow edges stay home.</span></li>
+        <li><span>Find a corner already in its place, and work from the side that has it on its right. If none is, work from any side: that leaves one in place. Left and right are as seen from that side, looking across the yellow face.</span></li>
+        <li><span>Eight turns: the yellow face, the right side, the yellow face back, the left side back, the yellow face, the right side back, the yellow face back, then the left side. The corner on the right stays and the other three move round.</span></li>
+        <li><span>Not all in place yet? Do the eight turns again from the same side.</span></li>
+        <li><span>{{ drill.level === 1 ? 'One corner starts in place.' : drill.level === 2 ? 'No corner starts in place.' : 'One corner or none starts in place.' }} The routine takes {{ plural(drill.par ?? 0, 'turn') }}.</span></li>
+        <li><span>Stuck? <b>Hint</b> draws the next turn on the board.</span></li>
+      </ol>
+      <ol v-else-if="drill.kind === 'twist'" class="steps">
+        <li><span>Every corner is in its place. Twist the <b>yellow corners</b> until each one's yellow is on the yellow face. That solves the cube.</span></li>
+        <li><span>Pick a side with a twisted corner on its right, as seen from that side, looking across the yellow face. Keep working from that side until the end.</span></li>
+        <li><span>Four turns: the right side back, the <b>lid</b> back, the right side, then the lid. Do them twice, or four times, until that corner's yellow is on the yellow face.</span></li>
+        <li><span>The first two layers look broken now. That's expected: they come back once every corner is twisted.</span></li>
+        <li><span>Turn only the <b>yellow face</b> to bring the next twisted corner to the same place, and do the four turns again. When all are done, turn the yellow face to finish.</span></li>
+        <li><span>{{ plural(drill.level + 1, 'corner') }} start twisted. The routine takes {{ plural(drill.par ?? 0, 'turn') }}.</span></li>
+        <li><span>Stuck? <b>Hint</b> draws the next turn on the board.</span></li>
+      </ol>
       <ol v-else class="steps">
         <li><span>The cube was turned <b>{{ plural(drill.level, 'time') }}</b> from solved. Turn it back.</span></li>
         <li><span>Each of your turns can cancel one of them, so {{ plural(drill.level, 'turn') }} is the shortest way. Taking more is fine.</span></li>

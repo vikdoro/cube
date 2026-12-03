@@ -4,6 +4,7 @@ import { UNDO_MS } from 'flatcube/board'
 import { scramble as scrambled } from '../cube/drills'
 import { board as cube } from '../board'
 import { track, visit } from '../analytics'
+import { useMethod } from './useMethod'
 import { usePractice } from './usePractice'
 
 /**
@@ -11,6 +12,7 @@ import { usePractice } from './usePractice'
  * turns the last one back, and Undo shows again for the one before.
  */
 const practice = usePractice()
+const method = useMethod()
 
 /** The player's turns that can still be undone, newest last. */
 const undoable: Move[] = []
@@ -38,6 +40,7 @@ function playerTurn(move: Move, undoing = false) {
   turnsMade.value++
   if (!undoing) visit.turn()
   practice.recordTurn(move)
+  method.recordTurn(move)
   cube.turn(move, true)
   offerUndo()
 }

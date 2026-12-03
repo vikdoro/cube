@@ -16,6 +16,10 @@ export interface PracticeMemory {
   yellowLevel?: number
   /** The last "edges" level played. */
   edgesLevel?: number
+  /** The last "placed" level played. */
+  placedLevel?: number
+  /** The last "twist" level played. */
+  twistLevel?: number
   /** Drills whose steps have been explained once already. */
   seen?: Partial<Record<DrillKind, boolean>>
 }

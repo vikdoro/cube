@@ -2,9 +2,13 @@
 
 Newest first: date, what changed, link.
 
-- 2026-12-03: Added anonymous Umami usage analytics (drill, hint and scramble events, bucketed turns and time per visit) (PR pending)
+- 2026-12-03: Added anonymous Umami usage analytics (drill, hint and scramble events, bucketed turns and time per visit) ([PR #14](https://github.com/vikdoro/cube/pull/14))
+- 2026-12-03: Added the last two drills, putting the yellow corners in place and twisting them, and stopped the hint from switching to twisting one turn before a placing go ends ([PR #13](https://github.com/vikdoro/cube/pull/13))
+- 2026-12-03: Let free play follow whichever colour is built first, for the hint and the stage labels ([PR #12](https://github.com/vikdoro/cube/pull/12))
+- 2026-12-03: Took the hint outside drills on to the solved cube: placing and twisting the last corners, with labels for both ([PR #11](https://github.com/vikdoro/cube/pull/11))
+- 2026-12-03: Added the hint outside drills, leading through the method's steps from any position, and a label when a step is reached ([PR #10](https://github.com/vikdoro/cube/pull/10))
+- 2026-11-26: Made the app dark-only, whatever the device setting ([PR #9](https://github.com/vikdoro/cube/pull/9))
 - 2026-11-26: Rolled main back to before guided play (reverts PRs #5 and #6); the work is parked on the `guided-play` branch ([PR #8](https://github.com/vikdoro/cube/pull/8))
-
 - 2026-11-21: Added the yellow edges practice drill ([PR #3](https://github.com/vikdoro/cube/pull/3))
 - 2026-11-21: Added the yellow cross practice drill ([PR #2](https://github.com/vikdoro/cube/pull/2))
 - 2026-11-21: Fixed CI (Semgrep rule pack, actions pinned to SHAs) and tested the pull request pipeline ([PR #1](https://github.com/vikdoro/cube/pull/1))
