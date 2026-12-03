@@ -1,7 +1,7 @@
 import { computed, shallowRef } from 'vue'
-import type { Move } from 'flatcube'
+import { isSolved, type Move } from 'flatcube'
 import { TURN_MS } from 'flatcube/board'
-import { level, methodHint, progressAt, track, type Stage } from '../cube/method'
+import { methodHint, progressAt, track, type Stage } from '../cube/method'
 import { board as cube } from '../board'
 import { usePractice } from './usePractice'
 
@@ -46,8 +46,8 @@ cube.onTurnApplied(() => {
   if (next.reached && d?.kind !== 'undo' && d?.kind !== next.reached) announce(next.reached)
 })
 
-/** The hint is offered outside a drill until the method runs out: the last corners aren't in yet. */
-const canHint = computed(() => !practice.drill.value && level(cube.state.value) < 6)
+/** The hint is offered outside a drill until the cube is solved. */
+const canHint = computed(() => !practice.drill.value && !isSolved(cube.state.value))
 
 function hint() {
   if (!canHint.value || cube.busy.value) return

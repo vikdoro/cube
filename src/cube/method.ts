@@ -1,27 +1,30 @@
-import type { CubeState, Move } from 'flatcube'
+import { isSolved, type CubeState, type Move } from 'flatcube'
 import { isFirstLayer } from './corners'
 import { isCross, isSettled } from './cross'
-import { edgesHint, isYellowEdges } from './edges'
+import { isYellowEdges } from './edges'
+import { lastCornersHint, twist } from './lastCorners'
 import { isLily } from './lily'
 import { isTwoLayers } from './middle'
 import { isYellowCross } from './yellow'
 
 /**
  * The beginner method as one path, for the hint and the stage labels outside a drill. Each drill's hint falls back to
- * the step before when its own step's start is broken, so the last one, the yellow edges', leads from any position:
- * back to the furthest step still standing, then on. The last corners aren't in the app yet, so it stops at the yellow
- * edges.
+ * the step before when its own step's start is broken, so the last one, the last corners', leads from any position:
+ * back to the furthest step still standing, then on to the solved cube.
  */
-export type Stage = 'lily' | 'cross' | 'corners' | 'middle' | 'yellow' | 'edges'
+export type Stage = 'lily' | 'cross' | 'corners' | 'middle' | 'yellow' | 'edges' | 'placed' | 'solved'
 
-export const STAGES: readonly Stage[] = ['lily', 'cross', 'corners', 'middle', 'yellow', 'edges']
+export const STAGES: readonly Stage[] = ['lily', 'cross', 'corners', 'middle', 'yellow', 'edges', 'placed', 'solved']
 
 /**
- * How far along the method the cube is: 0 for nowhere, 1 for the lily, up to 6 for the yellow edges. Each later step
- * holds the earlier ones, except the lily, which the cross takes apart. While its petals drop the lily still counts,
- * so dropping them isn't a step back.
+ * How far along the method the cube is: 0 for nowhere, 1 for the lily, up to 7 for the last corners in place and 8 for
+ * solved. Each later step holds the earlier ones, except the lily, which the cross takes apart, and the corners in
+ * place, which twisting takes apart for a while. While its petals drop the lily still counts, and while the corners
+ * are twisted they do, so neither is a step back.
  */
 export function level(state: CubeState) {
+  if (isSolved(state)) return 8
+  if (twist(state)) return 7
   if (isYellowEdges(state)) return 6
   if (isYellowCross(state)) return 5
   if (isTwoLayers(state)) return 4
@@ -30,8 +33,8 @@ export function level(state: CubeState) {
   return isSettled(state) ? 1 : 0
 }
 
-/** The next quarter turn of the method from any position, or null once the yellow edges are in. */
-export const methodHint = (state: CubeState, recent: readonly Move[] = []) => edgesHint(state, recent)
+/** The next quarter turn of the method from any position, or null once the cube is solved. */
+export const methodHint = (state: CubeState, recent: readonly Move[] = []) => lastCornersHint(state, recent)
 
 /** How many turns the cube may stay below its best step before that counts as going back: longer than any routine. */
 export const SETTLE_TURNS = 10
