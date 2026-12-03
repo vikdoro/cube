@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Drill } from './composables/usePractice'
 import type { DrillKind } from './cube/drills'
 import { SOLVED } from 'flatcube'
-import { doneTitle, drillTitle, levelName } from './text'
+import { doneTitle, drillTitle, levelName, stageLabel } from './text'
 
 const drill = (kind: DrillKind, level: number, moves = 0): Drill =>
   ({ kind, level, start: SOLVED, startPath: [], par: null, moves, hints: 0, hintShown: false, done: false, path: [], recent: [] })
@@ -46,5 +46,13 @@ describe('drill names', () => {
     expect(doneTitle(drill('middle', 1, 8))).toBe('Middle layer in 8 moves')
     expect(doneTitle(drill('yellow', 3, 18))).toBe('Yellow cross in 18 moves')
     expect(doneTitle(drill('edges', 1, 10))).toBe('Yellow edges in 10 moves')
+  })
+})
+
+describe('stage labels', () => {
+  it('names the step reached with a tick', () => {
+    expect(stageLabel('lily')).toBe('✓ White lily')
+    expect(stageLabel('middle')).toBe('✓ Middle layer')
+    expect(stageLabel('edges')).toBe('✓ Yellow edges')
   })
 })
