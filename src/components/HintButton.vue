@@ -1,8 +1,11 @@
 <script setup lang="ts">
-// Hint during a drill, in the row under the cube beside Undo; once solved it becomes Next.
+// Hint in the row under the cube beside Undo. During a drill it is the drill's hint, and Next once solved; outside one
+// it leads through the method's steps from wherever the cube is.
+import { useMethod } from '../composables/useMethod'
 import { usePractice } from '../composables/usePractice'
 
 const { drill, hint, nextPuzzle } = usePractice()
+const method = useMethod()
 </script>
 
 <template>
@@ -10,6 +13,7 @@ const { drill, hint, nextPuzzle } = usePractice()
     <button v-if="!drill.done" class="pill" @click="hint">Hint</button>
     <button v-else class="pill primary" @click="nextPuzzle">Next</button>
   </template>
+  <button v-else-if="method.canHint.value" class="pill" @click="method.hint">Hint</button>
 </template>
 
 <style scoped>
