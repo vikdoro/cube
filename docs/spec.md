@@ -9,8 +9,8 @@ Tadacube is an interactive 3×3 cube on a flat board (one face in the middle, th
 - Drag a sticker to turn its row or ring; tap a side to roll the cube so that side is in the middle.
 - Keyboard controls by board position (S middle, W far side, X near side, A/D sides; arrows roll; Cmd/Ctrl+Z undoes).
 - Undo button after each move, hint button during a drill, move name shown above the board, start-over confirm on the logo.
-- Hint outside a drill too: from any position it leads back to the furthest step of the method still standing, then on through the steps, also after turns off the plan. It stops at the yellow edges until the last corners are in.
-- A short label above the board when a step is reached ("✓ White cross"). It fades on its own, gives way to a move being made, and isn't repeated when a routine takes a step apart and puts it back. In a drill it doesn't show for the drill's own goal, nor in the undo drill.
+- Hint outside a drill too: from any position it leads back to the furthest step of the method still standing, then on through the steps, also after turns off the plan, until the cube is solved. The last step puts the yellow corners in place, then twists them; while they are twisted the first two layers look broken, and the hint recognises that as part of the step.
+- A short label above the board when a step is reached ("✓ White cross", "✓ Yellow corners in place", "✓ Solved"). It fades on its own, gives way to a move being made, and isn't repeated when a routine takes a step apart and puts it back. In a drill it doesn't show for the drill's own goal, nor in the undo drill.
 - Seven drills in the Practice sheet, each with levels, an intro sheet shown once, and a done sheet:
   - Undo the scramble (1–5 turns)
   - Make the white lily (1–4 petals missing, or full scramble)
@@ -22,13 +22,13 @@ Tadacube is an interactive 3×3 cube on a flat board (one face in the middle, th
 - Last level per drill and "intro seen" flags are remembered in `localStorage`.
 - Dark theme only, whatever the device's light or dark setting.
 - `?debug` labels every sticker with the place it starts on.
-- Unit tests for the drills, the method's hint and labels, text and the engine boundary (10 files, 66 tests, all pass).
+- Unit tests for the drills, the method's hint and labels, the last corners, text and the engine boundary (11 files, 72 tests, all pass).
 
 ## Next up
 
 Confirmed by Viktor 2026-11-21 (the repo has no TODO comments or issues; these came from the method and the README).
 
-1. Drills for the last corners (put them in place, then twist them), finishing the method
+1. Drills for the last corners (put them in place, then twist them), finishing the method; the hint for them is in `lastCorners.ts`
 2. Chain the drills into one guided course, as parked on the `learning-full` branch
 3. Show progress across drills, e.g. which levels were completed
 4. Add a lint step

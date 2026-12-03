@@ -30,4 +30,5 @@ export const drillTitle = (d: Drill) =>
 export const doneTitle = (d: Drill) => `${{ undo: 'Solved', lily: 'Lily', cross: 'Cross', corners: 'Corners', middle: 'Middle layer', yellow: 'Yellow cross', edges: 'Yellow edges' }[d.kind]} in ${plural(d.moves, 'move')}`
 
 /** The label shown for a moment when the player reaches a step of the method. */
-export const stageLabel = (stage: Stage) => `✓ ${TITLES[stage]}`
+export const stageLabel = (stage: Stage) =>
+  `✓ ${stage === 'placed' ? 'Yellow corners in place' : stage === 'solved' ? 'Solved' : TITLES[stage]}`

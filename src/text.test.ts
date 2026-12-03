@@ -54,5 +54,7 @@ describe('stage labels', () => {
     expect(stageLabel('lily')).toBe('✓ White lily')
     expect(stageLabel('middle')).toBe('✓ Middle layer')
     expect(stageLabel('edges')).toBe('✓ Yellow edges')
+    expect(stageLabel('placed')).toBe('✓ Yellow corners in place')
+    expect(stageLabel('solved')).toBe('✓ Solved')
   })
 })
