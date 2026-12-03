@@ -7,7 +7,7 @@ import { stageLabel } from '../text'
 const { badge } = board
 const { label } = useMethod()
 // a step's label shows here for a moment; a move being made takes the space back at once
-const stage = computed(() => !badge.value.on && label.value ? stageLabel(label.value) : '')
+const stage = computed(() => !badge.value.on && label.value ? stageLabel(label.value.stage, label.value.base) : '')
 </script>
 
 <template>

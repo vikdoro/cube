@@ -10,6 +10,7 @@ Tadacube is an interactive 3×3 cube on a flat board (one face in the middle, th
 - Keyboard controls by board position (S middle, W far side, X near side, A/D sides; arrows roll; Cmd/Ctrl+Z undoes).
 - Undo button after each move, hint button during a drill, move name shown above the board, start-over confirm on the logo.
 - Hint outside a drill too: from any position it leads back to the furthest step of the method still standing, then on through the steps, also after turns off the plan, until the cube is solved. The last step puts the yellow corners in place, then twists them; while they are twisted the first two layers look broken, and the hint recognises that as part of the step.
+- Any colour first in free play: the hint and labels follow white until another colour gets past white's best step ("✓ Blue cross", "✓ Green edges"), then keep to that colour. Drills are always white first.
 - A short label above the board when a step is reached ("✓ White cross", "✓ Yellow corners in place", "✓ Solved"). It fades on its own, gives way to a move being made, and isn't repeated when a routine takes a step apart and puts it back. In a drill it doesn't show for the drill's own goal, nor in the undo drill.
 - Seven drills in the Practice sheet, each with levels, an intro sheet shown once, and a done sheet:
   - Undo the scramble (1–5 turns)
@@ -22,7 +23,7 @@ Tadacube is an interactive 3×3 cube on a flat board (one face in the middle, th
 - Last level per drill and "intro seen" flags are remembered in `localStorage`.
 - Dark theme only, whatever the device's light or dark setting.
 - `?debug` labels every sticker with the place it starts on.
-- Unit tests for the drills, the method's hint and labels, the last corners, text and the engine boundary (11 files, 72 tests, all pass).
+- Unit tests for the drills, the method's hint and labels, the last corners, building from any colour, text and the engine boundary (12 files, 79 tests, all pass).
 
 ## Next up
 

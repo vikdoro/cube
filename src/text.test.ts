@@ -57,4 +57,12 @@ describe('stage labels', () => {
     expect(stageLabel('placed')).toBe('✓ Yellow corners in place')
     expect(stageLabel('solved')).toBe('✓ Solved')
   })
+
+  it('names the colours built first and last', () => {
+    expect(stageLabel('cross', 'B')).toBe('✓ Blue cross')
+    expect(stageLabel('middle', 'B')).toBe('✓ Middle layer')
+    expect(stageLabel('yellow', 'B')).toBe('✓ Green cross')
+    expect(stageLabel('placed', 'R')).toBe('✓ Orange corners in place')
+    expect(stageLabel('lily', 'U')).toBe('✓ Yellow lily')
+  })
 })

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { applyMove, applyMoves, SOLVED, type Move } from 'flatcube'
+import { applyMove, applyMoves, isSolved, SOLVED, type Face, type Move } from 'flatcube'
 import { randomTurns, scramble } from './drills'
-import { level, methodHint, progressAt, SETTLE_TURNS, STAGES, track, type Stage } from './method'
+import { follow, leading, level, methodHint, methodHintFrom, progressAt, SETTLE_TURNS, STAGES, track, trackerAt, type Stage } from './method'
+import { seenFrom } from './base'
 
 // a seeded random, so a failure can be replayed
 const seeded = (seed: number) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
@@ -82,5 +83,56 @@ describe('stage labels', () => {
     expect(progress.best).toBe(level(broken))
     // after a real step back, reaching it again is
     expect(track(progress, SOLVED).reached).toBe('solved')
+  })
+})
+
+describe('building another colour first', () => {
+  it('follows the colour the player builds, once it is ahead, and leads it to the solved cube', () => {
+    const random = seeded(13)
+    const bases: Face[] = ['B', 'U', 'R', 'F', 'L']
+    for (let i = 0; i < 25; i++) {
+      const base = bases[i % bases.length]
+      let state = scramble(SOLVED, random), recent: Move[] = [], tracker = trackerAt(state), turns = 0
+      const reached: Stage[] = [], followed = [tracker.base]
+      for (let move = methodHintFrom(state, recent, base); move; move = methodHintFrom(state, recent, base)) {
+        state = applyMove(state, move)
+        recent = [...recent, move].slice(-9)
+        const next = follow(tracker, state)
+        tracker = next.tracker
+        if (next.reached) reached.push(next.reached)
+        if (followed[followed.length - 1] !== tracker.base) followed.push(tracker.base)
+        if (++turns > 2000) throw new Error('the hint goes round in circles')
+      }
+      expect(isSolved(state)).toBe(true)
+      // it starts on white, takes the player's colour once and keeps it
+      expect(followed).toEqual(['D', base])
+      const order = reached.map(s => STAGES.indexOf(s))
+      expect(order).toEqual([...new Set(order)].sort())
+      expect(reached[reached.length - 1]).toBe('solved')
+    }
+  })
+
+  it('starts on the colour furthest along, white when none is', () => {
+    expect(leading(scramble(SOLVED, seeded(2)))).toBe('D')
+    expect(trackerAt(SOLVED).base).toBe('D')
+    // a blue cross made by following the blue hint
+    let state = scramble(SOLVED, seeded(4)), recent: Move[] = []
+    while (level(seenFrom(state, 'B')) < 2) {
+      const move = methodHintFrom(state, recent, 'B')!
+      state = applyMove(state, move)
+      recent = [...recent, move].slice(-9)
+    }
+    expect(trackerAt(state).base).toBe('B')
+  })
+
+  it('keeps white in a drill whatever is ahead', () => {
+    let state = scramble(SOLVED, seeded(5)), recent: Move[] = [], tracker = trackerAt(state, 'D')
+    for (let i = 0; i < 60; i++) {
+      const move = methodHintFrom(state, recent, 'B')!
+      state = applyMove(state, move)
+      recent = [...recent, move].slice(-9)
+      tracker = follow(tracker, state, true).tracker
+    }
+    expect(tracker.base).toBe('D')
   })
 })

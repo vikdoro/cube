@@ -1,4 +1,6 @@
 import type { DrillKind } from './cube/drills'
+import type { Face } from 'flatcube'
+import { COLOUR, OPPOSITE } from './cube/base'
 import type { Stage } from './cube/method'
 import type { Drill } from './composables/usePractice'
 
@@ -29,6 +31,14 @@ export const drillTitle = (d: Drill) =>
 /** What the player has done once the drill's goal is reached. */
 export const doneTitle = (d: Drill) => `${{ undo: 'Solved', lily: 'Lily', cross: 'Cross', corners: 'Corners', middle: 'Middle layer', yellow: 'Yellow cross', edges: 'Yellow edges' }[d.kind]} in ${plural(d.moves, 'move')}`
 
-/** The label shown for a moment when the player reaches a step of the method. */
-export const stageLabel = (stage: Stage) =>
-  `✓ ${stage === 'placed' ? 'Yellow corners in place' : stage === 'solved' ? 'Solved' : TITLES[stage]}`
+/** The label shown for a moment when the player reaches a step of the method, built from `base` (white by default). */
+export function stageLabel(stage: Stage, base: Face = 'D') {
+  const first = capital(COLOUR[base]), last = capital(COLOUR[OPPOSITE[base]])
+  const words: Record<Stage, string> = {
+    lily: `${first} lily`, cross: `${first} cross`, corners: `${first} corners`, middle: 'Middle layer',
+    yellow: `${last} cross`, edges: `${last} edges`, placed: `${last} corners in place`, solved: 'Solved',
+  }
+  return `✓ ${words[stage]}`
+}
+
+const capital = (word: string) => word[0].toUpperCase() + word.slice(1)

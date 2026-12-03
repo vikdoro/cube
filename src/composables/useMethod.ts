@@ -1,14 +1,15 @@
 import { computed, shallowRef } from 'vue'
-import { isSolved, type Move } from 'flatcube'
+import { isSolved, type Face, type Move } from 'flatcube'
 import { TURN_MS } from 'flatcube/board'
-import { methodHint, progressAt, track, type Stage } from '../cube/method'
+import { follow, methodHintFrom, trackerAt, type Stage } from '../cube/method'
 import { board as cube } from '../board'
 import { usePractice } from './usePractice'
 
 /**
  * The method outside a drill: the hint that leads from any position through the steps, and a short label above the
- * board when a step is reached. Labels also show during a drill, except for the drill's own goal (its done sheet says
- * that) and during the undo drill, which isn't about the steps.
+ * board when a step is reached. Outside a drill it follows whichever colour the player builds first, white until another
+ * gets ahead; a drill is always white first. Labels also show during a drill, except for the drill's own goal (its done
+ * sheet says that) and during the undo drill, which isn't about the steps.
  */
 const practice = usePractice()
 
@@ -16,9 +17,10 @@ const practice = usePractice()
 const LABEL_MS = 2400
 
 let recent: Move[] = []
-let progress = progressAt(cube.state.value)
+let tracker = trackerAt(cube.state.value)
 let timers: ReturnType<typeof setTimeout>[] = []
-const label = shallowRef<Stage | null>(null)
+/** The step just reached, and the colour built first, for its wording. */
+const label = shallowRef<{ stage: Stage; base: Face } | null>(null)
 
 function clearLabel() {
   timers.forEach(clearTimeout)
@@ -26,10 +28,10 @@ function clearLabel() {
   label.value = null
 }
 
-function announce(stage: Stage) {
+function announce(stage: Stage, base: Face) {
   clearLabel()
   // let the turn land first, then hold the label for a moment
-  timers = [setTimeout(() => { label.value = stage }, TURN_MS), setTimeout(() => { label.value = null }, TURN_MS + LABEL_MS)]
+  timers = [setTimeout(() => { label.value = { stage, base } }, TURN_MS), setTimeout(() => { label.value = null }, TURN_MS + LABEL_MS)]
 }
 
 /** Remember one of the player's turns, so the hint can finish a routine begun. */
@@ -37,13 +39,17 @@ function recordTurn(move: Move) {
   recent = [...recent, move].slice(-9)
 }
 
-cube.onReset(() => { recent = []; progress = progressAt(cube.state.value); clearLabel() })
+cube.onReset(() => {
+  recent = []
+  tracker = trackerAt(cube.state.value, practice.drill.value ? 'D' : undefined)
+  clearLabel()
+})
 
 cube.onTurnApplied(() => {
-  const next = track(progress, cube.state.value)
-  progress = next.progress
   const d = practice.drill.value
-  if (next.reached && d?.kind !== 'undo' && d?.kind !== next.reached) announce(next.reached)
+  const next = follow(tracker, cube.state.value, !!d)
+  tracker = next.tracker
+  if (next.reached && d?.kind !== 'undo' && d?.kind !== next.reached) announce(next.reached, tracker.base)
 })
 
 /** The hint is offered outside a drill until the cube is solved. */
@@ -51,7 +57,7 @@ const canHint = computed(() => !practice.drill.value && !isSolved(cube.state.val
 
 function hint() {
   if (!canHint.value || cube.busy.value) return
-  const move = methodHint(cube.state.value, recent)
+  const move = methodHintFrom(cube.state.value, recent, tracker.base)
   if (move) cube.showArrows(move, 900) // as long as a drill's hint
 }
 
