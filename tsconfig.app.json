@@ -11,6 +11,6 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["src/**/*.ts", "src/**/*.vue"],
-  // this test reads files through node, whose types the project does not have
-  "exclude": ["src/boundaries.test.ts"]
+  // these tests read files through node, whose types the project does not have
+  "exclude": ["src/boundaries.test.ts", "src/opening.test.ts"]
 }

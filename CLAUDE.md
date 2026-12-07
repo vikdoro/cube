@@ -7,9 +7,10 @@ Tadacube is a mobile-first web game that teaches the beginner method for the 3×
 Vue 3 (Composition API) + TypeScript + Vite + Vitest, deployed as static assets on Cloudflare Workers. No router, no backend; progress lives in `localStorage`.
 
 - `src/cube/`: the drills (`drills.ts` undo, `lily.ts`, `cross.ts`, `corners.ts`, `middle.ts`, `yellow.ts`, `edges.ts`), `lastCorners.ts` (the last step: its hint and the placing and twisting drills), `base.ts` (seeing the cube with another colour first) and `method.ts` (the steps as one path, for the hint and labels outside a drill), pure and stateless, each with a `.test.ts`.
-- `src/composables/`: shared app state (`usePlayer`, `usePractice`, `useMethod`, `useSheets`).
+- `src/composables/`: shared app state (`usePlayer`, `usePractice`, `useMethod`, `useSheets`, `useOpening`).
 - `src/components/`: UI; sheets are built on `BottomSheet.vue`.
 - `src/board.ts`, `src/storage.ts`, `src/text.ts`: the one board, saved progress, player-facing wording.
+- `src/opening.ts`, `src/openingSkip.ts`: the opening's timeline and the input that skips it (state in `useOpening`, drawing in `CubeOpening.vue`).
 - `flatcube` (cube model, notation, board geometry, `CubeBoard`): lives in the separate public repo vikdoro/flatcube, installed as an unpinned GitHub dependency (the lockfile pins the commit). Do not edit it here; see the README's "The engine" section. If `npm update` rewrites the lockfile URL to `git+ssh`, change it back to `git+https`.
 
 ## Commands
@@ -26,7 +27,8 @@ Cloudflare builds and deploys the production branch (`main`) on every push, and 
 
 ## Working rules
 
-- Read `docs/spec.md` and `docs/log.md` before starting. Pick one task from "Next up", or propose one and wait.
+- Read `docs/spec.md`, `docs/plan.md` and `docs/log.md` before starting. Work on the next milestone in the plan or a task from the spec's "Next up", or propose one and wait.
+- New ideas: try them as a proof of concept on a branch behind a test URL first; once settled, write them into `docs/plan.md` as a milestone. Unsettled ideas go in `docs/backlog.md`.
 - One pull request per task, branched from `main`. Don't touch anything listed under "Out of scope" in the spec without asking.
 - Run `npm run build` and `npm test` before calling work done; both must pass.
 - Add one line to the top of `docs/log.md` in the same pull request (date, what changed, link to the PR).

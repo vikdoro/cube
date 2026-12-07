@@ -75,6 +75,22 @@ describe('the app', () => {
     expect(offenders).toEqual([])
   })
 
+  it('has no test page left from the opening proof of concept', () => {
+    expect(existsSync(join(ROOT, 'src/demo')), 'src/demo').toBe(false)
+    const offenders = sources(join(ROOT, 'src')).flatMap(file =>
+      importsOf(file)
+        .filter(spec => /(^|\/)demo(\/|$)/.test(spec))
+        .map(spec => `${relative(ROOT, file)} → ${spec}`))
+    expect(offenders).toEqual([])
+    expect(readFileSync(join(ROOT, 'src/main.ts'), 'utf8')).not.toMatch(/unfold/i)
+  })
+
+  it('sends no one looking for the test page', () => {
+    for (const doc of ['CLAUDE.md', 'docs/spec.md', 'docs/plan.md']) {
+      expect(readFileSync(join(ROOT, doc), 'utf8'), doc).not.toMatch(/src\/demo|UnfoldDemo/)
+    }
+  })
+
   it('does use the engine', () => {
     const users = sources(join(ROOT, 'src')).filter(f => importsOf(f).includes('flatcube'))
     expect(users.length).toBeGreaterThan(0)
