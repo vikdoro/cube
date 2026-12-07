@@ -2,6 +2,7 @@
 
 Newest first: date, what changed, link.
 
+- 2026-12-07: A tap, click or key during the opening skips it at once, and that input does nothing else ([PR #TBD](https://github.com/vikdoro/cube/pulls))
 - 2026-12-07: The first visit plays the full opening and remembers it; later visits play the short one, and with reduced motion there is no opening at all ([PR #TBD](https://github.com/vikdoro/cube/pulls))
 - 2026-12-07: While the opening plays, the top bar's title reads "Cube" and "Tada" types in front of it letter by letter on the timeline's beats, ending as the usual "Tadacube" logo ([PR #TBD](https://github.com/vikdoro/cube/pulls))
 - 2026-12-07: The full opening now plays over the board on every page load, then the live board takes over; the board, keyboard and top bar buttons ignore input until it ends ([PR #TBD](https://github.com/vikdoro/cube/pulls))

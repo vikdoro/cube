@@ -64,7 +64,7 @@ Depends on: 2, 3.
 
 ## 5. Tap to skip
 
-Status: todo
+Status: done
 
 A tap or click anywhere, or any key, during the opening skips to its end: the live board and "Tadacube" at once.
 
