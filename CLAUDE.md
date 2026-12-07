@@ -26,7 +26,8 @@ Cloudflare builds and deploys the production branch (`main`) on every push, and 
 
 ## Working rules
 
-- Read `docs/spec.md` and `docs/log.md` before starting. Pick one task from "Next up", or propose one and wait.
+- Read `docs/spec.md`, `docs/plan.md` and `docs/log.md` before starting. Work on the next milestone in the plan or a task from the spec's "Next up", or propose one and wait.
+- New ideas: try them as a proof of concept on a branch behind a test URL first; once settled, write them into `docs/plan.md` as a milestone. Unsettled ideas go in `docs/backlog.md`.
 - One pull request per task, branched from `main`. Don't touch anything listed under "Out of scope" in the spec without asking.
 - Run `npm run build` and `npm test` before calling work done; both must pass.
 - Add one line to the top of `docs/log.md` in the same pull request (date, what changed, link to the PR).

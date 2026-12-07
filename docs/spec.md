@@ -30,7 +30,8 @@ Tadacube is an interactive 3×3 cube on a flat board (one face in the middle, th
 
 ## Next up
 
-Confirmed by Viktor 2026-11-21 (the repo has no TODO comments or issues; these came from the method and the README).
+Milestones to build are in `docs/plan.md`; the next is milestone 1, the opening animation. The smaller tasks below were
+confirmed by Viktor 2026-11-21 (the repo has no TODO comments or issues; these came from the method and the README).
 
 1. Chain the drills into one guided course, as parked on the `learning-full` branch
 2. Show progress across drills, e.g. which levels were completed
@@ -49,5 +50,6 @@ Don't build or change these without asking Viktor:
 
 - The engine (`flatcube`): it lives in vikdoro/flatcube. Don't change it here or update the locked version.
 - The `learning-full` branch and the guided course: parked on purpose.
-- The displayed title ("Tadacube"; it was renamed to "Tadacuber" and reverted), the board's layout and move naming.
+- The displayed title ("Tadacube"; it was renamed to "Tadacuber" and reverted), the board's layout and move naming. The
+  title typing itself in during the opening (milestone 1 in `docs/plan.md`) is approved.
 - Deploy config (`wrangler.jsonc`), dependencies, and any backend, accounts or ads.
