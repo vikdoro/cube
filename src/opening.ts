@@ -58,9 +58,9 @@ export interface Opening {
   beats: readonly number[]
 }
 
-// The title is "Cube" while it is a closed cube, then "Tada" types in front of it in two beats: "Ta" as the lid swings
-// open and "da" as the board lands.
-export const OPENING: Readonly<Opening> = { ms: 6400, beats: [3300, 3520, 5900, 6120] }
+// The title reads "cube" from the start, then "Tada" appears in front of it in two beats: "Ta" as the morph starts (the
+// plates fading in) and "da" 400 ms later, so its fade is over before the handover.
+export const OPENING: Readonly<Opening> = { ms: 6400, beats: [5600, 5600, 6000, 6000] }
 
 function poseAt(ms: number): Pose {
   ms = Math.min(OPENING.ms, Math.max(0, ms))
@@ -204,13 +204,13 @@ export interface TitleLetter {
 /** The title at a moment of the opening: the letters of "Tada" shown so far, then the rest of the word. */
 export interface Title {
   letters: readonly TitleLetter[]
-  /** "Cube" while no letter is shown, "cube" from the T on. */
-  word: 'Cube' | 'cube'
+  /** The same at every moment, so it never changes under the eye as the letters appear. */
+  word: 'cube'
 }
 
 /** The title at `ms` into the opening; "Tadacube" from the last beat on. See 03-title-types-in.md. */
 export function titleAt(ms: number): Title {
   const n = typedAt(ms)
   const letters = [...'Tada'].slice(0, n).map((char, key): TitleLetter => ({ char, key }))
-  return { letters, word: n ? 'cube' : 'Cube' }
+  return { letters, word: 'cube' }
 }

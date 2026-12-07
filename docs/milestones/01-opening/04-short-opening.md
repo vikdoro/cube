@@ -30,7 +30,7 @@ animation works visually"). This is dead-code removal: nothing else about the op
 
 ## Behavior
 
-1. **Every load**, first visit or not, whatever is stored under `opening`: the full opening plays from "Cube", as
+1. **Every load**, first visit or not, whatever is stored under `opening`: the full opening plays from "cube", as
    features 2 and 3 describe it, and ends at 6400 ms (or on a skip).
 2. **Nothing remembered**: the opening never reads or writes `localStorage`. An `opening` key left by the old version
    (`{"seen":true}` or anything else) is ignored and left as it is. Blocked or missing storage makes no difference.
@@ -108,9 +108,9 @@ Vitest, node environment, no DOM.
   arguments, `typedAt` and `titleAt` 1; the frame and title tests run on the one timeline (the short-version tests
   are gone); the end title's letters are `{ char, key }` only.
 - `src/composables/useOpening.test.ts`: every test calls `start(now)`; no `chooseOpening`, `start` takes 1 argument,
-  no `version` on the player; `createOpening({ seen: true } as never)` still plays the full opening from "Cube" to
+  no `version` on the player; `createOpening({ seen: true } as never)` still plays the full opening from "cube" to
   6400 ms; reduced motion is over from creation; the shared `useOpening()` loaded fresh (`vi.resetModules`) with
-  `localStorage` holding `opening` = `{"seen":true}` plays the full opening from "Cube" and writes nothing; `../storage`
+  `localStorage` holding `opening` = `{"seen":true}` plays the full opening from "cube" and writes nothing; `../storage`
   has no `loadOpeningSeen`/`saveOpeningSeen`. The old "remembering it was seen" tests are gone.
 - `src/storage.test.ts`: deleted (it only tested the seen flag).
 
@@ -124,11 +124,11 @@ Vitest, node environment, no DOM.
       `src/components/CubeOpening.vue` and `src/components/TopBar.vue` change; `src/openingSkip.ts`, `App.vue` and
       `flatcube` untouched.
 - [ ] Headless (Playwright, `npm run dev`, `http://localhost:5173/`, 390 px wide; real waits, not a fake clock):
-  - fresh context: title "Cube" at 1 s, `svg.opening` present at 3 s, gone and the title "Tadacube" after 6.6 s;
+  - fresh context: title "cube" at 1 s, `svg.opening` present at 3 s, gone and the title "Tadacube" after 6.6 s;
     `localStorage.getItem('opening')` is `null` afterwards;
-  - context seeded with `opening` = `{"seen":true}`: exactly the same (title "Cube" at 0.3 s and 1 s, `svg.opening`
+  - context seeded with `opening` = `{"seen":true}`: exactly the same (title "cube" at 0.3 s and 1 s, `svg.opening`
     at 3 s), and the stored value is still `'{"seen":true}'` afterwards;
-  - reload after the opening ends, and reload after a skip: the full opening plays again ("Cube" at 1 s);
+  - reload after the opening ends, and reload after a skip: the full opening plays again ("cube" at 1 s);
   - a tap at 2 s still skips (no `svg.opening` within a frame, title "Tadacube", the board not rolled);
   - `reducedMotion: 'reduce'`: at the first screenshot (≤ 100 ms) no `svg.opening`, the board visible, the plain
     `button.logo` "Tadacube"; a drag at 200 ms turns the board;
@@ -148,3 +148,4 @@ Vitest, node environment, no DOM.
   shortened animation works visually"); the short version and the "seen" flag that chose it are removed, and stored
   `opening` keys are ignored. Was "Short opening after the first visit": first visit full, later visits the 1.5 s
   short version, remembered by `opening` = `{ "seen": true }`.
+- 2026-12-07: The title reads lower-case "cube" from the start (feature 3), so the checks expect "cube", not "Cube".

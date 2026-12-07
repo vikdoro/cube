@@ -111,9 +111,9 @@ describe('finish', () => {
 describe('the title', () => {
   const text = (o: ReturnType<typeof createOpening>) => o.title.value.letters.map(l => l.char).join('') + o.title.value.word
 
-  it('reads "Cube" from the start and types in on the clock', () => {
+  it('reads "cube" from the start and types in on the clock', () => {
     const o = createOpening()
-    expect(text(o)).toBe('Cube')
+    expect(text(o)).toBe('cube')
     o.start(0)
     o.tick(OPENING.beats[1])
     expect(text(o)).toBe('Tacube')
@@ -152,10 +152,10 @@ describe('which opening plays', () => {
   })
 
   it('the full one even when the old setup said it had been seen', () => {
-    // a caller still passing the removed `seen` gets the full opening, from "Cube"
+    // a caller still passing the removed `seen` gets the full opening, from "cube"
     const o = createOpening({ seen: true } as never)
     expect(o.playing.value).toBe(true)
-    expect(text(o)).toBe('Cube')
+    expect(text(o)).toBe('cube')
     o.start(0)
     o.tick(FULL - 1)
     expect(o.playing.value).toBe(true)
@@ -199,7 +199,7 @@ describe('the app\'s opening at load', () => {
     const o = fresh()
     expect(o.playing.value).toBe(true)
     expect(o.title.value.letters).toHaveLength(0)
-    expect(o.title.value.word).toBe('Cube')
+    expect(o.title.value.word).toBe('cube')
     o.start(0)
     o.tick(OPENING.ms - 1)
     expect(o.playing.value).toBe(true)

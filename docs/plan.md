@@ -27,9 +27,12 @@ What happens, about 6.4 s in full:
    live board takes over with no jump.
 
 Decided (Viktor, 2026-12-07):
-- **Title**: shows "Cube" while it is a closed cube. "Tada" types in front of it in two beats, "Ta" as the lid swings
-  open and "da" as the board lands, the last "a" just before the handover; the C drops to lower case as the T arrives,
-  so it ends as "Tadacube". Each letter opens a gap and drops in, pushing the word along. This changes how the displayed
+- **Title**: shows "cube" (lower case) from the start, already in its final place, with the space "Tada" will take
+  held empty to its left. "Ta" appears in that space as the last stage starts (the morph, where the dark plates draw
+  in) and "da" 400 ms later, both before the handover, so it ends as "Tadacube". Letters fade in in place; nothing
+  moves, and "cube" never changes. (Changed 2026-12-07, Viktor: there is no capital C; the C used to drop to lower
+  case as the T arrived.) (Changed 2026-12-07, Viktor: letters used to type in one by one, "Ta" as
+  the lid swung open, each opening a gap and pushing "Cube" along.) This changes how the displayed
   title appears (the spec's out-of-scope list asks first; this is that ask), not the title itself.
 - **First visit**: the full opening. A tap anywhere skips to the end (the board and "Tadacube" at once).
 - **Later visits**: the full opening too, every load; nothing is remembered. (Changed 2026-12-07, Viktor: "always

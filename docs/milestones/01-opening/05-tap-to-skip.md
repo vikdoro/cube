@@ -159,7 +159,7 @@ with, so it can't eat a real tap however long it waits.
     start-over sheet, since on a solved board with no turns the logo's reset shows nothing).
   - fresh context, `keyboard.down('ArrowLeft')` at 2 s, hold 600 ms (repeats), `keyboard.up`: skipped, the board
     isn't rolled; then `ArrowLeft` once rolls it. Same with `KeyS` (no turn, no Undo button) and `Space`.
-  - reload after a skip: the full opening plays again (title "Cube" at 1 s).
+  - reload after a skip: the full opening plays again (title "cube" at 1 s).
   - `reducedMotion: 'reduce'`: a tap on a side sticker at 200 ms rolls the board (nothing is swallowed).
   - no page errors or console errors in any of the above.
 - [ ] `docs/log.md` has its line.
@@ -184,3 +184,4 @@ with, so it can't eat a real tap however long it waits.
   and doesn't press them.
 - 2026-12-07: Every load plays the full opening (Viktor: the short version didn't work visually), so a skip no
   longer counts as seen and nothing is saved; see `04-short-opening.md`.
+- 2026-12-07: The title reads lower-case "cube" from the start (feature 3), so the checks expect "cube", not "Cube".

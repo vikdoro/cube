@@ -13,7 +13,8 @@ of concept's `unfold.ts`. (Changed 2026-12-07, Viktor: one version only; the sho
 Done when:
 - It ends on the board exactly: every sticker on its `placements()` shape, the plates fully in, the cube's body gone
   (tested for a solved and a scrambled state, and a view other than the identity).
-- It types "Ta" as the lid opens and "da" just before the end.
+- It shows "Ta" as the morph starts (the plates fading in) and "da" 400 ms later, before the end. (Changed
+  2026-12-07, Viktor: "Ta" used to type in as the lid opened, letter by letter.)
 - No sticker is folded flat at any sampled frame.
 
 Depends on: none.
@@ -36,13 +37,15 @@ Depends on: 1.
 
 Status: done
 
-The top bar's title shows "Cube" during the opening and types "Tada" in front of it on the timeline's beats, letter by
-letter, ending as the usual "Tadacube" logo.
+The top bar's title shows "cube" during the opening in its final place, with the space for "Tada" held empty to its
+left, then "Ta" and, 400 ms later, "da" appear in place during the last stage, ending as the usual "Tadacube" logo.
+(Changed 2026-12-07, Viktor: "cube" no longer moves or changes; letters used to type in one by one, each pushing
+"Cube" along, and the C used to drop to lower case as the T arrived.)
 
 Done when:
-- During the full opening the title reads "Cube", then "Tcube", "Tacube", "Tadcube", "Tadacube" at the beats, with the
-  C lower case from the T on.
-- After the opening the title is the normal logo button, working as before.
+- During the full opening the title reads "cube", then "Tacube" as the morph starts and "Tadacube" 400 ms later;
+  "cube" is lower case throughout and never moves or changes.
+- After the opening the title is the normal logo button, working as before, with no shift at the handover.
 - The heading's accessible name is "Tadacube" throughout.
 
 Depends on: 1, 2.
@@ -57,7 +60,7 @@ Every load plays the full opening and nothing about it is remembered; with reduc
 file name, `04-short-opening.md`.)
 
 Done when:
-- Every load plays the full opening from "Cube", including one with an old `opening` key stored, which is ignored.
+- Every load plays the full opening from "cube" (changed 2026-12-07: was "Cube"), including one with an old `opening` key stored, which is ignored.
 - The opening never reads or writes `localStorage`; the short version and the seen flag are gone from the code.
 - With `prefers-reduced-motion: reduce` the board and "Tadacube" show at once and input works straight away.
 

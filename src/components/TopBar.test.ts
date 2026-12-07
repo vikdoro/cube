@@ -2,6 +2,7 @@ import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { describe, expect, it } from 'vitest'
 import { useOpening } from '../composables/useOpening'
+import { OPENING } from '../opening'
 import TopBar from './TopBar.vue'
 
 /*
@@ -19,6 +20,20 @@ function button(html: string, label: string): string {
 }
 
 const hidden = (tag: string) => /class="[^"]*\bwaiting\b/.test(tag)
+
+/** The logo button's opening tag and inner HTML. */
+function logo(html: string): { tag: string; inner: string } {
+  const m = html.match(/(<button class="logo[^"]*"[^>]*>)([\s\S]*?)<\/button>/)
+  if (!m) throw new Error(`no logo in ${html}`)
+  return { tag: m[1], inner: m[2] }
+}
+
+/** The letters of "Tada" laid out in the logo, each with whether it is hidden (not shown yet). */
+const letters = (inner: string) =>
+  [...inner.matchAll(/<span class="([^"]*\bletter\b[^"]*)"[^>]*>([^<]*)<\/span>/g)]
+    .map(m => ({ char: m[2], unseen: /\bunseen\b/.test(m[1]) }))
+
+const textOf = (inner: string) => inner.replace(/<[^>]*>/g, '').replace(/<!--.*?-->/g, '')
 
 describe('the top bar during the opening', () => {
   it('keeps Practice and Scramble in the row but hidden while the opening plays', async () => {
@@ -38,6 +53,25 @@ describe('the top bar during the opening', () => {
     expect(logo).toContain('aria-disabled="true"')
   })
 
+  // finding 2026-12-07: lower-case "cube" holds its final place from the start, the space for "Tada" kept (hidden) to its left
+  it('lays out all of "Tada" from the start, hidden, in front of "cube"', async () => {
+    const { inner } = logo(await render())
+    expect(letters(inner)).toEqual([...'Tada'].map(char => ({ char, unseen: true })))
+    expect(textOf(inner)).toBe('Tadacube')
+  })
+
+  it('shows "Ta" on its beat and keeps "da" laid out but hidden', async () => {
+    const o = useOpening()
+    o.start(0)
+    o.tick(OPENING.beats[0])
+    expect(o.playing.value).toBe(true)
+    const { tag, inner } = logo(await render())
+    expect(letters(inner)).toEqual([
+      { char: 'T', unseen: false }, { char: 'a', unseen: false }, { char: 'd', unseen: true }, { char: 'a', unseen: true }])
+    expect(textOf(inner)).toBe('Tadacube')
+    expect(tag).toContain('aria-label="Tadacube"')
+  })
+
   it('shows them once the opening ends (or is skipped)', async () => {
     useOpening().finish()
     const html = await render()
@@ -46,5 +80,13 @@ describe('the top bar during the opening', () => {
       expect(hidden(tag), tag).toBe(false)
       expect(tag).not.toContain('aria-disabled')
     }
+  })
+
+  it('ends as the logo with the same letters laid out, all shown, named by its text', async () => {
+    const { tag, inner } = logo(await render())
+    expect(letters(inner)).toEqual([...'Tada'].map(char => ({ char, unseen: false })))
+    expect(textOf(inner)).toBe('Tadacube')
+    expect(tag).not.toContain('aria-label')
+    expect(tag).not.toContain('aria-disabled')
   })
 })

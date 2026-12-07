@@ -159,8 +159,9 @@ hand / headless.
     nothing (no sheet, no turn, no roll, no start over); Practice and Scramble can't be seen, and Tab can't reach them;
   - headless (Playwright, 390 px wide, `reducedMotion` unset, fresh context): at 2 s, `getComputedStyle` of the
     Practice and Scramble buttons gives `visibility: hidden`, and their `boundingBox()` equals the one read after the
-    opening ends (at 7 s, when both are `visible`); the logo's x, y and height equal its final ones too (not its
-    width, which grows as the title types in, feature 3); with `reducedMotion: 'reduce'` both are `visible` at once;
+    opening ends (at 7 s, when both are `visible`); the logo's whole box (x, y, width, height) equals its final one
+    too (changed 2026-12-07: "Tada"'s space is held from the start and the word is "cube" throughout, so nothing
+    changes the width; feature 3); with `reducedMotion: 'reduce'` both are `visible` at once;
   - right after it: a drag turns, a tap on a side rolls, a key turns, Practice opens its sheet, Scramble scrambles;
   - tap the logo (start over), start a drill from Practice: the opening does not play again; a reload plays it again;
   - `http://localhost:5173/?unfold` still behaves as before.
@@ -180,3 +181,5 @@ hand / headless.
   is skipped, instead of showing as usual and ignoring taps.
 - 2026-12-07: Every load plays the full opening (Viktor: the short version didn't work visually), so the short
   version and the version argument go; see `04-short-opening.md`.
+- 2026-12-07: The logo's width no longer grows during the opening ("Tada"'s space is held and the word is "cube"
+  throughout, feature 3), so the headless check compares its whole box from the first frame.

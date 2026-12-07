@@ -43,11 +43,10 @@ const count = computed(() => {
       </span>
       <span class="count" aria-live="polite">{{ count }}</span>
     </button>
-    <!-- while the opening plays the letters type in (named "Tadacube" throughout); no whitespace between the spans and the word -->
+    <!-- one markup during and after the opening (named "Tadacube" throughout); no whitespace between the spans and the word -->
     <h1 v-else>
       <button class="logo" :aria-label="playing ? 'Tadacube' : undefined" :aria-disabled="playing || undefined" @click="onLogo">
-        <template v-if="playing"><span v-for="l in title.letters" :key="l.key" class="letter types">{{ l.char }}</span>{{ title.word }}</template>
-        <template v-else>Tadacube</template>
+        <span v-for="(c, i) in 'Tada'" :key="i" class="letter" :class="i < title.letters.length ? { types: playing } : 'unseen'">{{ c }}</span><span class="word">{{ title.word }}</span>
       </button>
     </h1>
     <button v-if="canScramble" :class="{ waiting: playing }" @click="onScramble">Scramble</button>
@@ -61,10 +60,11 @@ h1 { flex: 1; margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.0
 button { appearance: none; border: 0; background: transparent; color: var(--accent); font: 500 16px var(--sans); padding: 8px 6px; border-radius: 10px; cursor: pointer; min-height: 40px; }
 .logo { padding: 0; color: inherit; font: inherit; letter-spacing: inherit; white-space: nowrap; }
 .waiting { visibility: hidden; }
-/* each letter opens a gap and drops into it, pushing the rest of the word along; only letters that type in animate */
-.letter { display: inline-block; vertical-align: bottom; }
-.types { animation: type-in 260ms cubic-bezier(.2, .8, .3, 1) both; }
-@keyframes type-in { from { max-width: 0; opacity: 0; transform: translateY(-0.4em); } to { max-width: 1em; opacity: 1; transform: none; } }
+/* letters not shown yet are laid out but hidden, so "cube" is in its final place from the start; they stay plain inline
+   to keep the word's kerning, and so only fade in */
+.unseen { visibility: hidden; }
+.types { animation: fade-in 200ms ease-out both; }
+@keyframes fade-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .types { animation: none; } }
 .status { flex: 1; min-width: 0; display: grid; justify-items: start; padding: 0; color: var(--fg); text-align: start; line-height: 1.2; }
 .name { display: flex; align-items: center; gap: 4px; max-width: 100%; font: 700 19px var(--sans); letter-spacing: -0.01em; white-space: nowrap; }

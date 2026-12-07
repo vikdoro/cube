@@ -29,8 +29,17 @@ const samples = (from = 0) => {
 }
 
 describe('the opening and the title beats', () => {
-  it('runs for 6.4 s, typing "Ta" as the lid opens and "da" just before the end', () => {
-    expect(OPENING).toEqual({ ms: 6400, beats: [3300, 3520, 5900, 6120] })
+  // finding 2026-12-07: "Ta" lands together as the last stage (the morph) starts, "da" 400 ms later
+  it('runs for 6.4 s, showing "Ta" as the morph starts and "da" 400 ms later', () => {
+    expect(OPENING).toEqual({ ms: 6400, beats: [5600, 5600, 6000, 6000] })
+  })
+
+  it('puts both beats in the last stage, where the plates fade in, with time to fade in before the end', () => {
+    const [ta, , da] = OPENING.beats
+    expect(frameAt(SOLVED, IDENTITY, ta).plates).toBe(0)
+    expect(frameAt(SOLVED, IDENTITY, ta + 20).plates).toBeGreaterThan(0)
+    expect(da - ta).toBe(400)
+    expect(da + 200).toBeLessThanOrEqual(OPENING.ms)
   })
 
   // finding 2026-12-07: every load plays the full opening; the short version and the version choice are gone
@@ -42,8 +51,8 @@ describe('the opening and the title beats', () => {
   })
 
   it('counts the letters shown at any moment, ending on all four', () => {
-    expect([-100, 0, 3299, 3300, 3519, 3520, 5899, 5900, 6119, 6120, 6400, 9000].map(ms => typedAt(ms)))
-      .toEqual([0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 4])
+    expect([-100, 0, 3300, 5599, 5600, 5999, 6000, 6400, 9000].map(ms => typedAt(ms)))
+      .toEqual([0, 0, 0, 0, 2, 2, 4, 4, 4])
   })
 })
 
@@ -102,19 +111,19 @@ describe('the opening module', () => {
 const text = (t: Title) => t.letters.map(l => l.char).join('') + t.word
 
 describe('the title as the opening plays', () => {
-  it('reads "Cube", then types "Tada" in front of it on the beats, the C dropping as the T lands', () => {
+  it('reads "cube", then shows "Ta" and "da" in front of it on the beats, "cube" never changing', () => {
     const at = (ms: number) => text(titleAt(ms))
-    expect([-100, 0, 3299, 3300, 3519, 3520, 5899, 5900, 6119, 6120, 6400, 9000].map(at)).toEqual([
-      'Cube', 'Cube', 'Cube', 'Tcube', 'Tcube', 'Tacube', 'Tacube', 'Tadcube', 'Tadcube', 'Tadacube', 'Tadacube', 'Tadacube'])
+    expect([-100, 0, 3300, 5599, 5600, 5999, 6000, 6400, 9000].map(at)).toEqual([
+      'cube', 'cube', 'cube', 'cube', 'Tacube', 'Tacube', 'Tadacube', 'Tadacube', 'Tadacube'])
   })
 
-  it('shows only these five titles through the opening, in order', () => {
+  it('shows only these three titles through the opening, in order', () => {
     const seen: string[] = []
     for (const ms of samples()) {
       const t = text(titleAt(ms))
       if (seen.at(-1) !== t) seen.push(t)
     }
-    expect(seen).toEqual(['Cube', 'Tcube', 'Tacube', 'Tadcube', 'Tadacube'])
+    expect(seen).toEqual(['cube', 'Tacube', 'Tadacube'])
   })
 
   it('ends on every letter of "Tada", each just its char and a stable key (every letter types in)', () => {
@@ -130,11 +139,12 @@ describe('the title as the opening plays', () => {
       })
   })
 
-  it('matches the letter count the timeline gives, with "Cube" only before any letter', () => {
+  // finding 2026-12-07: lower-case "cube" from the start, no capital C at any point
+  it('matches the letter count the timeline gives, with the word "cube" at every frame', () => {
     for (const ms of samples()) {
       const t = titleAt(ms)
       expect(t.letters).toHaveLength(typedAt(ms))
-      expect(t.word).toBe(t.letters.length ? 'cube' : 'Cube')
+      expect(t.word).toBe('cube')
     }
   })
 })

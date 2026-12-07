@@ -57,8 +57,9 @@ At its duration (and any later `ms`), for any state and view:
 
 ### Title beats
 
-The title starts on "Cube" (no letter of "Tada" shown) and the beats are the times at which the next letter types in:
-3300, 3520 ("Ta" as the lid starts to open), 5900, 6120 ("da" before the end). `typedAt(ms)` is the letters shown at
+The title starts on "cube" (lower case, no letter of "Tada" shown; changed 2026-12-07: was "Cube") and the beats are the times at which each letter appears:
+5600, 5600 ("Ta" together, as the morph starts and the plates begin to fade in), 6000, 6000 ("da" together, 400 ms
+later, so its 200 ms fade ends before 6400). (Changed 2026-12-07: were 3300, 3520 as the lid opened and 5900, 6120.) `typedAt(ms)` is the letters shown at
 `ms`: the beats at or before `ms` (clamped as above), so it is 4 at the end. A letter's beat is the moment it starts to type in; how it animates is feature 3's.
 
 ## Design
@@ -76,7 +77,7 @@ export interface Opening {
   beats: readonly number[]
 }
 
-export const OPENING: Readonly<Opening>   // { ms: 6400, beats: [3300, 3520, 5900, 6120] }
+export const OPENING: Readonly<Opening>   // { ms: 6400, beats: [5600, 5600, 6000, 6000] }
 
 export interface Shape { key: string; points: Polygon; fill: string; shade: number; opacity: number }  // as today
 export interface Frame { shapes: Shape[]; plates: number }
@@ -108,7 +109,8 @@ the demo keeps working (`?unfold`) until feature 6 removes it. Its behaviour mus
 
 `src/opening.test.ts` (Vitest), replacing `src/demo/unfold.test.ts`:
 
-- Duration and beats: `OPENING` as above; one version only (no `OPENINGS`, `frameAt` takes three arguments, `typedAt`
+- Duration and beats: `OPENING` as above; the "Ta" beat is where the plates start to fade in (0 at it, above 0 20 ms
+  later), "da" is 400 ms after it and has 200 ms before the end; one version only (no `OPENINGS`, `frameAt` takes three arguments, `typedAt`
   one); `typedAt` at 0, just before and at each beat, at the end and past it, and below 0.
 - End on the board: for `SOLVED` with `IDENTITY` and for a scrambled state with a rolled view
   (`rollTowards(IDENTITY, [1, 0, 0])`): 54 sticker shapes, each on `placements(view)[slot]` point for point, fill of
@@ -126,7 +128,7 @@ the demo keeps working (`?unfold`) until feature 6 removes it. Its behaviour mus
 - [ ] `npx vitest run src/opening.test.ts` passes without editing the tests.
 - [ ] `npm test` and `npm run build` pass.
 - [ ] Manual: `npm run dev`, open `http://localhost:5173/?unfold`: the opening plays as before (spin, rise, lid, dive,
-      morph; "Ta" as the lid opens, "da" at the end), hands over to the live board without a jump, and Replay and
+      morph; "Ta" as the morph starts, "da" 400 ms later), hands over to the live board without a jump, and Replay and
       Scramble still work.
 - [ ] `docs/log.md` has its line.
 
@@ -134,3 +136,6 @@ the demo keeps working (`?unfold`) until feature 6 removes it. Its behaviour mus
 
 - 2026-12-07: Every load plays the full opening (Viktor: the short version didn't work visually), so the short
   version and the version argument go; see `04-short-opening.md`.
+- 2026-12-07: Viktor: show "Cube" from the start in its final place, with the space for "Tada" held, and show "Ta"
+  then "da" about 400 ms later in the last stage (where the thicker lines draw in), each letter appearing in place.
+  The word is lower-case "cube" from the start (no capital C, no C → c drop); see `03-title-types-in.md`.
