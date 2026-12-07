@@ -140,7 +140,11 @@ type-check and needs no `exclude` entry in `tsconfig.app.json`):
 ships with `vue`, so no new dependency; `vitest.config.ts` adds `@vitejs/plugin-vue` so tests can import `.vue`):
 while the shared opening plays, Practice and Scramble are rendered (their place kept) with the `waiting` class and no
 `aria-disabled`, and the logo is not `waiting` and is `aria-disabled="true"`; after `finish()` neither button is
-`waiting`. The tests share the module's one opening, so they run in file order.
+`waiting`. The tests share the module's one opening, so they run in file order. They find a button by its text without
+building a regular expression from a variable: one literal regex matches every `<button …>…</button>` and the
+captured text, trimmed, is compared to the label with `===`. (CI runs Semgrep `p/default` with `--error`, whose
+`detect-non-literal-regexp` rule flags `new RegExp(` with a variable; the rule here is to fix its findings, not to
+silence them with `nosemgrep`.)
 
 The component and App wiring, and that `.waiting` really hides the buttons without moving the row, are checked by
 hand / headless.
@@ -166,6 +170,8 @@ hand / headless.
   - tap the logo (start over), start a drill from Practice: the opening does not play again; a reload plays it again;
   - `http://localhost:5173/?unfold` still behaves as before.
 - [ ] `docs/log.md` has its line.
+- [ ] No `RegExp(` with a non-literal argument anywhere under `src/`: `grep -rnE "RegExp\(" src` prints nothing;
+      the TopBar tests pass with the same assertions.
 
 ## Open questions (defaults chosen)
 
@@ -183,3 +189,5 @@ hand / headless.
   version and the version argument go; see `04-short-opening.md`.
 - 2026-12-07: The logo's width no longer grows during the opening ("Tada"'s space is held and the word is "cube"
   throughout, feature 3), so the headless check compares its whole box from the first frame.
+- 2026-12-07: Semgrep (`detect-non-literal-regexp`) flagged the TopBar test's `button` helper for building a
+  `RegExp` from the label; it now matches buttons with one literal regex and compares their text to the label.

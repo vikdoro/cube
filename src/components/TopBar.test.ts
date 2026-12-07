@@ -12,11 +12,11 @@ import TopBar from './TopBar.vue'
 
 const render = () => renderToString(createSSRApp(TopBar))
 
-/** The opening tag of the button whose text is `label`. */
+/** The opening tag of the button whose text is `label`, compared as a string: no regex built from a variable. */
 function button(html: string, label: string): string {
-  const m = html.match(new RegExp(`(<button[^>]*>)\\s*${label}\\s*</button>`))
-  if (!m) throw new Error(`no ${label} button in ${html}`)
-  return m[1]
+  for (const [, tag, text] of html.matchAll(/(<button[^>]*>)([\s\S]*?)<\/button>/g))
+    if (text.trim() === label) return tag
+  throw new Error(`no ${label} button in ${html}`)
 }
 
 const hidden = (tag: string) => /class="[^"]*\bwaiting\b/.test(tag)
