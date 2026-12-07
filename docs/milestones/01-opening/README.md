@@ -1,0 +1,101 @@
+# Milestone 1: Opening
+
+The plan is `docs/plan.md`, section "1. Opening". The proof of concept is `src/demo/` (`?unfold`), already on this
+branch; each feature takes from it what it needs, and the last one removes it.
+
+## 1. Opening timeline
+
+Status: todo
+
+A pure module (no Vue) gives every frame of the opening, in a full and a short version, and when each letter of "Tada"
+types in, built from the proof of concept's `unfold.ts`.
+
+Done when:
+- Both versions end on the board exactly: every sticker on its `placements()` shape, the plates fully in, the cube's
+  body gone (tested for a solved and a scrambled state, and a view other than the identity).
+- The short version (about 1.5 s) is the drop into the box and the morph only, and types only "da"; the full version
+  types "Ta" as the lid opens and "da" just before the end.
+- No sticker is folded flat at any sampled frame of either version.
+
+Depends on: none.
+
+## 2. Opening plays on load
+
+Status: todo
+
+The app plays the full opening over the board when it loads, then the live board takes over with no jump, and the
+board, keyboard and top bar buttons ignore input until it ends.
+
+Done when:
+- Loading the app shows the opening, then the live board in the same place, in the same state.
+- A drag, a tap or a key press during the opening does nothing; the same input right after it works.
+- It plays once per page load, not again on start over or when a drill starts.
+
+Depends on: 1.
+
+## 3. Title types in
+
+Status: todo
+
+The top bar's title shows "Cube" during the opening and types "Tada" in front of it on the timeline's beats, letter by
+letter, ending as the usual "Tadacube" logo.
+
+Done when:
+- During the full opening the title reads "Cube", then "Tcube", "Tacube", "Tadcube", "Tadacube" at the beats, with the
+  C lower case from the T on.
+- After the opening the title is the normal logo button, working as before.
+- The heading's accessible name is "Tadacube" throughout.
+
+Depends on: 1, 2.
+
+## 4. Short opening after the first visit
+
+Status: todo
+
+The first visit plays the full opening and remembers it in `localStorage`; later visits play the short version, and
+with reduced motion there is no opening at all.
+
+Done when:
+- With no saved flag the full version plays and the flag is saved; with the flag saved the short one plays.
+- With storage blocked the app still opens (full version) without errors.
+- With `prefers-reduced-motion: reduce` the board and "Tadacube" show at once and input works straight away.
+
+Depends on: 2, 3.
+
+## 5. Tap to skip
+
+Status: todo
+
+A tap or click anywhere, or any key, during the opening skips to its end: the live board and "Tadacube" at once.
+
+Done when:
+- A tap during the opening shows the final board and title within a frame, and that tap doesn't turn or roll the
+  cube.
+- After a skip the board takes input normally.
+- A skipped first visit still counts as seen.
+
+Depends on: 2, 3, 4.
+
+## 6. Remove the test page
+
+Status: todo
+
+The proof of concept and its `?unfold` route go, and the docs describe the opening as a current feature.
+
+Done when:
+- `src/demo/` is gone, `src/main.ts` mounts only the app, and `?unfold` just opens the app.
+- `docs/spec.md` lists the opening under current features (and the test count is updated); `docs/plan.md` marks
+  milestone 1 done; `docs/log.md` has its line.
+- `npm run build` and `npm test` pass.
+
+Depends on: 1–5.
+
+## Decisions
+
+Viktor, 2026-12-07, answering the questions on this list:
+- Practice and Scramble show from the start and ignore taps until the opening ends.
+- The opening is a component over the board in `App.vue`, with a small shared state the top bar reads for the title;
+  the pure timeline goes in `src/opening.ts`, next to `board.ts`.
+- The short version is about 1.5 s: the title starts on "Tacube" and "da" types in before the board lands.
+- Any key skips the opening, arrows and turn keys included; the key does nothing else.
+- The first visit counts as seen only once the opening ends or is skipped; leaving halfway means the full one next time.
