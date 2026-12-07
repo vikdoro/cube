@@ -1,5 +1,5 @@
 import { computed, readonly, shallowRef, type ComputedRef, type Ref } from 'vue'
-import { OPENINGS, typedAt, type OpeningVersion } from '../opening'
+import { OPENINGS, titleAt, typedAt, type OpeningVersion, type Title } from '../opening'
 
 /*
  * Where the opening has got to, shared because several parts of the app care: the component that draws it, the
@@ -16,6 +16,8 @@ export interface OpeningPlayer {
   playing: ComputedRef<boolean>
   /** Letters of "Tada" shown now (for the title, feature 3). */
   typed: ComputedRef<number>
+  /** The title's letters now, for the top bar while the opening plays (feature 3). */
+  title: ComputedRef<Title>
   /** Begin playing `version` at time `now` (ms, as `performance.now()`). Only the first call per page load counts. */
   start: (version: OpeningVersion, now: number) => void
   /** Advance to time `now`; ends the opening once its duration has passed. Ignored before `start` and after the end. */
@@ -56,6 +58,7 @@ export function createOpening(): OpeningPlayer {
     ms: readonly(ms),
     playing: computed(() => !ended.value),
     typed: computed(() => typedAt(version.value, ms.value)),
+    title: computed(() => titleAt(version.value, ms.value)),
     start, tick, finish,
   }
 }

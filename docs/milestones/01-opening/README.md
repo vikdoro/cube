@@ -35,7 +35,7 @@ Depends on: 1.
 
 ## 3. Title types in
 
-Status: todo
+Status: done
 
 The top bar's title shows "Cube" during the opening and types "Tada" in front of it on the timeline's beats, letter by
 letter, ending as the usual "Tadacube" logo.

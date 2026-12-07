@@ -118,6 +118,38 @@ describe('finish', () => {
   })
 })
 
+describe('the title', () => {
+  const text = (o: ReturnType<typeof createOpening>) => o.title.value.letters.map(l => l.char).join('') + o.title.value.word
+
+  it('reads "Cube" from the start and types in on the clock', () => {
+    const o = createOpening()
+    expect(text(o)).toBe('Cube')
+    o.start('full', 0)
+    o.tick(OPENINGS.full.beats[1])
+    expect(text(o)).toBe('Tacube')
+    o.tick(FULL)
+    expect(text(o)).toBe('Tadacube')
+  })
+
+  it('shows "Ta" at once in the short version, without typing it in', () => {
+    const o = createOpening()
+    o.start('short', 0)
+    expect(text(o)).toBe('Tacube')
+    expect(o.title.value.letters.every(l => !l.types)).toBe(true)
+  })
+
+  it('reads "Tadacube" at once when the opening is finished early (skip, reduced motion)', () => {
+    const o = createOpening()
+    o.start('full', 0)
+    o.tick(1000)
+    o.finish()
+    expect(text(o)).toBe('Tadacube')
+    const never = createOpening()
+    never.finish()
+    expect(text(never)).toBe('Tadacube')
+  })
+})
+
 describe('useOpening', () => {
   it('is one opening shared by the whole app', () => {
     expect(useOpening().playing).toBe(useOpening().playing)

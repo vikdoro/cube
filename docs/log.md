@@ -2,6 +2,7 @@
 
 Newest first: date, what changed, link.
 
+- 2026-12-07: While the opening plays, the top bar's title reads "Cube" and "Tada" types in front of it letter by letter on the timeline's beats, ending as the usual "Tadacube" logo ([PR #TBD](https://github.com/vikdoro/cube/pulls))
 - 2026-12-07: The full opening now plays over the board on every page load, then the live board takes over; the board, keyboard and top bar buttons ignore input until it ends ([PR #TBD](https://github.com/vikdoro/cube/pulls))
 - 2026-12-07: Moved the opening's geometry into `src/opening.ts`, with a full and a short version and the title's typing beats; the `?unfold` page now uses it ([PR #TBD](https://github.com/vikdoro/cube/pulls))
 - 2026-12-03: Added anonymous Umami usage analytics (drill, hint and scramble events, bucketed turns and time per visit) ([PR #14](https://github.com/vikdoro/cube/pull/14))

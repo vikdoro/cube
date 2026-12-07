@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { applyMoves, faceOf, IDENTITY, parseMoves, rollTowards, SLOTS, SOLVED, type CubeState, type View } from 'flatcube'
 import { placements, type Polygon } from 'flatcube/board'
 import { describe, expect, it } from 'vitest'
-import { frameAt, OPENINGS, typedAt, type Frame, type OpeningVersion } from './opening'
+import { frameAt, OPENINGS, titleAt, typedAt, type Frame, type OpeningVersion, type Title } from './opening'
 
 const VERSIONS: OpeningVersion[] = ['full', 'short']
 const CASES: { name: string; state: CubeState; view: View }[] = [
@@ -103,5 +103,58 @@ describe('the opening module', () => {
     const imports = [...readFileSync(join(import.meta.dirname, 'opening.ts'), 'utf8')
       .matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].map(m => m[1])
     expect(imports.filter(spec => spec === 'vue' || spec.startsWith('vue/') || spec === 'flatcube/vue')).toEqual([])
+  })
+})
+
+const text = (t: Title) => t.letters.map(l => l.char).join('') + t.word
+
+describe('the title as the opening plays', () => {
+  it('reads "Cube", then types "Tada" in front of it on the full version\'s beats, the C dropping as the T lands', () => {
+    const at = (ms: number) => text(titleAt('full', ms))
+    expect([-100, 0, 3299, 3300, 3519, 3520, 5899, 5900, 6119, 6120, 6400, 9000].map(at)).toEqual([
+      'Cube', 'Cube', 'Cube', 'Tcube', 'Tcube', 'Tacube', 'Tacube', 'Tadcube', 'Tadcube', 'Tadacube', 'Tadacube', 'Tadacube'])
+  })
+
+  it('shows only these five titles through the full version, in order', () => {
+    const seen: string[] = []
+    for (const ms of samples('full')) {
+      const t = text(titleAt('full', ms))
+      if (seen.at(-1) !== t) seen.push(t)
+    }
+    expect(seen).toEqual(['Cube', 'Tcube', 'Tacube', 'Tadcube', 'Tadacube'])
+  })
+
+  it('types every letter in during the full version', () => {
+    const { letters } = titleAt('full', OPENINGS.full.ms)
+    expect(letters).toEqual([
+      { char: 'T', key: 0, types: true }, { char: 'a', key: 1, types: true },
+      { char: 'd', key: 2, types: true }, { char: 'a', key: 3, types: true }])
+  })
+
+  it('starts the short version on "Tacube" at once, typing in only "da"', () => {
+    const at = (ms: number) => text(titleAt('short', ms))
+    expect([-100, 0, 999, 1000, 1219, 1220, 1500, 9000].map(at))
+      .toEqual(['Tacube', 'Tacube', 'Tacube', 'Tadcube', 'Tadcube', 'Tadacube', 'Tadacube', 'Tadacube'])
+    expect(titleAt('short', 0).letters.map(l => l.types)).toEqual([false, false])
+    expect(titleAt('short', OPENINGS.short.ms).letters).toEqual([
+      { char: 'T', key: 0, types: false }, { char: 'a', key: 1, types: false },
+      { char: 'd', key: 2, types: true }, { char: 'a', key: 3, types: true }])
+  })
+
+  it.each(VERSIONS)('keeps each letter\'s key and whether it types in for the whole %s version', version => {
+    for (const ms of samples(version))
+      titleAt(version, ms).letters.forEach((l, i) => {
+        expect(l.key, `letter ${i} at ${ms} ms`).toBe(i)
+        expect(l.char).toBe('Tada'[i])
+        expect(l.types).toBe(i >= OPENINGS[version].typed)
+      })
+  })
+
+  it.each(VERSIONS)('matches the letter count the %s timeline gives, with "Cube" only before any letter', version => {
+    for (const ms of samples(version)) {
+      const t = titleAt(version, ms)
+      expect(t.letters).toHaveLength(typedAt(version, ms))
+      expect(t.word).toBe(t.letters.length ? 'cube' : 'Cube')
+    }
   })
 })

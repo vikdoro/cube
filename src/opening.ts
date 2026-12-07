@@ -207,3 +207,27 @@ export function typedAt(version: OpeningVersion, ms: number): number {
   const { typed, beats } = OPENINGS[version]
   return typed + beats.filter(at => ms >= at).length
 }
+
+/** One letter of "Tada" in the title. */
+export interface TitleLetter {
+  /** The letter itself. */
+  char: string
+  /** Its place in "Tada" (0–3): a stable key, so a letter already shown is never re-created (and never re-animated). */
+  key: number
+  /** True if it types in during this version (animates in); false if it is there from the start (the short's "Ta"). */
+  types: boolean
+}
+
+/** The title at a moment of the opening: the letters of "Tada" shown so far, then the rest of the word. */
+export interface Title {
+  letters: readonly TitleLetter[]
+  /** "Cube" while no letter is shown, "cube" from the T on. */
+  word: 'Cube' | 'cube'
+}
+
+/** The title at `ms` into the given version; "Tadacube" from the last beat on. See 03-title-types-in.md. */
+export function titleAt(version: OpeningVersion, ms: number): Title {
+  const n = typedAt(version, ms), { typed } = OPENINGS[version]
+  const letters = [...'Tada'].slice(0, n).map((char, key): TitleLetter => ({ char, key, types: key >= typed }))
+  return { letters, word: n ? 'cube' : 'Cube' }
+}
