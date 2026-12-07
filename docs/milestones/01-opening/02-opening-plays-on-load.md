@@ -36,8 +36,12 @@ so the top bar (and features 3–5) can read it.
 3. **Input blocked while playing.** From the first render until the end:
    - the board takes no pointer input: no drag turns, no tap rolls (it is hidden and `inert`);
    - keys do nothing: `attachKeyboard`'s `enabled` returns false;
-   - the top bar's Practice, Scramble and logo buttons stay visible, look as usual, and ignore clicks (no sheet opens,
-     no scramble, no start over). They carry `aria-disabled="true"` while blocked.
+   - the top bar's logo stays visible (it shows the title typing in, feature 3), looks as usual and ignores clicks (no
+     start over); it carries `aria-disabled="true"` while blocked;
+   - Practice and Scramble are hidden: they keep their place in the row (`visibility: hidden`, so the title and the row
+     don't move when they appear), which also makes them unclickable, unfocusable and hidden from assistive tech. They
+     carry no `aria-disabled`. They appear, with no fade, in the same frame the opening ends or is skipped (feature 5),
+     and with no opening (reduced motion, feature 4) they show from the first render.
    The same inputs straight after the end work as before.
 4. **Once per page load.** Starting over from the logo, starting a drill, opening a sheet, or anything else in the
    same page load never plays it again. Only a reload does.
@@ -106,8 +110,13 @@ Wraps the board with a default slot and draws the opening over it; App passes th
 ### `src/components/TopBar.vue`
 
 - Read `useOpening().playing`. `onLogo`, the Scramble and Practice handlers return at once while it is true (wrap the
-  two inline handlers in functions). Each of the three buttons gets `:aria-disabled="playing || undefined"`. No
-  `disabled` attribute and no style change: the decision is that they stay visible as usual.
+  two inline handlers in functions; keep the guards, they cost nothing). The logo gets
+  `:aria-disabled="playing || undefined"`, no `disabled` attribute and no style change.
+- Scramble and Practice get `:class="{ waiting: playing }"` with a scoped `.waiting { visibility: hidden }` (the same
+  name and rule `CubeOpening.vue` uses for the board) and drop their `aria-disabled`. Keep `canScramble`'s `v-if` as is
+  (Scramble is in the row whenever it would be after the opening, so its slot is reserved too). Not `v-if`/`v-show`
+  on `playing` (they'd collapse the row and shift the title), not `opacity: 0` (still clickable and announced). No
+  transition: the board cuts in at the end, the buttons do too. Update the comment above the handlers.
 - The drill status button needs no guard (no drill can exist during the opening).
 
 ### Docs
@@ -129,20 +138,31 @@ type-check and needs no `exclude` entry in `tsconfig.app.json`):
 - `finish` jumps to the end mid-opening (`typed` 4); `finish` before `start` means it never plays.
 - `useOpening()` returns the same shared refs each call.
 
-The component, App and TopBar wiring are checked by hand (no DOM test environment; adding one is a dependency
-change).
+`src/components/TopBar.test.ts` (Vitest, node; renders `TopBar.vue` to a string with `vue/server-renderer`, which
+ships with `vue`, so no new dependency; `vitest.config.ts` adds `@vitejs/plugin-vue` so tests can import `.vue`):
+while the shared opening plays, Practice and Scramble are rendered (their place kept) with the `waiting` class and no
+`aria-disabled`, and the logo is not `waiting` and is `aria-disabled="true"`; after `finish()` neither button is
+`waiting`. The tests share the module's one opening, so they run in file order.
+
+The component and App wiring, and that `.waiting` really hides the buttons without moving the row, are checked by
+hand / headless.
 
 ## Acceptance criteria
 
-- [ ] `npx vitest run src/composables/useOpening.test.ts` passes without editing the tests.
+- [ ] `npx vitest run src/composables/useOpening.test.ts src/components/TopBar.test.ts` passes without editing the
+      tests.
 - [ ] `npm test` and `npm run build` pass.
 - [ ] `src/composables/useOpening.ts` and `src/components/CubeOpening.vue` exist as above; `App.vue` and `TopBar.vue`
       wired as above; `src/main.ts`, `src/demo/` and `flatcube` untouched.
 - [ ] Manual, `npm run dev`, `http://localhost:5173/` (phone width in devtools and desktop width):
   - the opening plays (spin, rise, lid, dive, morph) over the board's box, and the live board takes over without any
     shift or flicker; the move badge row, Undo row and top bar don't move;
-  - during the opening: dragging or tapping the board, pressing arrow keys or turn letters, and clicking Practice,
-    Scramble and the logo do nothing (no sheet, no turn, no roll, no scramble);
+  - during the opening: dragging or tapping the board, pressing arrow keys or turn letters, and clicking the logo do
+    nothing (no sheet, no turn, no roll, no start over); Practice and Scramble can't be seen, and Tab can't reach them;
+  - headless (Playwright, 390 px wide, `reducedMotion` unset, fresh context): at 2 s, `getComputedStyle` of the
+    Practice and Scramble buttons gives `visibility: hidden`, and their `boundingBox()` equals the one read after the
+    opening ends (at 7 s, when both are `visible`); the logo's x, y and height equal its final ones too (not its
+    width, which grows as the title types in, feature 3); with `reducedMotion: 'reduce'` both are `visible` at once;
   - right after it: a drag turns, a tap on a side rolls, a key turns, Practice opens its sheet, Scramble scrambles;
   - tap the logo (start over), start a drill from Practice: the opening does not play again; a reload plays it again;
   - `http://localhost:5173/?unfold` still behaves as before.
@@ -151,6 +171,12 @@ change).
 ## Open questions (defaults chosen)
 
 - Reduced motion before feature 4: plays the full opening anyway (feature 4 owns it; nothing ships to `main` before).
-- Top bar buttons while blocked: `aria-disabled` plus an early return, no visual change and no `disabled` attribute
-  (keeps their look, per the decision that they "show from the start").
+- Top bar buttons while blocked: the logo gets `aria-disabled` plus an early return, no visual change and no
+  `disabled` attribute. Practice and Scramble are hidden with `visibility: hidden` instead (changed 2026-12-07, below).
+- Practice and Scramble appear at once at the end, no fade (the board cuts in the same way).
 - Blocking starts at creation of the shared state, not at `start`, so there is no unblocked gap before mount.
+
+## Changes
+
+- 2026-12-07: Practice and Scramble stay hidden (keeping their place, so nothing shifts) until the opening ends or
+  is skipped, instead of showing as usual and ignoring taps.

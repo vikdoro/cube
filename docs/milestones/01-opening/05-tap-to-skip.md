@@ -33,8 +33,9 @@ first visit counts as seen, so the next visit gets the short version.
    the plain `button.logo` "Tadacube". No fade, no remaining timeline.
 3. **The skipping tap does nothing else**: its own `pointermove`s, its `pointerup` (or `pointercancel`) and the one
    `click` that follows its up are stopped before the app sees them. So a tap on the board doesn't roll it, a drag
-   doesn't turn it, and a tap on Practice, Scramble or the logo skips but doesn't open the sheet, scramble or start
-   over (the Decisions' "buttons ignore taps until the opening ends" holds: this tap arrived before it ended).
+   doesn't turn it, and a tap on the logo, or where the hidden Practice and Scramble are (feature 2 keeps their place
+   with `visibility: hidden`), skips but doesn't open the sheet, scramble or start over, even though the buttons are
+   visible by the time its click arrives (this tap arrived before the opening ended).
    - The owed click is dropped as soon as any other `pointerdown` or `keydown` arrives, so a drag that never clicks
      can't eat a later real tap. A `pointercancel` owes no click.
    - Other pointers are not affected: a second finger after the skip works normally.
@@ -94,8 +95,8 @@ Why `pointerdown`, not `click`: it skips on touch, in the same frame, and also f
 Skipping on `pointerdown` means the rest of the same gesture arrives after the board is live; the guard stops it.
 (The board only acts on gestures that began with a `pointerdown` on its own `svg`, and while playing it is `inert`
 so it never got that one; the guard stops the rest anyway, so this doesn't rely on engine internals.) The top bar
-buttons are not inert, and their `click` arrives after `playing` turned false, so the owed click is what keeps
-Practice/Scramble/logo from being pressed.
+buttons are not inert, and their `click` arrives after `playing` turned false (Practice and Scramble are visible
+again by then), so the owed click is what keeps Practice/Scramble/logo from being pressed.
 
 Why no timer for the owed click: it is cleared by the next `pointerdown`/`keydown`, which every real new input starts
 with, so it can't eat a real tap however long it waits.
@@ -150,9 +151,10 @@ with, so it can't eat a real tap however long it waits.
     `localStorage.getItem('opening')` is `'{"seen":true}'`. Then the same tap rolls the board (aria-label changes).
   - fresh context, touch (`hasTouch: true`, `page.touchscreen.tap`) on the board at 2 s: same results.
   - fresh context, a drag across the board starting at 2 s (down, move 80 px, up): skipped at the down, no turn.
-  - fresh context, click Practice at 2 s with `page.mouse.click` at the button's centre (a `locator.click()` waits
-    for `aria-disabled` to clear, so it would only click after the opening ends): the opening ends, no sheet opens
-    (no `dialog[open]` after 500 ms); clicking Practice again opens it. Same for Scramble (board stays solved; the
+  - fresh context, click where Practice is at 2 s with `page.mouse.click` at the centre of its `boundingBox()` (it is
+    `visibility: hidden` then, so a `locator.click()` would wait for it to show and only click after the opening
+    ends): the opening ends, Practice shows, no sheet opens (no `dialog[open]` after 500 ms); clicking Practice again
+    opens it. Same for Scramble (board stays solved; the
     second click scrambles) and the logo (no start-over sheet; then make a few turns, and the second click opens the
     start-over sheet, since on a solved board with no turns the logo's reset shows nothing).
   - fresh context, `keyboard.down('ArrowLeft')` at 2 s, hold 600 ms (repeats), `keyboard.up`: skipped, the board
@@ -165,8 +167,8 @@ with, so it can't eat a real tap however long it waits.
 
 ## Open questions (defaults chosen)
 
-- A tap on Practice, Scramble or the logo during the opening skips but doesn't press the button (the Decisions say
-  the buttons ignore taps until the opening ends; that tap came before the end). A second tap presses it.
+- A tap on the logo, or where the hidden Practice and Scramble are, during the opening skips but doesn't press the
+  button (that tap came before the end). A second tap presses it.
 - Skip on `pointerdown` (not `click`), so touch skips in the same frame and a drag skips too; the rest of that gesture
   is stopped.
 - Browser shortcuts (Ctrl, ⌘ or Alt held) still skip and are kept from the app, but keep their browser default, so
@@ -176,3 +178,8 @@ with, so it can't eat a real tap however long it waits.
 - Only the one click after the skipping pointer's up is owed, and only until the next pointerdown or keydown; no
   timer.
 - Right and middle mouse buttons skip too ("a click anywhere"); the context menu they may open is left alone.
+
+## Changes
+
+- 2026-12-07: Practice and Scramble are hidden during the opening (feature 2); a tap where they are still skips
+  and doesn't press them.

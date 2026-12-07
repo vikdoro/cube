@@ -20,7 +20,7 @@ function onLogo() {
   else startOver()
 }
 
-// the buttons show from the start but do nothing until the opening ends
+// the buttons are hidden until the opening ends, but keep their place so nothing moves when they appear
 function onScramble() { if (!playing.value) scramble() }
 function onPractice() { if (!playing.value) sheets.open('practice') }
 
@@ -50,8 +50,8 @@ const count = computed(() => {
         <template v-else>Tadacube</template>
       </button>
     </h1>
-    <button v-if="canScramble" :aria-disabled="playing || undefined" @click="onScramble">Scramble</button>
-    <button aria-haspopup="dialog" :aria-disabled="playing || undefined" @click="onPractice">Practice</button>
+    <button v-if="canScramble" :class="{ waiting: playing }" @click="onScramble">Scramble</button>
+    <button aria-haspopup="dialog" :class="{ waiting: playing }" @click="onPractice">Practice</button>
   </header>
 </template>
 
@@ -60,6 +60,7 @@ const count = computed(() => {
 h1 { flex: 1; margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
 button { appearance: none; border: 0; background: transparent; color: var(--accent); font: 500 16px var(--sans); padding: 8px 6px; border-radius: 10px; cursor: pointer; min-height: 40px; }
 .logo { padding: 0; color: inherit; font: inherit; letter-spacing: inherit; white-space: nowrap; }
+.waiting { visibility: hidden; }
 /* each letter opens a gap and drops into it, pushing the rest of the word along; only letters that type in animate */
 .letter { display: inline-block; vertical-align: bottom; }
 .types { animation: type-in 260ms cubic-bezier(.2, .8, .3, 1) both; }

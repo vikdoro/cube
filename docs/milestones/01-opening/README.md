@@ -93,7 +93,8 @@ Depends on: 1–5.
 ## Decisions
 
 Viktor, 2026-12-07, answering the questions on this list:
-- Practice and Scramble show from the start and ignore taps until the opening ends.
+- Practice and Scramble show from the start and ignore taps until the opening ends. (Changed 2026-12-07, Viktor:
+  they stay hidden, keeping their place, until the opening ends or is skipped; see feature 2.)
 - The opening is a component over the board in `App.vue`, with a small shared state the top bar reads for the title;
   the pure timeline goes in `src/opening.ts`, next to `board.ts`.
 - The short version is about 1.5 s: the title starts on "Tacube" and "da" types in before the board lands.
