@@ -50,7 +50,7 @@ Depends on: 1, 2.
 
 ## 4. Short opening after the first visit
 
-Status: todo
+Status: done
 
 The first visit plays the full opening and remembers it in `localStorage`; later visits play the short version, and
 with reduced motion there is no opening at all.

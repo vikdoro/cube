@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { OPENINGS } from '../opening'
-import { createOpening, useOpening } from './useOpening'
+import { chooseOpening, createOpening, useOpening } from './useOpening'
 
 const FULL = OPENINGS.full.ms, SHORT = OPENINGS.short.ms
 
@@ -154,5 +154,98 @@ describe('useOpening', () => {
   it('is one opening shared by the whole app', () => {
     expect(useOpening().playing).toBe(useOpening().playing)
     expect(useOpening().ms).toBe(useOpening().ms)
+  })
+})
+
+// feature 4: see docs/milestones/01-opening/04-short-opening.md
+describe('which opening plays', () => {
+  it('the full one on a first visit, the short one once it has been seen', () => {
+    expect(chooseOpening(false, false)).toBe('full')
+    expect(chooseOpening(true, false)).toBe('short')
+  })
+
+  it('none with reduced motion, seen or not', () => {
+    expect(chooseOpening(false, true)).toBeNull()
+    expect(chooseOpening(true, true)).toBeNull()
+  })
+
+  it('starts on the chosen version', () => {
+    expect(createOpening({ seen: false }).version.value).toBe('full')
+    const later = createOpening({ seen: true })
+    expect(later.version.value).toBe('short')
+    expect(later.playing.value).toBe(true)
+    expect(later.title.value.letters.map(l => l.char).join('') + later.title.value.word).toBe('Tacube')
+  })
+
+  it('with reduced motion is over from the start: input works and the title reads "Tadacube" at once', () => {
+    for (const seen of [false, true]) {
+      const o = createOpening({ seen, reducedMotion: true })
+      expect(o.playing.value).toBe(false)
+      expect(o.typed.value).toBe(4)
+      expect(o.title.value.letters.map(l => l.char).join('') + o.title.value.word).toBe('Tadacube')
+      o.start(o.version.value, 0)
+      o.tick(100)
+      expect(o.playing.value).toBe(false)
+    }
+  })
+})
+
+describe('remembering it was seen', () => {
+  const counting = (setup: { seen?: boolean; reducedMotion?: boolean } = {}) => {
+    let saves = 0
+    const o = createOpening({ ...setup, markSeen: () => { saves++ } })
+    return { o, saves: () => saves }
+  }
+
+  it('only once the opening ends, not while it plays (leaving halfway means the full one next time)', () => {
+    const { o, saves } = counting()
+    o.start('full', 0)
+    o.tick(FULL - 1)
+    expect(saves()).toBe(0)
+    o.tick(FULL)
+    expect(saves()).toBe(1)
+  })
+
+  it('once, however many frames come after the end', () => {
+    const { o, saves } = counting()
+    o.start('full', 0)
+    o.tick(FULL)
+    o.tick(FULL + 500)
+    o.finish()
+    o.start('full', FULL + 600)
+    expect(saves()).toBe(1)
+  })
+
+  it('when it is finished early, which feature 5 uses for the skip', () => {
+    const { o, saves } = counting()
+    o.start('full', 0)
+    o.tick(1000)
+    o.finish()
+    expect(saves()).toBe(1)
+  })
+
+  it('also when the short version ends (harmless, and keeps one rule)', () => {
+    const { o, saves } = counting({ seen: true })
+    o.start(o.version.value, 0)
+    o.tick(SHORT)
+    expect(saves()).toBe(1)
+  })
+
+  it('not with reduced motion, nor when finished before it began: nothing was seen', () => {
+    const reduced = counting({ reducedMotion: true })
+    reduced.o.finish()
+    reduced.o.start('full', 0)
+    reduced.o.tick(FULL)
+    expect(reduced.saves()).toBe(0)
+    const never = counting()
+    never.o.finish()
+    expect(never.saves()).toBe(0)
+  })
+
+  it('does not stop the opening ending when saving fails', () => {
+    const o = createOpening({ markSeen: () => { throw new Error('blocked') } })
+    o.start('full', 0)
+    expect(() => o.tick(FULL)).not.toThrow()
+    expect(o.playing.value).toBe(false)
   })
 })

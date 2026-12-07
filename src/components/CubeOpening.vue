@@ -18,8 +18,8 @@ function tick(now: number) {
   if (playing.value) raf = requestAnimationFrame(tick)
 }
 onMounted(() => {
-  // feature 4 will choose the version here; a remount after the end starts nothing
-  opening.start('full', performance.now())
+  // the version was chosen at load; a remount after the end, or no opening at all (reduced motion), starts nothing
+  opening.start(opening.version.value, performance.now())
   if (playing.value) raf = requestAnimationFrame(tick)
 })
 onBeforeUnmount(() => cancelAnimationFrame(raf))
