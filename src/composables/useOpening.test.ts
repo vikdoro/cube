@@ -1,15 +1,15 @@
-import { describe, expect, it } from 'vitest'
-import { OPENINGS } from '../opening'
-import { chooseOpening, createOpening, useOpening } from './useOpening'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { OPENING } from '../opening'
+import * as player from './useOpening'
+import { createOpening, useOpening } from './useOpening'
 
-const FULL = OPENINGS.full.ms, SHORT = OPENINGS.short.ms
+const FULL = OPENING.ms
 
 describe('the opening as it loads', () => {
   it('blocks input from the start, before it has begun to play', () => {
     const o = createOpening()
     expect(o.playing.value).toBe(true)
     expect(o.ms.value).toBe(0)
-    expect(o.version.value).toBe('full')
     expect(o.typed.value).toBe(0)
   })
 
@@ -24,7 +24,7 @@ describe('the opening as it loads', () => {
 describe('playing', () => {
   it('follows the clock from when it started', () => {
     const o = createOpening()
-    o.start('full', 1000)
+    o.start(1000)
     expect(o.ms.value).toBe(0)
     o.tick(1000 + 2500)
     expect(o.ms.value).toBe(2500)
@@ -33,7 +33,7 @@ describe('playing', () => {
 
   it('keeps blocking input until the last moment, then lets it through', () => {
     const o = createOpening()
-    o.start('full', 0)
+    o.start(0)
     o.tick(FULL - 1)
     expect(o.playing.value).toBe(true)
     o.tick(FULL)
@@ -43,7 +43,7 @@ describe('playing', () => {
 
   it('clamps to its end when a frame comes late (a hidden tab), and stays ended', () => {
     const o = createOpening()
-    o.start('full', 0)
+    o.start(0)
     o.tick(FULL + 5000)
     expect(o.ms.value).toBe(FULL)
     expect(o.playing.value).toBe(false)
@@ -53,45 +53,35 @@ describe('playing', () => {
 
   it('clamps a clock that runs backwards to 0', () => {
     const o = createOpening()
-    o.start('full', 1000)
+    o.start(1000)
     o.tick(500)
     expect(o.ms.value).toBe(0)
   })
 
   it('gives the title its letters on the timeline', () => {
     const o = createOpening()
-    o.start('full', 0)
-    o.tick(OPENINGS.full.beats[1])
+    o.start(0)
+    o.tick(OPENING.beats[1])
     expect(o.typed.value).toBe(2)
     o.tick(FULL)
     expect(o.typed.value).toBe(4)
-  })
-
-  it('plays the version it was started with', () => {
-    const o = createOpening()
-    o.start('short', 0)
-    expect(o.version.value).toBe('short')
-    expect(o.typed.value).toBe(OPENINGS.short.typed)
-    o.tick(SHORT)
-    expect(o.playing.value).toBe(false)
   })
 })
 
 describe('once per page load', () => {
   it('a second start does not restart it', () => {
     const o = createOpening()
-    o.start('full', 0)
+    o.start(0)
     o.tick(3000)
-    o.start('short', 3000)
-    expect(o.version.value).toBe('full')
+    o.start(3000)
     expect(o.ms.value).toBe(3000)
   })
 
   it('does not play again once ended', () => {
     const o = createOpening()
-    o.start('full', 0)
+    o.start(0)
     o.tick(FULL)
-    o.start('full', FULL + 100)
+    o.start(FULL + 100)
     o.tick(FULL + 200)
     expect(o.playing.value).toBe(false)
     expect(o.ms.value).toBe(FULL)
@@ -101,7 +91,7 @@ describe('once per page load', () => {
 describe('finish', () => {
   it('jumps to the end and lets input through', () => {
     const o = createOpening()
-    o.start('full', 0)
+    o.start(0)
     o.tick(1000)
     o.finish()
     expect(o.playing.value).toBe(false)
@@ -112,7 +102,7 @@ describe('finish', () => {
   it('before it starts, ends it without it ever playing', () => {
     const o = createOpening()
     o.finish()
-    o.start('full', 0)
+    o.start(0)
     expect(o.playing.value).toBe(false)
     expect(o.ms.value).toBe(FULL)
   })
@@ -124,23 +114,16 @@ describe('the title', () => {
   it('reads "Cube" from the start and types in on the clock', () => {
     const o = createOpening()
     expect(text(o)).toBe('Cube')
-    o.start('full', 0)
-    o.tick(OPENINGS.full.beats[1])
+    o.start(0)
+    o.tick(OPENING.beats[1])
     expect(text(o)).toBe('Tacube')
     o.tick(FULL)
     expect(text(o)).toBe('Tadacube')
   })
 
-  it('shows "Ta" at once in the short version, without typing it in', () => {
-    const o = createOpening()
-    o.start('short', 0)
-    expect(text(o)).toBe('Tacube')
-    expect(o.title.value.letters.every(l => !l.types)).toBe(true)
-  })
-
   it('reads "Tadacube" at once when the opening is finished early (skip, reduced motion)', () => {
     const o = createOpening()
-    o.start('full', 0)
+    o.start(0)
     o.tick(1000)
     o.finish()
     expect(text(o)).toBe('Tadacube')
@@ -157,95 +140,77 @@ describe('useOpening', () => {
   })
 })
 
-// feature 4: see docs/milestones/01-opening/04-short-opening.md
+// feature 4, changed by the finding of 2026-12-07: every load plays the full opening, nothing is remembered. See
+// docs/milestones/01-opening/04-short-opening.md
 describe('which opening plays', () => {
-  it('the full one on a first visit, the short one once it has been seen', () => {
-    expect(chooseOpening(false, false)).toBe('full')
-    expect(chooseOpening(true, false)).toBe('short')
+  const text = (o: ReturnType<typeof createOpening>) => o.title.value.letters.map(l => l.char).join('') + o.title.value.word
+
+  it('the full one on every load: there is no version to choose', () => {
+    expect(player).not.toHaveProperty('chooseOpening')
+    expect(player.createOpening().start.length).toBe(1)
+    expect(player.createOpening()).not.toHaveProperty('version')
   })
 
-  it('none with reduced motion, seen or not', () => {
-    expect(chooseOpening(false, true)).toBeNull()
-    expect(chooseOpening(true, true)).toBeNull()
-  })
-
-  it('starts on the chosen version', () => {
-    expect(createOpening({ seen: false }).version.value).toBe('full')
-    const later = createOpening({ seen: true })
-    expect(later.version.value).toBe('short')
-    expect(later.playing.value).toBe(true)
-    expect(later.title.value.letters.map(l => l.char).join('') + later.title.value.word).toBe('Tacube')
+  it('the full one even when the old setup said it had been seen', () => {
+    // a caller still passing the removed `seen` gets the full opening, from "Cube"
+    const o = createOpening({ seen: true } as never)
+    expect(o.playing.value).toBe(true)
+    expect(text(o)).toBe('Cube')
+    o.start(0)
+    o.tick(FULL - 1)
+    expect(o.playing.value).toBe(true)
+    o.tick(FULL)
+    expect(o.playing.value).toBe(false)
   })
 
   it('with reduced motion is over from the start: input works and the title reads "Tadacube" at once', () => {
-    for (const seen of [false, true]) {
-      const o = createOpening({ seen, reducedMotion: true })
-      expect(o.playing.value).toBe(false)
-      expect(o.typed.value).toBe(4)
-      expect(o.title.value.letters.map(l => l.char).join('') + o.title.value.word).toBe('Tadacube')
-      o.start(o.version.value, 0)
-      o.tick(100)
-      expect(o.playing.value).toBe(false)
-    }
+    const o = createOpening({ reducedMotion: true })
+    expect(o.playing.value).toBe(false)
+    expect(o.typed.value).toBe(4)
+    expect(text(o)).toBe('Tadacube')
+    o.start(0)
+    o.tick(100)
+    expect(o.playing.value).toBe(false)
   })
 })
 
-describe('remembering it was seen', () => {
-  const counting = (setup: { seen?: boolean; reducedMotion?: boolean } = {}) => {
-    let saves = 0
-    const o = createOpening({ ...setup, markSeen: () => { saves++ } })
-    return { o, saves: () => saves }
+describe('the app\'s opening at load', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.resetModules()
+  })
+
+  /** A localStorage holding the given items, which notes every write. */
+  function storage(items: Record<string, string>) {
+    const writes: string[] = []
+    const store = {
+      getItem: (k: string) => items[k] ?? null,
+      setItem: (k: string) => { writes.push(k) },
+      removeItem: (k: string) => { writes.push(k) },
+    }
+    return { store, writes }
   }
 
-  it('only once the opening ends, not while it plays (leaving halfway means the full one next time)', () => {
-    const { o, saves } = counting()
-    o.start('full', 0)
-    o.tick(FULL - 1)
-    expect(saves()).toBe(0)
-    o.tick(FULL)
-    expect(saves()).toBe(1)
-  })
-
-  it('once, however many frames come after the end', () => {
-    const { o, saves } = counting()
-    o.start('full', 0)
-    o.tick(FULL)
-    o.tick(FULL + 500)
-    o.finish()
-    o.start('full', FULL + 600)
-    expect(saves()).toBe(1)
-  })
-
-  it('when it is finished early, which feature 5 uses for the skip', () => {
-    const { o, saves } = counting()
-    o.start('full', 0)
-    o.tick(1000)
-    o.finish()
-    expect(saves()).toBe(1)
-  })
-
-  it('also when the short version ends (harmless, and keeps one rule)', () => {
-    const { o, saves } = counting({ seen: true })
-    o.start(o.version.value, 0)
-    o.tick(SHORT)
-    expect(saves()).toBe(1)
-  })
-
-  it('not with reduced motion, nor when finished before it began: nothing was seen', () => {
-    const reduced = counting({ reducedMotion: true })
-    reduced.o.finish()
-    reduced.o.start('full', 0)
-    reduced.o.tick(FULL)
-    expect(reduced.saves()).toBe(0)
-    const never = counting()
-    never.o.finish()
-    expect(never.saves()).toBe(0)
-  })
-
-  it('does not stop the opening ending when saving fails', () => {
-    const o = createOpening({ markSeen: () => { throw new Error('blocked') } })
-    o.start('full', 0)
-    expect(() => o.tick(FULL)).not.toThrow()
+  it('plays the full opening even with an old "seen" flag stored, and leaves it alone', async () => {
+    const { store, writes } = storage({ opening: '{"seen":true}' })
+    vi.stubGlobal('localStorage', store)
+    vi.resetModules()
+    const { useOpening: fresh } = await import('./useOpening')
+    const o = fresh()
+    expect(o.playing.value).toBe(true)
+    expect(o.title.value.letters).toHaveLength(0)
+    expect(o.title.value.word).toBe('Cube')
+    o.start(0)
+    o.tick(OPENING.ms - 1)
+    expect(o.playing.value).toBe(true)
+    o.tick(OPENING.ms)
     expect(o.playing.value).toBe(false)
+    expect(writes).toEqual([])
+  })
+
+  it('no longer reads or writes an opening flag in storage', async () => {
+    const mod = await import('../storage')
+    expect(mod).not.toHaveProperty('loadOpeningSeen')
+    expect(mod).not.toHaveProperty('saveOpeningSeen')
   })
 })

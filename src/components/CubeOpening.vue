@@ -12,7 +12,7 @@ import { createSkipGuard, keepsBrowserDefault, type SkipInput } from '../opening
 
 const opening = useOpening()
 const { playing } = opening
-const frame = computed(() => frameAt(board.state.value, board.view.value, opening.ms.value, opening.version.value))
+const frame = computed(() => frameAt(board.state.value, board.view.value, opening.ms.value))
 
 const guard = createSkipGuard()
 const EVENTS = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'click', 'keydown', 'keyup'] as const
@@ -50,8 +50,8 @@ function tick(now: number) {
   if (playing.value) raf = requestAnimationFrame(tick)
 }
 onMounted(() => {
-  // the version was chosen at load; a remount after the end, or no opening at all (reduced motion), starts nothing
-  opening.start(opening.version.value, performance.now())
+  // a remount after the end, or no opening at all (reduced motion), starts nothing
+  opening.start(performance.now())
   if (playing.value) {
     listen()
     raf = requestAnimationFrame(tick)

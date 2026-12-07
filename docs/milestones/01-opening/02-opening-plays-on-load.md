@@ -16,8 +16,8 @@ so the top bar (and features 3–5) can read it.
 
 - The typed title (feature 3): the top bar still shows the plain "Tadacube" logo throughout. `useOpening` exposes
   `typed` for it, but nothing renders it yet.
-- Full vs short, the "seen" flag, reduced motion (feature 4): this feature always plays `full`, even with
-  `prefers-reduced-motion` (feature 4 adds that; the branch is not merged to `main` until the milestone is done).
+- Reduced motion (feature 4): this feature always plays the opening, even with `prefers-reduced-motion` (feature 4
+  adds that; the branch is not merged to `main` until the milestone is done).
 - Skip by tap or key (feature 5): taps and keys during the opening simply do nothing. `finish()` exists as the seam.
 - Removing `src/demo/` or the `?unfold` route, or changing `src/main.ts` (feature 6). `UnfoldDemo.vue` stays as it is.
 - No engine change (`flatcube`); import only through `flatcube`, `flatcube/board`, `flatcube/vue`. No new
@@ -26,8 +26,8 @@ so the top bar (and features 3–5) can read it.
 
 ## Behavior
 
-1. **Plays on load.** On every page load of the app (not `?unfold`), the full opening (`OPENINGS.full.ms`, 6400 ms)
-   plays over the board, drawn from `frameAt(board.state, board.view, ms, 'full')`, in exactly the box the board
+1. **Plays on load.** On every page load of the app (not `?unfold`), the full opening (`OPENING.ms`, 6400 ms)
+   plays over the board, drawn from `frameAt(board.state, board.view, ms)`, in exactly the box the board
    occupies (same sizing as `CubeBoard`, as `UnfoldDemo.vue` does it).
 2. **Handover.** The live board is laid out underneath from the start (so nothing around it moves) but hidden. When
    `ms` reaches the duration the overlay is removed and the board shown in the same frame; the board's state and view
@@ -58,11 +58,10 @@ TS. A factory for tests and a module-level singleton for the app, like `useSheet
 
 ```ts
 export interface OpeningPlayer {
-  version: Readonly<Ref<OpeningVersion>>   // 'full' until start() says otherwise
-  ms: Readonly<Ref<number>>                // clamped to [0, OPENINGS[version].ms]
+  ms: Readonly<Ref<number>>                // clamped to [0, OPENING.ms]
   playing: ComputedRef<boolean>            // true from creation until the end (or finish())
-  typed: ComputedRef<number>               // typedAt(version, ms): feature 3's seam
-  start(version: OpeningVersion, now: number): void
+  typed: ComputedRef<number>               // typedAt(ms): feature 3's seam
+  start(now: number): void
   tick(now: number): void
   finish(): void
 }
@@ -73,13 +72,12 @@ export function useOpening(): OpeningPlayer   // the same instance every call
 - Created with `playing` true and `ms` 0, so the app is blocked from its very first render, before the component has
   mounted and started the clock. (Decision: blocking before `start` rather than after avoids a gap where a fast tap
   or key could get through.)
-- `start(version, now)`: only the first call per instance counts (and none after `finish()`); sets `version` and the
-  start time, `ms` 0. Later calls are ignored: this is what makes it once per page load.
+- `start(now)`: only the first call per instance counts (and none after `finish()`); sets the start time, `ms` 0. Later calls are ignored: this is what makes it once per page load.
 - `tick(now)`: ignored before `start` and after the end; sets `ms` to the clamped elapsed time; when it reaches the
   duration the opening ends.
-- `finish()`: `ms` to the version's duration and ended. Called before `start`, the opening never plays (feature 4's
+- `finish()`: `ms` to the duration and ended. Called before `start`, the opening never plays (feature 4's
   reduced motion); during it, it is the skip (feature 5).
-- Keep `ms`/`version` writable only through these functions (return them `readonly` or as refs typed `Readonly<Ref>`).
+- Keep `ms` writable only through these functions (return them `readonly` or as refs typed `Readonly<Ref>`).
 - Doc comment on the file explaining why the state is shared (top bar, keyboard, later the title and skip).
 
 ### `src/components/CubeOpening.vue` (new)
@@ -94,9 +92,9 @@ Wraps the board with a default slot and draws the opening over it; App passes th
   `PLATE_HALF`), with a comment that it must stay in step with `CubeBoard`'s. The `.stack` must not be a size
   container, so `cqw`/`cqh` still resolve against App's `.stage` like the board's own. `.stack { display: grid; flex:
   none }`, `.stack > * { grid-area: 1 / 1 }`.
-- Frame: `computed(() => frameAt(board.state.value, board.view.value, opening.ms.value, opening.version.value))`
+- Frame: `computed(() => frameAt(board.state.value, board.view.value, opening.ms.value))`
   (from `../board`, `../opening`).
-- Clock: `onMounted` calls `opening.start('full', performance.now())` (feature 4 will choose the version here) and
+- Clock: `onMounted` calls `opening.start(performance.now())` and
   runs a `requestAnimationFrame` loop calling `opening.tick(now)` while `opening.playing`; `onBeforeUnmount` cancels
   it. If the opening has already ended (a remount), it starts nothing.
 
@@ -130,11 +128,11 @@ Wraps the board with a default slot and draws the opening over it; App passes th
 `src/composables/useOpening.test.ts` (Vitest, node, no DOM; imports no `node:*`, so it stays in the build's
 type-check and needs no `exclude` entry in `tsconfig.app.json`):
 
-- Blocks from creation: `playing` true, `ms` 0, version `full`, `typed` 0; ticks before `start` are ignored.
+- Blocks from creation: `playing` true, `ms` 0, `typed` 0; ticks before `start` are ignored.
 - Follows the clock from `start`; still playing 1 ms before the end, not playing at the end; `ms` clamped to the
   duration on a late tick and to 0 on a backwards clock; stays ended.
-- `typed` follows `typedAt` (2 at the second beat, 4 at the end); a `short` start plays and ends on its own duration.
-- Once per load: a second `start` neither restarts nor changes version; `start` after the end does nothing.
+- `typed` follows `typedAt` (2 at the second beat, 4 at the end).
+- Once per load: a second `start` doesn't restart it; `start` after the end does nothing.
 - `finish` jumps to the end mid-opening (`typed` 4); `finish` before `start` means it never plays.
 - `useOpening()` returns the same shared refs each call.
 
@@ -180,3 +178,5 @@ hand / headless.
 
 - 2026-12-07: Practice and Scramble stay hidden (keeping their place, so nothing shifts) until the opening ends or
   is skipped, instead of showing as usual and ignoring taps.
+- 2026-12-07: Every load plays the full opening (Viktor: the short version didn't work visually), so the short
+  version and the version argument go; see `04-short-opening.md`.

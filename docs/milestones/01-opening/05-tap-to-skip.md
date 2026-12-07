@@ -4,14 +4,14 @@ Status: done
 
 Milestone 1 "Opening", feature 5. The feature list and its settled decisions are in `README.md` next to this file;
 the plan is `docs/plan.md`, section "1. Opening". Features 2–4 play the opening (`useOpening`, `CubeOpening.vue`), type
-the title and choose the version; `finish()` already ends a started opening and saves "seen" once.
+the title and handle reduced motion; `finish()` already ends a started opening.
 
 ## Goal
 
-A tap or click anywhere, or any key, during the opening (full or short) ends it at once: the live board and
+A tap or click anywhere, or any key, during the opening ends it at once: the live board and
 "Tadacube" show within a frame. The input that skips does only that: it doesn't turn or roll the cube, press a top bar
-button, or (for a key) do anything as it repeats or comes up. Right after, everything takes input as usual. A skipped
-first visit counts as seen, so the next visit gets the short version.
+button, or (for a key) do anything as it repeats or comes up. Right after, everything takes input as usual. Nothing is
+remembered: the next load plays the full opening again (changed 2026-12-07).
 
 ## Non-goals
 
@@ -51,8 +51,8 @@ first visit counts as seen, so the next visit gets the short version.
    `click`, `keyup`) is stopped without skipping. (The app already ignores them; this just keeps it one rule.)
 7. **After the skip** (and after a natural end, and with reduced motion), the guard passes everything once nothing
    from the skip is pending. The board, keyboard, logo, Scramble and Practice work as usual.
-8. **Seen**: a skip calls `finish()` after `start`, which saves `opening` = `{"seen":true}` once (feature 4). Both the
-   full and the short version can be skipped.
+8. *(Removed 2026-12-07: a skip used to count as seen and save `opening` = `{"seen":true}`; nothing is saved now
+   and the next load plays the full opening again, see `04-short-opening.md`.)*
 
 ## Design
 
@@ -132,8 +132,8 @@ with, so it can't eat a real tap however long it waits.
   new pointerdown or keydown; pointercancel owes no click; other pointers pass; a lost up is recovered on the next
   pointerdown; the skipping key's repeats and up are swallowed, a fresh press of it passes, other keys pass; a tap
   after a key skip passes; with nothing skipped everything passes and the guard stays idle; `keepsBrowserDefault`.
-- `src/composables/useOpening.test.ts` (unchanged): already covers `finish()` ending a started opening, typing
-  "Tadacube" and calling `markSeen` once.
+- `src/composables/useOpening.test.ts` (unchanged): already covers `finish()` ending a started opening and typing
+  "Tadacube".
 - The DOM wiring is checked headless (below).
 
 ## Acceptance criteria
@@ -148,7 +148,7 @@ with, so it can't eat a real tap however long it waits.
   - fresh context: at 2 s, `page.mouse.click` on a side sticker of the board (one a tap would roll to the middle).
     Within one `requestAnimationFrame` after the click: no `svg.opening`, the title is `button.logo` "Tadacube".
     1 s later: the aria-label still names the solved board's middle face ("top face in the middle"), the screenshot matches, no Undo button, and
-    `localStorage.getItem('opening')` is `'{"seen":true}'`. Then the same tap rolls the board (aria-label changes).
+    `localStorage.getItem('opening')` is `null`. Then the same tap rolls the board (aria-label changes).
   - fresh context, touch (`hasTouch: true`, `page.touchscreen.tap`) on the board at 2 s: same results.
   - fresh context, a drag across the board starting at 2 s (down, move 80 px, up): skipped at the down, no turn.
   - fresh context, click where Practice is at 2 s with `page.mouse.click` at the centre of its `boundingBox()` (it is
@@ -159,8 +159,7 @@ with, so it can't eat a real tap however long it waits.
     start-over sheet, since on a solved board with no turns the logo's reset shows nothing).
   - fresh context, `keyboard.down('ArrowLeft')` at 2 s, hold 600 ms (repeats), `keyboard.up`: skipped, the board
     isn't rolled; then `ArrowLeft` once rolls it. Same with `KeyS` (no turn, no Undo button) and `Space`.
-  - seeded `opening` = `{"seen":true}`: a tap at 0.5 s skips the short version the same way.
-  - reload after a skip: the short version plays (title "Tacube" at 0.3 s).
+  - reload after a skip: the full opening plays again (title "Cube" at 1 s).
   - `reducedMotion: 'reduce'`: a tap on a side sticker at 200 ms rolls the board (nothing is swallowed).
   - no page errors or console errors in any of the above.
 - [ ] `docs/log.md` has its line.
@@ -183,3 +182,5 @@ with, so it can't eat a real tap however long it waits.
 
 - 2026-12-07: Practice and Scramble are hidden during the opening (feature 2); a tap where they are still skips
   and doesn't press them.
+- 2026-12-07: Every load plays the full opening (Viktor: the short version didn't work visually), so a skip no
+  longer counts as seen and nothing is saved; see `04-short-opening.md`.

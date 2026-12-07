@@ -46,7 +46,7 @@ const count = computed(() => {
     <!-- while the opening plays the letters type in (named "Tadacube" throughout); no whitespace between the spans and the word -->
     <h1 v-else>
       <button class="logo" :aria-label="playing ? 'Tadacube' : undefined" :aria-disabled="playing || undefined" @click="onLogo">
-        <template v-if="playing"><span v-for="l in title.letters" :key="l.key" :class="{ letter: true, types: l.types }">{{ l.char }}</span>{{ title.word }}</template>
+        <template v-if="playing"><span v-for="l in title.letters" :key="l.key" class="letter types">{{ l.char }}</span>{{ title.word }}</template>
         <template v-else>Tadacube</template>
       </button>
     </h1>

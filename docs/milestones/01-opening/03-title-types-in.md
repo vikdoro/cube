@@ -3,7 +3,7 @@
 Status: done
 
 Milestone 1 "Opening", feature 3. The feature list and its settled decisions are in `README.md` next to this file;
-the plan is `docs/plan.md`, section "1. Opening" (the title decision). Feature 1 (`src/opening.ts`: `OPENINGS`,
+the plan is `docs/plan.md`, section "1. Opening" (the title decision). Feature 1 (`src/opening.ts`: `OPENING`,
 `typedAt`) gives the beats; feature 2 (`useOpening`, `CubeOpening.vue`, the top bar's input block) plays them.
 
 ## Goal
@@ -11,31 +11,29 @@ the plan is `docs/plan.md`, section "1. Opening" (the title decision). Feature 1
 While the opening plays, the top bar's title reads "Cube" and "Tada" types in front of it letter by letter on the
 timeline's beats, each letter opening a gap and dropping in, the C going lower case as the T arrives. When the opening
 ends (or is finished early) the title is the usual "Tadacube" logo button, working as before. The logic that says
-which letters show, and which of them animate, is pure TS so it can be tested without a DOM.
+which letters show is pure TS so it can be tested without a DOM.
 
 ## Non-goals
 
-- Choosing full or short, the "seen" flag, reduced motion's "no opening" (feature 4). This feature still always plays
-  `full`; the short version only has to come out right when feature 4 starts it.
+- Reduced motion's "no opening" (feature 4).
 - Skip by tap or key (feature 5). This feature only guarantees that whenever `useOpening` ends (naturally or by
   `finish()`), the title is plain "Tadacube" at once.
-- Any change to the beats, `typedAt`, `OPENINGS`, the frames, `CubeOpening.vue` or `App.vue`.
+- Any change to the beats, `typedAt`, `OPENING`, the frames, `CubeOpening.vue` or `App.vue`.
 - Removing `src/demo/` (feature 6). `UnfoldDemo.vue` stays as it is.
 - The drill status that replaces the title during a drill (no drill can exist during the opening).
 - No new dependencies (no DOM test environment, no `@vue/test-utils`); no engine change.
 
 ## Behavior
 
-1. **Full version.** From the first render, while `useOpening().playing`, the title shows, at `ms` into the opening:
+1. **The title.** From the first render, while `useOpening().playing`, the title shows, at `ms` into the opening:
    "Cube" (0 to before 3300), "Tcube" (3300), "Tacube" (3520), "Tadcube" (5900), "Tadacube" (6120 to the end).
    No other text ever shows. "Cube" has a capital C only while no letter of "Tada" shows.
-2. **Typing in.** Each letter of "Tada" that arrives during the version animates in as in the proof of concept: it
+2. **Typing in.** Each letter of "Tada" animates in as in the proof of concept: it
    opens a gap (max-width 0 → 1em) and drops into it (translateY −0.4em → 0, opacity 0 → 1), pushing "cube" along,
    in 260 ms with `cubic-bezier(.2, .8, .3, 1)`. A letter animates once, when it first appears; letters already shown
-   don't restart when another arrives. The last beat of either version ends its animation before the opening ends
-   (full 6120 + 260 < 6400; short 1220 + 260 < 1500), so the handover to the plain logo does not cut it.
-3. **Short version (for feature 4).** It starts on "Tacube": the "T" and "a" show at once, with no animation; only
-   "d" (1000) and "a" (1220) type in.
+   don't restart when another arrives. The last beat ends its animation before the opening ends
+   (6120 + 260 < 6400), so the handover to the plain logo does not cut it.
+3. *(Removed 2026-12-07: the short version, which started on "Tacube" with "Ta" not animated.)*
 4. **After the opening.** As soon as `playing` is false (end of the timeline, or `finish()` at any time, including
    before `start`), the title is exactly today's logo: `<h1><button class="logo">Tadacube</button></h1>`, plain text,
    no letter spans, same look, and a click starts over (asking first after more than two turns) as before.
@@ -55,21 +53,21 @@ which letters show, and which of them animate, is pure TS so it can be tested wi
 The types and a throwing stub are already in place; implement the function.
 
 ```ts
-export interface TitleLetter { char: string; key: number; types: boolean }
+export interface TitleLetter { char: string; key: number }
 export interface Title { letters: readonly TitleLetter[]; word: 'Cube' | 'cube' }
-export function titleAt(version: OpeningVersion, ms: number): Title
+export function titleAt(ms: number): Title
 ```
 
-- `n = typedAt(version, ms)` (so `ms` clamps as there); `letters` is the first `n` letters of "Tada", letter `i` being
-  `{ char: 'Tada'[i], key: i, types: i >= OPENINGS[version].typed }`; `word` is `'Cube'` when `n` is 0, else `'cube'`.
-- Why `types` per letter: in the short version "Ta" is there from the start and must not animate, while "da" must.
-  The component puts the animation class only on `types` letters.
+- `n = typedAt(ms)` (so `ms` clamps as there); `letters` is the first `n` letters of "Tada", letter `i` being
+  `{ char: 'Tada'[i], key: i }`; `word` is `'Cube'` when `n` is 0, else `'cube'`.
+- Every letter animates in (changed 2026-12-07: a `types` flag per letter kept the short version's "Ta" still; with
+  no short version it is always true, so it goes).
 - Why `key` is the index: Vue keeps an existing span when a new one is added, so its CSS animation runs once only.
 - Update the file's doc comment line about the title if it helps; keep `typedAt` as it is.
 
 ### `src/composables/useOpening.ts`
 
-Already wired by the stub: `title: computed(() => titleAt(version.value, ms.value))` on `OpeningPlayer`. Nothing more.
+Already wired by the stub: `title: computed(() => titleAt(ms.value))` on `OpeningPlayer`. Nothing more.
 
 ### `src/components/TopBar.vue`
 
@@ -79,7 +77,7 @@ Already wired by the stub: `title: computed(() => titleAt(version.value, ms.valu
   ```vue
   <h1 v-else>
     <button class="logo" :aria-label="playing ? 'Tadacube' : undefined" :aria-disabled="playing || undefined" @click="onLogo">
-      <template v-if="playing"><span v-for="l in title.letters" :key="l.key" :class="{ letter: true, types: l.types }">{{ l.char }}</span>{{ title.word }}</template>
+      <template v-if="playing"><span v-for="l in title.letters" :key="l.key" class="letter types">{{ l.char }}</span>{{ title.word }}</template>
       <template v-else>Tadacube</template>
     </button>
   </h1>
@@ -105,13 +103,11 @@ Already wired by the stub: `title: computed(() => titleAt(version.value, ms.valu
 
 No DOM tests (no environment for them); the logic is tested pure, the component by hand or headless.
 
-- `src/opening.test.ts` ("the title as the opening plays"): the full version's texts at and around each beat, below 0
-  and past the end; exactly the five titles in order across a 20 ms sweep; every letter `types` in the full version;
-  the short version starts on "Tacube" with "Ta" not typing and "da" typing; keys equal the index and `types` is
-  `index >= OPENINGS[v].typed` at every sampled frame of both versions; letter count equals `typedAt` and "Cube" only
-  with no letters.
-- `src/composables/useOpening.test.ts` ("the title"): `title` follows the clock ("Cube" → "Tacube" → "Tadacube"); a
-  short start shows "Tacube" with no typing letters; `finish()` mid-opening or before `start` gives "Tadacube".
+- `src/opening.test.ts` ("the title as the opening plays"): the texts at and around each beat, below 0 and past the
+  end; exactly the five titles in order across a 20 ms sweep; the letters at the end are `{ char, key }` only; keys
+  equal the index at every sampled frame; letter count equals `typedAt` and "Cube" only with no letters.
+- `src/composables/useOpening.test.ts` ("the title"): `title` follows the clock ("Cube" → "Tacube" → "Tadacube");
+  `finish()` mid-opening or before `start` gives "Tadacube".
 
 ## Acceptance criteria
 
@@ -141,3 +137,8 @@ No DOM tests (no environment for them); the logic is tested pure, the component 
 - Reduced motion before feature 4: letters appear on their beats without animation, as in the proof of concept.
 - `vertical-align: bottom` vs `baseline` for the letters: try the proof of concept's `bottom`, switch if the letters
   sit off the baseline inside the button.
+
+## Changes
+
+- 2026-12-07: Every load plays the full opening (Viktor: the short version didn't work visually), so the short
+  version and the version argument go; see `04-short-opening.md`.

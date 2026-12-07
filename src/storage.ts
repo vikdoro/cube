@@ -45,11 +45,3 @@ function write(key: string, value: unknown) {
 export const loadPractice = (): PracticeMemory => (read(PRACTICE) as PracticeMemory | null) || {}
 
 export const savePractice = (patch: PracticeMemory) => write(PRACTICE, { ...loadPractice(), ...patch })
-
-const OPENING = 'opening'
-
-/** Whether the first visit's opening has been seen in this browser; false when storage is blocked or unreadable. */
-export const loadOpeningSeen = (): boolean => (read(OPENING) as { seen?: unknown } | null)?.seen === true
-
-/** Remember that the opening has been seen; does nothing when storage is blocked. Its own key, so drills can't clobber it. */
-export const saveOpeningSeen = (): void => write(OPENING, { seen: true })

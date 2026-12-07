@@ -1,7 +1,6 @@
 import { prefersReducedMotion } from 'flatcube/board'
 import { computed, readonly, shallowRef, type ComputedRef, type Ref } from 'vue'
-import { OPENINGS, titleAt, typedAt, type OpeningVersion, type Title } from '../opening'
-import { loadOpeningSeen, saveOpeningSeen } from '../storage'
+import { OPENING, titleAt, typedAt, type Title } from '../opening'
 
 /*
  * Where the opening has got to, shared because several parts of the app care: the component that draws it, the
@@ -10,9 +9,7 @@ import { loadOpeningSeen, saveOpeningSeen } from '../storage'
  */
 
 export interface OpeningPlayer {
-  /** Which version is playing (or will play); the one chosen at load, 'full' when there is no opening. */
-  version: Readonly<Ref<OpeningVersion>>
-  /** How far into the version it is, in ms, clamped to [0, its duration]. */
+  /** How far into the opening it is, in ms, clamped to [0, its duration]. */
   ms: Readonly<Ref<number>>
   /** True from page load until the opening ends: the board, keyboard and top bar ignore input meanwhile. */
   playing: ComputedRef<boolean>
@@ -20,53 +17,38 @@ export interface OpeningPlayer {
   typed: ComputedRef<number>
   /** The title's letters now, for the top bar while the opening plays (feature 3). */
   title: ComputedRef<Title>
-  /** Begin playing `version` at time `now` (ms, as `performance.now()`). Only the first call per page load counts. */
-  start: (version: OpeningVersion, now: number) => void
+  /** Begin playing at time `now` (ms, as `performance.now()`). Only the first call per page load counts. */
+  start: (now: number) => void
   /** Advance to time `now`; ends the opening once its duration has passed. Ignored before `start` and after the end. */
   tick: (now: number) => void
-  /** Jump to the end at once (skip, feature 5); counts as seen if the opening had started. */
+  /** Jump to the end at once (skip, feature 5). */
   finish: () => void
 }
 
 /** What the app knows at load that decides the opening: see 04-short-opening.md. */
 export interface OpeningSetup {
-  /** The first visit's opening has been seen (ended or skipped) on an earlier visit. */
-  seen: boolean
   /** `prefers-reduced-motion: reduce`: no opening at all. */
   reducedMotion: boolean
-  /** Remember that the opening has been seen; called once, when a started opening ends (feature 5: or is skipped). */
-  markSeen: () => void
-}
-
-/** Which version to play, or null for none: reduced motion skips the opening, a seen one gets the short version. */
-export function chooseOpening(seen: boolean, reducedMotion: boolean): OpeningVersion | null {
-  return reducedMotion ? null : seen ? 'short' : 'full'
 }
 
 export function createOpening(setup: Partial<OpeningSetup> = {}): OpeningPlayer {
-  const { seen = false, reducedMotion = false, markSeen = () => {} } = setup
-  const chosen = chooseOpening(seen, reducedMotion)
-  const version = shallowRef<OpeningVersion>(chosen ?? 'full')
-  const ms = shallowRef(chosen ? 0 : OPENINGS.full.ms)
-  // `began` stops a second start; `started` is whether the opening has really played (finish() sets `began` but not
-  // this); `ended` is what lets input through. Playing from creation, not from `start`, leaves no gap before the
-  // component mounts in which a fast tap or key could get through. With no opening (reduced motion) it is over at
+  const { reducedMotion = false } = setup
+  const ms = shallowRef(reducedMotion ? OPENING.ms : 0)
+  // `began` stops a second start; `ended` is what lets input through. Playing from creation, not from `start`, leaves
+  // no gap before the component mounts in which a fast tap or key could get through. With reduced motion it is over at
   // creation, so the very first render is the live board, with no frame of the overlay
-  let began = !chosen, started = false, startedAt = 0
-  const ended = shallowRef(!chosen)
+  let began = reducedMotion, startedAt = 0
+  const ended = shallowRef(reducedMotion)
 
-  /** The one way an opening ends; a started one counts as seen, and storage trouble can't hold it up. */
+  /** The one way an opening ends. */
   function end() {
-    ms.value = OPENINGS[version.value].ms
+    ms.value = OPENING.ms
     ended.value = true
-    if (!started) return
-    try { markSeen() } catch { /* remembering is a nicety; the opening is over either way */ }
   }
 
-  function start(v: OpeningVersion, now: number) {
+  function start(now: number) {
     if (began || ended.value) return
-    began = started = true
-    version.value = v
+    began = true
     startedAt = now
     ms.value = 0
   }
@@ -77,22 +59,20 @@ export function createOpening(setup: Partial<OpeningSetup> = {}): OpeningPlayer 
   }
   function tick(now: number) {
     if (!began || ended.value) return
-    const duration = OPENINGS[version.value].ms
-    ms.value = Math.min(duration, Math.max(0, now - startedAt))
-    if (ms.value >= duration) end()
+    ms.value = Math.min(OPENING.ms, Math.max(0, now - startedAt))
+    if (ms.value >= OPENING.ms) end()
   }
 
   return {
-    version: readonly(version),
     ms: readonly(ms),
     playing: computed(() => !ended.value),
-    typed: computed(() => typedAt(version.value, ms.value)),
-    title: computed(() => titleAt(version.value, ms.value)),
+    typed: computed(() => typedAt(ms.value)),
+    title: computed(() => titleAt(ms.value)),
     start, tick, finish,
   }
 }
 
-const shared = createOpening({ seen: loadOpeningSeen(), reducedMotion: prefersReducedMotion(), markSeen: saveOpeningSeen })
+const shared = createOpening({ reducedMotion: prefersReducedMotion() })
 
 /** The app's one opening. */
 export function useOpening(): OpeningPlayer {

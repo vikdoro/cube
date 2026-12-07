@@ -7,15 +7,14 @@ branch; each feature took from it what it needed, and feature 6 removed it.
 
 Status: done
 
-A pure module (no Vue) gives every frame of the opening, in a full and a short version, and when each letter of "Tada"
-types in, built from the proof of concept's `unfold.ts`.
+A pure module (no Vue) gives every frame of the opening and when each letter of "Tada" types in, built from the proof
+of concept's `unfold.ts`. (Changed 2026-12-07, Viktor: one version only; the short one is gone, see feature 4.)
 
 Done when:
-- Both versions end on the board exactly: every sticker on its `placements()` shape, the plates fully in, the cube's
-  body gone (tested for a solved and a scrambled state, and a view other than the identity).
-- The short version (about 1.5 s) is the drop into the box and the morph only, and types only "da"; the full version
-  types "Ta" as the lid opens and "da" just before the end.
-- No sticker is folded flat at any sampled frame of either version.
+- It ends on the board exactly: every sticker on its `placements()` shape, the plates fully in, the cube's body gone
+  (tested for a solved and a scrambled state, and a view other than the identity).
+- It types "Ta" as the lid opens and "da" just before the end.
+- No sticker is folded flat at any sampled frame.
 
 Depends on: none.
 
@@ -48,16 +47,18 @@ Done when:
 
 Depends on: 1, 2.
 
-## 4. Short opening after the first visit
+## 4. Full opening on every load
 
 Status: done
 
-The first visit plays the full opening and remembers it in `localStorage`; later visits play the short version, and
-with reduced motion there is no opening at all.
+Every load plays the full opening and nothing about it is remembered; with reduced motion there is no opening at all.
+(Changed 2026-12-07, Viktor: "always display full animation"; this was "Short opening after the first visit", with a
+1.5 s short version on later visits chosen by a "seen" flag in `localStorage`. Both are removed; the spec keeps its
+file name, `04-short-opening.md`.)
 
 Done when:
-- With no saved flag the full version plays and the flag is saved; with the flag saved the short one plays.
-- With storage blocked the app still opens (full version) without errors.
+- Every load plays the full opening from "Cube", including one with an old `opening` key stored, which is ignored.
+- The opening never reads or writes `localStorage`; the short version and the seen flag are gone from the code.
 - With `prefers-reduced-motion: reduce` the board and "Tadacube" show at once and input works straight away.
 
 Depends on: 2, 3.
@@ -72,7 +73,7 @@ Done when:
 - A tap during the opening shows the final board and title within a frame, and that tap doesn't turn or roll the
   cube.
 - After a skip the board takes input normally.
-- A skipped first visit still counts as seen.
+- The next load plays the full opening again. (Changed 2026-12-07: a skipped first visit used to count as seen.)
 
 Depends on: 2, 3, 4.
 
@@ -98,5 +99,7 @@ Viktor, 2026-12-07, answering the questions on this list:
 - The opening is a component over the board in `App.vue`, with a small shared state the top bar reads for the title;
   the pure timeline goes in `src/opening.ts`, next to `board.ts`.
 - The short version is about 1.5 s: the title starts on "Tacube" and "da" types in before the board lands.
+  (Changed 2026-12-07, Viktor: no short version; every load plays the full opening. See feature 4.)
 - Any key skips the opening, arrows and turn keys included; the key does nothing else.
 - The first visit counts as seen only once the opening ends or is skipped; leaving halfway means the full one next time.
+  (Changed 2026-12-07, Viktor: nothing is remembered; every load plays the full opening.)

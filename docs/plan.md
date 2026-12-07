@@ -32,8 +32,9 @@ Decided (Viktor, 2026-12-07):
   so it ends as "Tadacube". Each letter opens a gap and drops in, pushing the word along. This changes how the displayed
   title appears (the spec's out-of-scope list asks first; this is that ask), not the title itself.
 - **First visit**: the full opening. A tap anywhere skips to the end (the board and "Tadacube" at once).
-- **Later visits**: a short version of about 1.5 s, the drop into the box and the morph, with "da" typing in. Whether
-  the first visit has been seen is remembered in `localStorage`, like the drills' "intro seen" flags.
+- **Later visits**: the full opening too, every load; nothing is remembered. (Changed 2026-12-07, Viktor: "always
+  display full animation"; the short version of about 1.5 s on later visits, chosen by a "seen" flag in
+  `localStorage`, didn't work visually and was removed. An option to turn the opening off is in the backlog.)
 - **Not replayed**: starting over from the logo, starting a drill, or any other time in the same visit.
 - **Reduced motion**: no opening; the board and "Tadacube" show at once.
 - **Input**: the board, keyboard and buttons ignore input until the opening ends or is skipped.
