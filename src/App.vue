@@ -5,7 +5,9 @@ import { attachKeyboard, CubeBoard, type KeyAction } from 'flatcube/vue'
 import { onBeforeUnmount, onMounted } from 'vue'
 import { board } from './board'
 import { usePlayer } from './composables/usePlayer'
+import { useOpening } from './composables/useOpening'
 import { useSheets } from './composables/useSheets'
+import CubeOpening from './components/CubeOpening.vue'
 import DrillDoneSheet from './components/DrillDoneSheet.vue'
 import DrillIntroSheet from './components/DrillIntroSheet.vue'
 import HintButton from './components/HintButton.vue'
@@ -17,6 +19,7 @@ import UndoButton from './components/UndoButton.vue'
 
 const { playerTurn, undo, hideUndo } = usePlayer()
 const sheets = useSheets()
+const opening = useOpening()
 const debug = new URLSearchParams(location.search).has('debug')
 
 function onAction(action: KeyAction) {
@@ -26,7 +29,7 @@ function onAction(action: KeyAction) {
 }
 
 let detach: (() => void) | undefined
-onMounted(() => { detach = attachKeyboard({ getView: () => board.view.value, onAction, enabled: () => !sheets.current.value }) })
+onMounted(() => { detach = attachKeyboard({ getView: () => board.view.value, onAction, enabled: () => !sheets.current.value && !opening.playing.value }) })
 onBeforeUnmount(() => detach?.())
 </script>
 
@@ -37,7 +40,7 @@ onBeforeUnmount(() => detach?.())
          a drill shows in the top bar and adds Hint beside Undo, so the board keeps its size -->
     <main class="stage">
       <MoveBadge />
-      <CubeBoard :board="board" :debug="debug" @turn="playerTurn" @drag="hideUndo" />
+      <CubeOpening><CubeBoard :board="board" :debug="debug" @turn="playerTurn" @drag="hideUndo" /></CubeOpening>
       <UndoButton><HintButton /></UndoButton>
     </main>
   </div>

@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { isSolved } from 'flatcube'
 import { board as cube } from '../board'
+import { useOpening } from '../composables/useOpening'
 import { usePlayer } from '../composables/usePlayer'
 import { usePractice } from '../composables/usePractice'
 import { useSheets } from '../composables/useSheets'
@@ -10,12 +11,18 @@ import { doneTitle, drillTitle, plural } from '../text'
 const { drill, startOver } = usePractice()
 const { turnsMade, scramble } = usePlayer()
 const sheets = useSheets()
+const { playing } = useOpening()
 
 // the logo starts over, asking first if that would throw away more than a couple of turns
 function onLogo() {
+  if (playing.value) return
   if (turnsMade.value > 2) sheets.open('startOver')
   else startOver()
 }
+
+// the buttons show from the start but do nothing until the opening ends
+function onScramble() { if (!playing.value) scramble() }
+function onPractice() { if (!playing.value) sheets.open('practice') }
 
 const canScramble = computed(() => isSolved(cube.state.value) && !drill.value)
 
@@ -36,9 +43,9 @@ const count = computed(() => {
       </span>
       <span class="count" aria-live="polite">{{ count }}</span>
     </button>
-    <h1 v-else><button class="logo" @click="onLogo">Tadacube</button></h1>
-    <button v-if="canScramble" @click="scramble">Scramble</button>
-    <button aria-haspopup="dialog" @click="sheets.open('practice')">Practice</button>
+    <h1 v-else><button class="logo" :aria-disabled="playing || undefined" @click="onLogo">Tadacube</button></h1>
+    <button v-if="canScramble" :aria-disabled="playing || undefined" @click="onScramble">Scramble</button>
+    <button aria-haspopup="dialog" :aria-disabled="playing || undefined" @click="onPractice">Practice</button>
   </header>
 </template>
 

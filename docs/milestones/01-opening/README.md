@@ -21,7 +21,7 @@ Depends on: none.
 
 ## 2. Opening plays on load
 
-Status: todo
+Status: done
 
 The app plays the full opening over the board when it loads, then the live board takes over with no jump, and the
 board, keyboard and top bar buttons ignore input until it ends.
