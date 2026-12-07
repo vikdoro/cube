@@ -5,15 +5,15 @@ import { applyMoves, FACES, SOLVED, type Move } from 'flatcube'
 import { BOARD_BOUNDS, LID_PLATE, PLATE_HALF, pointsAttr, prefersReducedMotion, VIEW_BOX } from 'flatcube/board'
 import { createBoard, CubeBoard } from 'flatcube/vue'
 import { computed, onBeforeUnmount, onMounted, shallowRef } from 'vue'
-import { frameAt, TOTAL_MS } from './unfold'
+import { frameAt, OPENINGS, typedAt } from '../opening'
 
 const board = createBoard()
 const ms = shallowRef(0)
 let start = 0, raf = 0
-const tick = (now: number) => { ms.value = now - start; if (ms.value < TOTAL_MS) raf = requestAnimationFrame(tick) }
+const tick = (now: number) => { ms.value = now - start; if (ms.value < OPENINGS.full.ms) raf = requestAnimationFrame(tick) }
 function play() {
   cancelAnimationFrame(raf)
-  start = performance.now() - (prefersReducedMotion() ? TOTAL_MS : 0)
+  start = performance.now() - (prefersReducedMotion() ? OPENINGS.full.ms : 0)
   raf = requestAnimationFrame(tick)
 }
 function scramble() {
@@ -25,13 +25,12 @@ function scramble() {
 onMounted(play)
 onBeforeUnmount(() => { cancelAnimationFrame(raf); board.dispose() })
 
-const done = computed(() => ms.value >= TOTAL_MS)
+const done = computed(() => ms.value >= OPENINGS.full.ms)
 
-// the title: just "Cube" while it is a closed cube, then "Tada" types in front of it in two beats, "Ta" as the lid
-// swings open and "da" as the board lands, the C dropping to lower case as the T arrives
-const BEATS = [3300, 3520, 5900, 6120]
-const typed = computed(() => BEATS.filter(at => ms.value >= at).length)
-const frame = computed(() => frameAt(board.state.value, board.view.value, ms.value))
+// the title: just "Cube" while it is a closed cube, then "Tada" types in front of it (beats in the opening), the C
+// dropping to lower case as the T arrives
+const typed = computed(() => typedAt('full', ms.value))
+const frame = computed(() => frameAt(board.state.value, board.view.value, ms.value, 'full'))
 
 // the board's own sizing (see CubeBoard), so the drawing sits exactly over it
 const ROOM = '128px'

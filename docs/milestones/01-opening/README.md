@@ -5,7 +5,7 @@ branch; each feature takes from it what it needs, and the last one removes it.
 
 ## 1. Opening timeline
 
-Status: todo
+Status: done
 
 A pure module (no Vue) gives every frame of the opening, in a full and a short version, and when each letter of "Tada"
 types in, built from the proof of concept's `unfold.ts`.

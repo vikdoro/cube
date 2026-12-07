@@ -2,6 +2,7 @@
 
 Newest first: date, what changed, link.
 
+- 2026-12-07: Moved the opening's geometry into `src/opening.ts`, with a full and a short version and the title's typing beats; the `?unfold` page now uses it ([PR #TBD](https://github.com/vikdoro/cube/pulls))
 - 2026-12-03: Added anonymous Umami usage analytics (drill, hint and scramble events, bucketed turns and time per visit) ([PR #14](https://github.com/vikdoro/cube/pull/14))
 - 2026-12-03: Added the last two drills, putting the yellow corners in place and twisting them, and stopped the hint from switching to twisting one turn before a placing go ends ([PR #13](https://github.com/vikdoro/cube/pull/13))
 - 2026-12-03: Let free play follow whichever colour is built first, for the hint and the stage labels ([PR #12](https://github.com/vikdoro/cube/pull/12))

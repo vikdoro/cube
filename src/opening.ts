@@ -2,10 +2,11 @@ import { faceOf, SLOTS, toBoard, type CubeState, type Face, type View } from 'fl
 import { easeInOut, LID_PLATE, placements, RING, UNIT, type Point, type Polygon } from 'flatcube/board'
 
 /*
- * A proof of concept: the cube as a solid thing in 3D that opens up into the board. It spins, the camera rises over
- * it, the lid swings open on its far edge and the camera drops into the box, until the perspective of looking into
- * an open box from just above its rim is the board's fan. A last short morph lands every sticker on the board's own
- * shape, so the real board can take over without a jump.
+ * The opening: the cube as a solid thing in 3D that opens up into the board. It spins, the camera rises over it, the
+ * lid swings open on its far edge and the camera drops into the box, until the perspective of looking into an open
+ * box from just above its rim is the board's fan. A last short morph lands every sticker on the board's own shape, so
+ * the real board can take over without a jump. Pure, no Vue (the component that plays it is separate). A short
+ * version, for later visits, skips to the drop into the box. See docs/milestones/01-opening/01-opening-timeline.md.
  *
  * Board coordinates throughout (see flatcube's view.ts): +y down into the box (the middle face is its bottom), -y
  * up out of it (the lid), +x to the right and +z towards you (the near side). One sticker is one unit.
@@ -50,9 +51,33 @@ const deg = (d: number) => d * Math.PI / 180
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 const phase = (t: number, from: number, to: number) => easeInOut(Math.min(1, Math.max(0, (t - from) / (to - from))))
 
-export const TOTAL_MS = 6400
+export type OpeningVersion = 'full' | 'short'
 
-function poseAt(ms: number): Pose {
+export interface Opening {
+  /** How long the version lasts. */
+  ms: number
+  /** Letters of "Tada" already shown when it starts. */
+  typed: number
+  /** When each further letter starts to type in, in order. */
+  beats: readonly number[]
+}
+
+// The title is "Cube" while it is a closed cube, then "Tada" types in front of it in two beats: "Ta" as the lid swings
+// open and "da" as the board lands. The short version starts on "Tacube" (no beat for letters never typed), and its
+// "da" sits the same distance before the end as the full one's (500 and 280 ms).
+export const OPENINGS: Readonly<Record<OpeningVersion, Opening>> = {
+  full: { ms: 6400, typed: 0, beats: [3300, 3520, 5900, 6120] },
+  short: { ms: 1500, typed: 2, beats: [1000, 1220] },
+}
+
+// not a slice of the full timeline (there the dive overlaps the lid opening, here it is faster), but the same camera,
+// end pose and morph
+function poseAt(ms: number, version: OpeningVersion): Pose {
+  ms = Math.min(OPENINGS[version].ms, Math.max(0, ms))
+  if (version === 'short') {
+    const dive = phase(ms, 0, 700)
+    return { az: 0, el: deg(90), dist: lerp(9, FINAL_DIST, dive), lid: LID_OPEN, lift: lerp(-1.1, 0, dive), morph: phase(ms, 700, 1500) }
+  }
   const spin = phase(ms, 0, 2300), rise = phase(ms, 2100, 3400), open = phase(ms, 3300, 4600)
   const dive = phase(ms, 4300, 5600), morph = phase(ms, 5600, 6400)
   return {
@@ -153,9 +178,11 @@ export interface Shape {
   opacity: number
 }
 
-/** Everything to draw at `ms` into the opening, back to front, plus how far the board's plates have faded in. */
-export function frameAt(state: CubeState, view: View, ms: number): { shapes: Shape[]; plates: number } {
-  const pose = poseAt(ms), { depth, project } = camera(pose)
+export interface Frame { shapes: Shape[]; plates: number }
+
+/** Everything to draw at `ms` into the given version, back to front, and how far the plates have faded in. */
+export function frameAt(state: CubeState, view: View, ms: number, version: OpeningVersion): Frame {
+  const pose = poseAt(ms, version), { depth, project } = camera(pose)
   const board = placements(view), match = cornerMatch(view)
   const shapes: Shape[] = []
   const sorted = faces(view, pose.lid).sort((a, b) => depth(b.centre) - depth(a.centre))
@@ -173,4 +200,10 @@ export function frameAt(state: CubeState, view: View, ms: number): { shapes: Sha
     }
   }
   return { shapes, plates: pose.morph }
+}
+
+/** How many letters of "Tada" show at `ms` into the given version (0–4). */
+export function typedAt(version: OpeningVersion, ms: number): number {
+  const { typed, beats } = OPENINGS[version]
+  return typed + beats.filter(at => ms >= at).length
 }
