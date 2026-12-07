@@ -10,15 +10,12 @@ proof of concept becomes reference material for it. Ideas not yet tried or not y
 
 ## 1. Opening
 
-Status: planned
+Status: done
 
 The app opens with a short animation of a real-looking 3D cube opening up into the board, so a newcomer sees at once
 that the flat board is a cube seen from inside, with the title typing itself in as it goes.
 
-**Proof of concept**: `src/demo/` on the `unfold-poc` branch (not merged), run with `npm run dev` and
-`http://localhost:5173/?unfold`. `unfold.ts` holds the geometry and timeline (pure, no Vue), `UnfoldDemo.vue` the page,
-`unfold.test.ts` the tests. It is close to final in look and timing; the milestone turns it into part of the app and
-then removes the test page.
+**Proof of concept**: tried on the `unfold-poc` branch behind `?unfold`, then built into the app and removed; the code is `src/opening.ts` (timeline), `src/openingSkip.ts` (skip input), `src/composables/useOpening.ts` (state) and `src/components/CubeOpening.vue` (drawing). Features and decisions: `docs/milestones/01-opening/`.
 
 What happens, about 6.4 s in full:
 1. A solid cube (dark body, the board's colours, white on top, green in front) spins round, showing every side.
@@ -42,9 +39,3 @@ Decided (Viktor, 2026-12-07):
 - **Input**: the board, keyboard and buttons ignore input until the opening ends or is skipped.
 - **Analytics**: none of its own for now (a skip event is a backlog idea).
 - The opening shows the cube's current state, which at load is solved.
-
-Open for `/milestone-features`:
-- Where the opening lives: a component of its own over the board (as in the proof of concept) or inside `TopBar` and
-  `App.vue`; and whether `unfold.ts` moves to `src/` as is.
-- Exact beats for the short version.
-- Whether the Practice and Scramble buttons fade in with the handover or are there from the start.

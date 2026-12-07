@@ -1,7 +1,7 @@
 # Milestone 1: Opening
 
-The plan is `docs/plan.md`, section "1. Opening". The proof of concept is `src/demo/` (`?unfold`), already on this
-branch; each feature takes from it what it needs, and the last one removes it.
+The plan is `docs/plan.md`, section "1. Opening". The proof of concept was `src/demo/` (`?unfold`), on this
+branch; each feature took from it what it needed, and feature 6 removed it.
 
 ## 1. Opening timeline
 
@@ -78,7 +78,7 @@ Depends on: 2, 3, 4.
 
 ## 6. Remove the test page
 
-Status: todo
+Status: done
 
 The proof of concept and its `?unfold` route go, and the docs describe the opening as a current feature.
 

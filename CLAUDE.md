@@ -7,9 +7,10 @@ Tadacube is a mobile-first web game that teaches the beginner method for the 3×
 Vue 3 (Composition API) + TypeScript + Vite + Vitest, deployed as static assets on Cloudflare Workers. No router, no backend; progress lives in `localStorage`.
 
 - `src/cube/`: the drills (`drills.ts` undo, `lily.ts`, `cross.ts`, `corners.ts`, `middle.ts`, `yellow.ts`, `edges.ts`), `lastCorners.ts` (the last step: its hint and the placing and twisting drills), `base.ts` (seeing the cube with another colour first) and `method.ts` (the steps as one path, for the hint and labels outside a drill), pure and stateless, each with a `.test.ts`.
-- `src/composables/`: shared app state (`usePlayer`, `usePractice`, `useMethod`, `useSheets`).
+- `src/composables/`: shared app state (`usePlayer`, `usePractice`, `useMethod`, `useSheets`, `useOpening`).
 - `src/components/`: UI; sheets are built on `BottomSheet.vue`.
 - `src/board.ts`, `src/storage.ts`, `src/text.ts`: the one board, saved progress, player-facing wording.
+- `src/opening.ts`, `src/openingSkip.ts`: the opening's timeline and the input that skips it (state in `useOpening`, drawing in `CubeOpening.vue`).
 - `flatcube` (cube model, notation, board geometry, `CubeBoard`): lives in the separate public repo vikdoro/flatcube, installed as an unpinned GitHub dependency (the lockfile pins the commit). Do not edit it here; see the README's "The engine" section. If `npm update` rewrites the lockfile URL to `git+ssh`, change it back to `git+https`.
 
 ## Commands

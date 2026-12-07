@@ -2,11 +2,7 @@
 
 Newest first: date, what changed, link.
 
-- 2026-12-07: A tap, click or key during the opening skips it at once, and that input does nothing else ([PR #TBD](https://github.com/vikdoro/cube/pulls))
-- 2026-12-07: The first visit plays the full opening and remembers it; later visits play the short one, and with reduced motion there is no opening at all ([PR #TBD](https://github.com/vikdoro/cube/pulls))
-- 2026-12-07: While the opening plays, the top bar's title reads "Cube" and "Tada" types in front of it letter by letter on the timeline's beats, ending as the usual "Tadacube" logo ([PR #TBD](https://github.com/vikdoro/cube/pulls))
-- 2026-12-07: The full opening now plays over the board on every page load, then the live board takes over; the board, keyboard and top bar buttons ignore input until it ends ([PR #TBD](https://github.com/vikdoro/cube/pulls))
-- 2026-12-07: Moved the opening's geometry into `src/opening.ts`, with a full and a short version and the title's typing beats; the `?unfold` page now uses it ([PR #TBD](https://github.com/vikdoro/cube/pulls))
+- 2026-12-07: Added the opening: a cube spins, opens and unfolds into the board while "Tada" types into the title; full on the first visit, short after, skipped by a tap or key, none with reduced motion; removed the `?unfold` test page ([PR #TBD](https://github.com/vikdoro/cube/pulls))
 - 2026-12-03: Added anonymous Umami usage analytics (drill, hint and scramble events, bucketed turns and time per visit) ([PR #14](https://github.com/vikdoro/cube/pull/14))
 - 2026-12-03: Added the last two drills, putting the yellow corners in place and twisting them, and stopped the hint from switching to twisting one turn before a placing go ends ([PR #13](https://github.com/vikdoro/cube/pull/13))
 - 2026-12-03: Let free play follow whichever colour is built first, for the hint and the stage labels ([PR #12](https://github.com/vikdoro/cube/pull/12))
