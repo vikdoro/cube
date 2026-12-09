@@ -1,0 +1,859 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Flat puzzles – prototype</title>
+<!--
+  UI preview prototype: static, hardcoded, no build step. Open the file directly.
+  Hidden switcher:  .  opens the list of alternatives,  1–9  jumps straight to one.
+  Three parts: 1. shared data + state, 2. the variants, 3. the switcher harness (leave part 3 as is).
+
+  The question: is there a truly flat puzzle about as deep as the cube?
+  Round 2 (keys 1–5): slide was liked for its clarity on a small screen, but it is the existing game Loopover.
+  Four ways to make it its own, all with big tiles:
+    slide   rows and columns slide and wrap round                    (the reference; this is Loopover)
+    push    nothing wraps: a spare tile goes in, the one pushed out is the new spare
+    flip    nine two-sided tiles that turn over as they slide         (colours only)
+    roll    the tiles are cubes, and they roll as they slide          (colours only; every tile has 24 ways to lie)
+    round   the outer eight go round the middle, the middle row and column slide through it
+  Round 1 (keys 6–8), kept for comparison: twist (quarter turns round four posts), rings (three linked rings of
+  beads), flower (six tiles round a dot). Rings and flower have small pieces.
+  Left out on purpose: the cube's literal flat twin (a square whose sides flip over) has only 24 positions; puzzles
+  where a tap recolours neighbours (order of taps doesn't matter there, so nothing like the cube's routines).
+
+  Data model this prototype assumes (keep this current; it is what the spec will be written from):
+    state  = { variant, depth, dir, sizes, games: { slide, push, flip, roll, round, twist, rings, flower } }
+      depth  turns in a scramble: 1, 2, 3, 5, or 0 for a full scramble (shared by every puzzle)
+      dir    which way a tap on a dot turns: 1 clockwise, -1 anticlockwise (twist and flower)
+      full   how many 2×2 roll full scrambles have been dealt (the two fixed ones take turns)
+      sizes  the board's side for the puzzles that have a choice: { slide: 3–6, push: 3–5, roll: 2–3 }
+    game   = { at, rot, hist, moves, from, won }
+      at[piece]   the cell the piece is on; a piece's number is the cell it starts on (push: the last cell is the spare place)
+      rot[piece]  how the piece lies. Twist and flip: turns it has made, counted up and down, never wrapped (so the
+                  drawing turns the short way). Roll: the cube's six colours as a string, in the order
+                  top, bottom, far, near, left, right ("WYBGOR" when solved).
+      hist        the player's own turns since the scramble, as move ids, for Undo
+      moves       how many of those there are
+      hint        roll 2×2 only, once asked for: { steps, pos, routines, r, pieces }
+                  steps     the rolls of the current routine ({ move, name, cells, routine, back }); pos how far along
+                  routines  step 2's whole plan ({ name, cells, moves }), r the one being done; none in step 1
+                  pieces    the cubes the current routine changes (the rest are dimmed while it runs)
+      from        the scramble being undone: its depth, 0 for a full one, null for none; won: solved by the player's last turn
+    A puzzle's shape (geo) is built, not saved: cells {x, y} in a 0–100 box, kind[cell] (what the piece from
+    that cell looks like; equal kinds are interchangeable), moves { id: { to[cell], rot, roll, inv, wrap } }, sym
+    (how many turns bring a piece the right way up again: 4 in twist, 2 in flip), rot0 (roll's solved string) and
+    ratio (the board's height over its width; push is taller, for the spare).
+    Move ids: slide, push, flip, roll r0+ / c2- (row or column, + is right or down), round o+ (the ring, clockwise)
+    r1- c1+, rings a+ b- c+ (clockwise is +),
+    twist p0+ … p3-, flower h0+ … h6-.
+-->
+<style>
+  :root {
+    --bg: #000; --card: #1c1c1e; --fg: #f2f2f7; --muted: #8e8e93; --fill: #2c2c2e; --fill-press: #3a3a3c;
+    --accent: #0a84ff; --plate: #0b0b0d; --hair: rgba(84,84,88,.5);
+    --mute: var(--muted); --line: var(--hair); --hover: var(--fill); --accent-soft: rgba(10,132,255,.2);
+    --red: #ea3a30; --orange: #ff8f1f; --yellow: #ffd60a; --green: #2fb357; --blue: #1f6fe5; --white: #f4f4f6; --grey: #48484a;
+    --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable', 'Segoe UI', Roboto, system-ui, sans-serif;
+    --round: ui-rounded, 'SF Pro Rounded', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--fg); font: 15px/1.45 var(--sans); -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  /* ---- the shell: a phone-wide column like the app; on a wide screen the practice notes sit beside it ---- */
+  .app { max-width: 480px; margin: 0 auto; padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .about { display: none; }
+  .nav { display: flex; align-items: center; gap: 8px; padding-block: 8px 4px; min-height: 52px; }
+  .nav h1 { flex: 1; margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+  .nav button { appearance: none; border: 0; background: none; color: var(--accent); font: 500 16px var(--sans); padding: 8px 6px; border-radius: 10px; min-height: 40px; }
+  .nav .logo { padding: 0; color: inherit; font: inherit; letter-spacing: inherit; }
+  .row { min-height: 60px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+  .row.top { display: flex; justify-content: center; }
+  .status { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .pill { padding: 4px 12px; font: 700 15px var(--round); color: #fff; background: var(--accent); border-radius: 999px; animation: rise .25s ease-out; }
+  @keyframes rise { from { opacity: 0; transform: translateY(4px); } }
+  .hint { justify-self: start; padding: 0 6px; }
+  .roundbtn { grid-column: 2; appearance: none; border: 0; width: 48px; height: 48px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: var(--accent); background: var(--card); transition: opacity .2s; }
+  .roundbtn:active { background: var(--fill-press); }
+  .roundbtn.off { opacity: 0; pointer-events: none; }
+  .dir { grid-column: 3; justify-self: end; width: auto; padding: 0 14px 0 10px; border-radius: 999px; gap: 6px; display: flex; align-items: center; font: 600 14px var(--round); }
+  .dir span { font-size: 24px; line-height: 1; }
+  .plan { display: grid; gap: 12px; margin-top: 4px; }
+  .groups { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .groups span { padding: 4px 10px; border-radius: 999px; background: var(--fill); color: var(--muted); font: 600 13px var(--round); }
+  .groups span.done { opacity: .4; text-decoration: line-through; }
+  .groups span.now { background: var(--accent); color: #fff; }
+  .rolls { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+  .rolls span { display: grid; gap: 4px; justify-items: center; padding: 8px 2px 6px; border-radius: 10px; background: var(--fill); font: 600 13px var(--round); color: var(--muted); }
+  .rolls span b { font-size: 20px; line-height: 1; color: var(--fg); }
+  .rolls span.done { background: rgba(10,132,255,.22); color: var(--fg); }
+  .rolls span.done b { color: var(--accent); }
+  .rolls span.now { background: var(--accent); color: #fff; box-shadow: 0 0 0 2px #fff inset; }
+  .rolls span.now b { color: #fff; }
+  .rolls span.undo { background: var(--orange); color: #000; }
+  .rolls span.undo b { color: #000; }
+  .count { text-align: center; font: 700 15px var(--round); color: var(--fg); }
+  .count small { color: var(--muted); font-weight: 600; }
+  .pc { transition: left .17s ease-out, top .17s ease-out, transform .17s ease-out, opacity .25s, filter .25s; }
+  .pc.still { filter: grayscale(1); opacity: .28; }
+  .status b { color: var(--fg); }
+  .status { text-align: center; }
+  .how { margin: 4px 0 0; text-align: center; color: var(--muted); font-size: 14px; text-wrap: balance; }
+
+  /* ---- the board: a square; every piece is one element that glides to its cell ---- */
+  .board { position: relative; width: 100%; aspect-ratio: 1; perspective: 900px; container-type: inline-size; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .board.clip { overflow: hidden; }
+  .board svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .pc { position: absolute; transform: translate(-50%, -50%); transition: left .17s ease-out, top .17s ease-out, transform .17s ease-out; }
+  .tile { border-radius: 16%; display: grid; place-items: center; font: 700 calc(var(--k, 7) * 1cqw) var(--round); color: rgba(0,0,0,.62); cursor: grab; }
+  .bead { border-radius: 50%; cursor: grab; box-shadow: inset 0 0 0 .5cqw rgba(0,0,0,.14); }
+  .cub { border-radius: 12%; background: var(--card); }
+  .cub i { position: absolute; border-radius: 1.2cqw; }
+  .cub .t { top: 7%; left: 23%; right: 23%; height: 17%; } .cub .b { bottom: 7%; left: 23%; right: 23%; height: 17%; }
+  .cub .l { left: 7%; top: 23%; bottom: 23%; width: 17%; } .cub .r { right: 7%; top: 23%; bottom: 23%; width: 17%; }
+  .cub .arrow { inset: 29%; border-radius: 0; background: var(--white); clip-path: polygon(50% 6%, 96% 90%, 4% 90%); }
+  .card { transform-style: preserve-3d; cursor: grab; transition: left .17s ease-out, top .17s ease-out, transform .3s ease-out; }
+  .card i { position: absolute; inset: 0; border-radius: 16%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .card .back { transform: rotateY(180deg); }
+  .box { border-radius: 12%; background: var(--card); cursor: grab; }
+  .box i { position: absolute; border-radius: 1.6cqw; transition: background-color .17s; }
+  .box .u { inset: 26%; border-radius: 2.2cqw; }
+  .box .f { top: 6%; left: 26%; right: 26%; height: 16%; } .box .n { bottom: 6%; left: 26%; right: 26%; height: 16%; }
+  .box .l { left: 6%; top: 26%; bottom: 26%; width: 16%; } .box .r { right: 6%; top: 26%; bottom: 26%; width: 16%; }
+  .tray { position: absolute; transform: translateY(-50%); color: var(--muted); font-size: 14px; }
+  .hex { clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+  .pivot { position: absolute; transform: translate(-50%, -50%); appearance: none; border: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; font: 700 6.4cqw/1 var(--round); }
+  .pivot.post { width: 12.5%; height: 12.5%; background: var(--bg); color: var(--fg); box-shadow: 0 0 0 .5cqw var(--fill-press); }
+  .pivot.eye { width: 17%; height: 17%; background: none; color: #fff; }
+  .pivot.eye::before { content: ''; position: absolute; inset: 17%; border-radius: 50%; background: rgba(0,0,0,.42); z-index: -1; }
+  .pivot:active { filter: brightness(1.6); }
+  @media (prefers-reduced-motion: reduce) { .pc { transition: none; } .pill { animation: none; } }
+
+  /* ---- practice notes: a card beside the board on a wide screen, a bottom sheet on a phone ---- */
+  .notes { display: grid; gap: 14px; }
+  .notes h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+  .notes p { margin: 0; color: var(--muted); }
+  .notes b { color: var(--fg); font-weight: 600; }
+  .pick { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--bg); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .btn { appearance: none; border: 0; border-radius: 10px; min-height: 40px; min-width: 44px; padding: 0 14px; background: var(--fill); color: var(--fg); font: 600 15px var(--round); }
+  .btn:active { background: var(--fill-press); }
+  .btn[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .btn.plain { background: none; color: var(--accent); font: 500 15px var(--sans); }
+  .facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; color: var(--muted); }
+  .facts li { padding-left: 16px; position: relative; }
+  .facts li::before { content: ''; position: absolute; left: 2px; top: .6em; width: 6px; height: 6px; border-radius: 50%; background: var(--fill-press); }
+  .facts li.same::before { background: var(--green); } .facts li.less::before { background: var(--orange); }
+  .veil.low { place-items: end center; padding: 0; z-index: 20; }
+  .bsheet { width: 100%; max-width: 480px; max-height: 88%; overflow: auto; background: var(--card); border-radius: 20px 20px 0 0; padding: 8px 20px calc(20px + env(safe-area-inset-bottom, 0px)); animation: sheet-in .24s ease-out; }
+  @keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } }
+  .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--fill-press); margin: 0 auto 10px; }
+  .head { display: flex; align-items: center; }
+  .head h2 { flex: 1; }
+  .close { appearance: none; border: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--fill); color: var(--muted); font: 600 17px var(--sans); display: grid; place-items: center; padding: 0; }
+  .about .close, .about .grab { display: none; }
+
+  /* ---- harness chrome (switcher sheet, toast) ---- */
+  .veil { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: grid; place-items: center; z-index: 30; padding: 16px; }
+  .sheet { background: var(--card); border-radius: 14px; padding: 18px; width: min(420px, 100%); box-shadow: 0 20px 50px rgba(0,0,0,.5); }
+  .sheet h2 { margin: 0 0 4px; font-size: 17px; }
+  .sheet p { margin: 0 0 12px; font-size: 13px; color: var(--mute); }
+  .var-item { display: flex; gap: 12px; align-items: flex-start; width: 100%; border: 1px solid transparent; background: none; border-radius: 10px; padding: 9px 10px; text-align: left; }
+  .var-item:hover { background: var(--hover); }
+  .var-item.on { background: var(--accent-soft); border-color: var(--accent); }
+  .var-item small { display: block; color: var(--mute); }
+  .link { border: 0; background: none; color: var(--mute); text-decoration: underline; padding: 0; font-size: 13px; }
+  kbd { font: 12px ui-monospace, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; background: var(--fill); }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--fill-press); color: #fff; border-radius: 999px; padding: 8px 16px; font-size: 13px; z-index: 40; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: calc(100% - 24px); }
+  .toast.show { opacity: 1; }
+
+  @media (min-width: 900px) {
+    .app { max-width: 940px; display: grid; grid-template-columns: minmax(0, 448px) minmax(0, 1fr); gap: 48px; align-items: start; padding-top: 24px; }
+    .about { display: block; background: var(--card); border-radius: 20px; padding: 20px; margin-top: 8px; }
+    .only-phone, .how { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<main id="view"></main>
+
+<div class="veil low" id="notesVeil" hidden><div class="bsheet" id="notesSheet"></div></div>
+<div class="veil" id="switcher" hidden><div class="sheet" id="switcherSheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   1. SHARED DATA + STATE  (hardcoded; every variant reads and writes the same state,
+      so what you do in one alternative is still there when you switch to another)
+   ===================================================================== */
+const STORE_KEY = 'proto-flat-puzzles-v4';   // bump the version whenever the shape of state changes
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = (s, r = document) => r.querySelector(s);
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const mod = (a, n) => ((a % n) + n) % n;
+const range = n => Array.from({ length: n }, (_, i) => i);
+
+/* ---- the shapes. Each returns cells, what each piece looks like, and its turns ---- */
+// a turn and its opposite: `cycle` maps a cell to the cell its piece goes to; `rolls` says which way a cube rolls in each
+function addTurn(geo, id, cycle, rot = 0, wrap, wrapBack, rolls) {
+  const to = range(geo.cells.length), back = range(geo.cells.length);
+  for (const [a, b] of cycle) { to[a] = b; back[b] = a; }
+  geo.moves[id + '+'] = { to, rot, roll: rolls?.[0], inv: id + '-', wrap: wrap || {} };
+  geo.moves[id + '-'] = { to: back, rot: -rot, roll: rolls?.[1], inv: id + '+', wrap: wrapBack || {} };
+}
+const ROWS = { 3: ['red', 'yellow', 'blue'], 4: ['red', 'yellow', 'green', 'blue'], 5: ['red', 'orange', 'yellow', 'green', 'blue'], 6: ['red', 'orange', 'yellow', 'green', 'blue', 'white'] };
+
+// n×n tiles whose rows and columns slide and wrap round; a tile pushed off one side comes back on the other
+function gridGeo(n, more, rot = 0, rolls) {
+  const pitch = 98 / n, geo = { cells: [], kind: [], draw: [], moves: {}, w: pitch - 1.7, h: pitch - 1.7, pitch, n, clip: true, cls: 'tile', ...more };
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) geo.cells.push({ x: 1 + (c + .5) * pitch, y: 1 + (r + .5) * pitch });
+  for (let i = 0; i < n; i++) {   // `wrap` says which way the tile at the end left the board
+    addTurn(geo, 'r' + i, range(n).map(k => [i * n + k, i * n + (k + 1) % n]), rot, { [i * n + n - 1]: [1, 0] }, { [i * n]: [-1, 0] }, rolls && 'EW');
+    addTurn(geo, 'c' + i, range(n).map(k => [k * n + i, ((k + 1) % n) * n + i]), rot, { [(n - 1) * n + i]: [0, 1] }, { [i]: [0, -1] }, rolls && 'SN');
+  }
+  return geo;
+}
+function makeSlide(n) {
+  const geo = gridGeo(n);
+  geo.cells.forEach((_, i) => { const r = Math.floor(i / n), c = i % n; geo.kind[i] = ROWS[n][r] + (c + 1); geo.draw[i] = { fill: ROWS[n][r], text: c + 1 }; });
+  return geo;
+}
+
+// no wrapping: every row and column is a loop through one spare place under the board
+function makePush(n) {
+  const pitch = 98 / n, H = n * n, ratio = (103 + pitch) / 100;
+  const geo = { cells: [], kind: [], draw: [], moves: {}, w: pitch - 1.7, h: pitch - 1.7, pitch, n, cls: 'tile', ratio };
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    geo.cells.push({ x: 1 + (c + .5) * pitch, y: 1 + (r + .5) * pitch });
+    geo.kind.push(ROWS[n][r] + (c + 1)); geo.draw.push({ fill: ROWS[n][r], text: c + 1 });
+  }
+  geo.cells.push({ x: 50, y: 101.5 + pitch / 2 }); geo.kind.push('spare'); geo.draw.push({ fill: 'white', text: '' });
+  for (let i = 0; i < n; i++) {   // the spare goes in at the start of the line, the tile at its end comes out
+    addTurn(geo, 'r' + i, [[H, i * n], ...range(n - 1).map(k => [i * n + k, i * n + k + 1]), [i * n + n - 1, H]]);
+    addTurn(geo, 'c' + i, [[H, i], ...range(n - 1).map(k => [k * n + i, (k + 1) * n + i]), [(n - 1) * n + i, H]]);
+  }
+  geo.under = `<span class="tray" style="left:${53 + pitch / 2}%;top:${(101.5 + pitch / 2) / ratio}%">Spare tile</span>`;
+  return geo;
+}
+
+// nine two-sided tiles: a cube colour on the front, its opposite on the back; a tile turns over each place it moves
+function makeFlip() {
+  const geo = gridGeo(3, { cls: 'card', sym: 2, turn: r => `rotateY(${r * 180}deg)` }, 1);
+  const front = ['white', 'red', 'green'], back = ['yellow', 'orange', 'blue'];
+  geo.cells.forEach((_, i) => { const r = Math.floor(i / 3); geo.kind[i] = front[r]; geo.draw[i] = { faces: [front[r], back[r]] }; });
+  return geo;
+}
+
+// the tiles are cubes seen from above with their four sides folded out; sliding a line rolls each cube in it a quarter turn
+const CUBE = { W: 'white', Y: 'yellow', B: 'blue', G: 'green', O: 'orange', R: 'red' };
+const ROLL = { E: [4, 5, 2, 3, 1, 0], W: [5, 4, 2, 3, 0, 1], S: [2, 3, 1, 0, 4, 5], N: [3, 2, 0, 1, 4, 5] };   // new top, bottom, far, near, left, right
+const rolled = (o, way) => ROLL[way].map(i => o[i]).join('');
+function makeRoll(n) {
+  const geo = gridGeo(n, { cls: 'box', rot0: 'WYBGOR' }, 0, true);
+  geo.cells.forEach((_, i) => { geo.kind[i] = 'cube'; geo.draw[i] = {}; });
+  return geo;
+}
+
+// 3×3: the eight outer tiles are one ring round the middle; the middle row and column slide through it and wrap
+function makeRound() {
+  const pitch = 98 / 3, ring = [0, 1, 2, 5, 8, 7, 6, 3], pairs = ['red', 'yellow', 'green', 'blue'];
+  const geo = { cells: [], kind: [], draw: [], moves: {}, w: pitch - 1.7, h: pitch - 1.7, pitch, n: 3, clip: true, cls: 'tile' };
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) geo.cells.push({ x: 1 + (c + .5) * pitch, y: 1 + (r + .5) * pitch });
+  ring.forEach((cell, k) => { geo.kind[cell] = 'tile' + k; geo.draw[cell] = { fill: pairs[k >> 1], text: k + 1 }; });
+  geo.kind[4] = 'middle'; geo.draw[4] = { fill: 'white', text: '' };
+  addTurn(geo, 'o', ring.map((cell, k) => [cell, ring[(k + 1) % 8]]));   // clockwise
+  addTurn(geo, 'r1', [[3, 4], [4, 5], [5, 3]], 0, { 5: [1, 0] }, { 3: [-1, 0] });
+  addTurn(geo, 'c1', [[1, 4], [4, 7], [7, 1]], 0, { 7: [0, 1] }, { 1: [0, -1] });
+  return geo;
+}
+
+// three rings of twelve beads, their middles a ring-and-a-bit apart so they cross at right angles on bead places
+function makeRings() {
+  const R = 25, d = R * Math.SQRT2, cy = 55.1, k3 = Math.sqrt(3), names = ['red', 'green', 'blue'];
+  const mid = [[50, cy - d / k3], [50 - d / 2, cy + d / (2 * k3)], [50 + d / 2, cy + d / (2 * k3)]];
+  const geo = { cells: [], kind: [], draw: [], moves: {}, w: 10.6, h: 10.6, cls: 'bead', mid, R, rings: [] };
+  mid.forEach(([cx, cyy], i) => {
+    const [bx, by] = mid[(i + 1) % 3], towards = Math.atan2(by - cyy, bx - cx);
+    geo.rings.push(range(12).map(k => {
+      const a = towards + (15 + 30 * k) * Math.PI / 180, x = cx + R * Math.cos(a), y = cyy + R * Math.sin(a);
+      let j = geo.cells.findIndex(q => Math.hypot(q.x - x, q.y - y) < .01);
+      if (j < 0) j = geo.cells.push({ x, y }) - 1;
+      return j;
+    }));
+  });
+  geo.cells.forEach((q, j) => {   // a bead on one ring has the ring's colour; the six joints are yellow inside, white outside
+    const on = range(3).filter(i => geo.rings[i].includes(j));
+    const fill = on.length === 1 ? names[on[0]] : Math.hypot(q.x - 50, q.y - cy) < R / 2 ? 'yellow' : 'white';
+    geo.kind[j] = fill; geo.draw[j] = { fill };
+  });
+  geo.rings.forEach((ring, i) => addTurn(geo, 'abc'[i], ring.map((c, k) => [c, ring[(k + 1) % 12]])));
+  geo.under = `<svg viewBox="0 0 100 100">${mid.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${R}" fill="none" stroke="#1c1c1e" stroke-width="12.6"/>`).join('')}<circle cx="50" cy="${cy}" r="6" fill="#1c1c1e"/></svg>`;
+  return geo;
+}
+
+// the cube seen from above: nine pieces with their side colours on the rim; four posts, each turning the four tiles round it
+function makeTwist() {
+  const pitch = 94 / 3, geo = { cells: [], kind: [], draw: [], moves: {}, w: pitch - 2, h: pitch - 2, cls: 'cub', pivots: [], sym: 4, turn: r => `rotate(${r * 90}deg)` };
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+    const bars = [r === 0 && ['t', 'blue'], c === 2 && ['r', 'red'], r === 2 && ['b', 'green'], c === 0 && ['l', 'orange']].filter(Boolean);
+    geo.cells.push({ x: 3 + (c + .5) * pitch, y: 3 + (r + .5) * pitch });
+    geo.kind.push('piece' + (r * 3 + c)); geo.draw.push({ bars, arrow: r === 1 && c === 1 });
+  }
+  [[0, 0], [0, 1], [1, 0], [1, 1]].forEach(([r, c], k) => {
+    const block = [r * 3 + c, r * 3 + c + 1, (r + 1) * 3 + c + 1, (r + 1) * 3 + c];   // clockwise
+    addTurn(geo, 'p' + k, block.map((cell, i) => [cell, block[(i + 1) % 4]]), 1);
+    geo.pivots.push({ id: 'p' + k, x: 3 + (c + 1) * pitch, y: 3 + (r + 1) * pitch, cls: 'post' });
+  });
+  return geo;
+}
+
+// a honeycomb of nineteen; each of the middle seven is a dot the six around it turn about
+function makeFlower() {
+  const s = 11.2, k3 = Math.sqrt(3), dirs = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]], wheel = ['red', 'orange', 'yellow', 'green', 'blue', 'white'];
+  const hexes = [], at = {};
+  for (let r = -2; r <= 2; r++) for (let q = -2; q <= 2; q++) if (Math.abs(q + r) <= 2) at[q + ',' + r] = hexes.push([q, r]) - 1;
+  const geo = { cells: hexes.map(([q, r]) => ({ x: 50 + s * k3 * (q + r / 2), y: 50 + 1.5 * s * r })), kind: [], draw: [], moves: {}, w: s * k3 * .94, h: 2 * s * .94, cls: 'hex', pivots: [] };
+  hexes.forEach((_, i) => { geo.kind[i] = 'grey'; });
+  dirs.forEach(([q, r], k) => {   // a patch: the tile next to the middle, the corner beyond it, and the rim tile between this corner and the next
+    const [q2, r2] = dirs[(k + 1) % 6];
+    for (const key of [q + ',' + r, 2 * q + ',' + 2 * r, (q + q2) + ',' + (r + r2)]) geo.kind[at[key]] = wheel[k];
+  });
+  geo.draw = geo.kind.map(fill => ({ fill }));
+  hexes.forEach(([q, r], i) => {
+    if (Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) > 1) return;
+    const round = dirs.map(([dq, dr]) => at[(q + dq) + ',' + (r + dr)]), id = 'h' + geo.pivots.length;
+    addTurn(geo, id, round.map((cell, k) => [cell, round[(k + 1) % 6]]));
+    geo.pivots.push({ id, x: geo.cells[i].x, y: geo.cells[i].y, cls: 'eye' });
+  });
+  return geo;
+}
+
+/* ---- the puzzles: wording, a first position, and how a drag becomes turns ---- */
+// a drag along a row or column: one turn each time the finger has gone a tile further
+function lineDrag(d, e, g, geo) {
+  const dx = e.clientX - d.x, dy = e.clientY - d.y;
+  if (!d.line) { if (Math.hypot(dx, dy) < 10) return; const cell = g.at[d.p]; d.line = Math.abs(dx) > Math.abs(dy) ? 'r' + Math.floor(cell / geo.n) : 'c' + cell % geo.n; }
+  return Math.round((d.line[0] === 'r' ? dx : dy) / (d.box.width * geo.pitch / 100));
+}
+const PUZZLES = [
+  {
+    id: 'slide', name: 'Slide', make: n => makeSlide(n), sizes: [3, 4, 5, 6], seed: ['r1+', 'c2+', 'r3-'],
+    sizeNote: 'Three is a warm-up. Six uses all six colours and is far bigger than the cube.',
+    note: 'The reference: rows and columns slide and wrap round. This is the existing game Loopover.',
+    how: 'Drag a tile to slide its whole row or column. A tile pushed off one side comes back on the other.',
+    goal: 'Every row one colour, counting up from the left.',
+    positions: n => ({ 3: '181,440', 4: '21 million million', 5: '7.8 × 10²⁴', 6: '3.7 × 10⁴¹' }[n]) + ` positions at ${n}×${n}`,
+    facts: [
+      ['same', 'Row right, column down, row left, column up moves three tiles round and leaves the rest alone. That one routine solves everything, as its cousins do on the cube.'],
+      ['same', 'On 3×3 and 5×5 two tiles can never be swapped on their own, the cube\'s rule for a swapped pair. On 4×4 and 6×6 they can.'],
+      ['same', 'It is solved in layers: rows first, and the last row needs care not to break the others.'],
+      ['less', 'Tiles have no way up, and there is one kind of piece.'],
+      ['', 'It already exists: this is Loopover, from 2018. The next four in the list are ways to make it your own.'],
+    ],
+    drag: lineDrag,
+  },
+  {
+    id: 'push', name: 'Push', make: n => makePush(n), sizes: [3, 4, 5], seed: ['r1+', 'c2+', 'r3-'],
+    sizeNote: 'Three has big tiles and a short game. Four is the one to compare with the cube.',
+    note: 'Nothing wraps: a spare tile is pushed in, and the tile pushed out becomes the spare.',
+    how: 'Drag a tile to push its row or column along one place. The spare tile goes in behind, and the tile pushed out is the new spare.',
+    goal: 'Every row one colour, counting up from the left, with the white tile spare.',
+    positions: n => ({ 3: '3,628,800', 4: '178 million million', 5: '4.0 × 10²⁶' }[n]) + ` positions at ${n}×${n}`,
+    facts: [
+      ['same', 'Lines cross, so every push disturbs the lines it crosses, and the order of pushes matters.'],
+      ['same', 'Row along, column along, row back, column back swaps two pairs of tiles and leaves the rest alone.'],
+      ['same', 'At 4×4 two tiles can never be swapped on their own, the cube\'s rule for a swapped pair. At 3×3 and 5×5 they can: the other way round from Slide.'],
+      ['', 'Unlike Slide, every row and column passes through the one spare place, so a tile can leave one line and go into any other.'],
+      ['less', 'Tiles have no way up.'],
+    ],
+    drag: (d, e, g, geo) => g.at[d.p] === geo.n * geo.n ? undefined : lineDrag(d, e, g, geo),   // the spare itself can't be dragged
+  },
+  {
+    id: 'flip', name: 'Flip', make: makeFlip, seed: ['r0+', 'c1+', 'r2-'],
+    note: 'Nine two-sided tiles that turn over as they slide. Colours only.',
+    how: 'Drag a tile to slide its row or column, wrapping round. Every tile in it turns over as it goes: white has yellow on its back, red has orange, green has blue.',
+    goal: 'A white row, a red row and a green row.',
+    positions: () => '860,160 positions, never more than 9 turns from solved',
+    facts: [
+      ['same', 'Each tile is a face of the cube with the opposite face on its back.'],
+      ['same', 'A tile has a right side up, as pieces of the cube do: in its row but face down is not solved.'],
+      ['same', 'Slide a row all the way round and its three tiles are home again, face down. Turning one tile over without the others is the real puzzle, and it can be done.'],
+      ['less', 'It is small, because the three tiles of a row are alike. Numbered, it would have 93 million positions.'],
+    ],
+    drag: lineDrag,
+  },
+  {
+    id: 'roll', name: 'Roll', make: n => makeRoll(n), sizes: [2, 3], seed: ['r0+', 'c1+', 'r1-'],
+    sizeNote: 'Two by two has the biggest pieces. Three by three is the deep one.',
+    note: 'The tiles are cubes, and they roll as they slide. Colours only.',
+    how: 'Drag a cube to roll its row or column one place, wrapping round. Each tile is a cube seen from above with its four sides folded out.',
+    goal: 'Every cube white side up, with blue far, green near, orange left and red right.',
+    positions: n => ({ 2: '41,472 positions, never more than 9 turns from solved', 3: '2.6 million million positions at 3×3' }[n]),
+    facts: [
+      ['same', 'It is made of cubes. A roll is a quarter turn, and each tile shows five of its six faces.'],
+      ['same', 'A cube rolled round a small loop comes back turned, so the order of rolls matters.'],
+      ['same', 'On 3×3 every cube can end up any of its 24 ways round, whatever the other eight are doing.'],
+      ['less', 'The cubes are alike, so where each one ends up does not matter, only how it lies.'],
+    ],
+    drag: lineDrag,
+  },
+  {
+    id: 'round', name: 'Round', make: makeRound, seed: ['o+', 'r1+', 'c1-'],
+    note: 'The outer eight go round the middle; the middle row and column slide through it.',
+    how: 'Drag a tile along the edge and the eight outer tiles go round. Drag through the middle and the middle row or column slides, wrapping round.',
+    goal: 'One to eight round the edge, starting top left, with white in the middle.',
+    positions: () => '362,880 positions, never more than 21 turns from solved',
+    facts: [
+      ['same', 'A ring turning round a middle is the cube\'s own move, and the app\'s own gesture: a row or a ring.'],
+      ['same', 'Ring on, row along, ring back, row back moves five tiles round and leaves four alone.'],
+      ['same', 'Every order of the nine tiles can be reached.'],
+      ['less', 'It is small, and tiles have no way up.'],
+    ],
+    drag(d, e, g, geo) {
+      const dx = e.clientX - d.x, dy = e.clientY - d.y;
+      if (!d.line) {
+        if (Math.hypot(dx, dy) < 10) return;
+        const cell = g.at[d.p], r = Math.floor(cell / 3), c = cell % 3;
+        d.across = Math.abs(dx) > Math.abs(dy);
+        if (d.across && r === 1) { d.line = 'r1'; d.way = 1; }
+        else if (!d.across && c === 1) { d.line = 'c1'; d.way = 1; }
+        else { d.line = 'o'; d.way = d.across ? (r === 0 ? 1 : -1) : (c === 2 ? 1 : -1); }   // clockwise is right along the top and down the right side
+      }
+      return d.way * Math.round((d.across ? dx : dy) / (d.box.width * geo.pitch / 100));
+    },
+  },
+  {
+    id: 'twist', name: 'Twist', make: makeTwist, seed: ['p0+', 'p3+', 'p1-'],
+    note: 'The cube seen from above: quarter turns round four posts, and the tiles turn as they go.',
+    how: 'Tap a post: the four tiles round it go a quarter of the way round, each turning as it goes.',
+    goal: 'All the colour on the outside (blue far, green near, orange left, red right) and the white arrow pointing at blue.',
+    positions: () => '92,897,280 positions, 25 times the 2×2×2 cube',
+    facts: [
+      ['same', 'It is the cube from above, as a flat creature would get it: corners with two colours, edges with one, one middle.'],
+      ['same', 'Pieces turn as they move. With every tile home, the ones left upside-down come in twos, never one alone: the cube\'s rule for flipped edges.'],
+      ['same', 'Two posts across from each other, turned on, on, back, back, move just three tiles.'],
+      ['less', 'Any piece can go anywhere: a corner piece can sit in the middle, which the cube never allows.'],
+      ['', 'The cube\'s literal flat twin, a square whose sides flip over, has only 24 positions. The turning blocks are what give this one its depth.'],
+    ],
+  },
+  {
+    id: 'rings', name: 'Rings', make: makeRings, seed: ['a+', 'b-', 'c+'],
+    note: 'Three linked rings of beads. Six beads sit on two rings at once.',
+    how: 'Drag a bead along its ring and the whole ring turns. Six beads sit on two rings at once.',
+    goal: 'Each ring back in its own colour, with yellow where rings cross inside and white where they cross outside.',
+    positions: () => 'About 110,000 million million positions',
+    facts: [
+      ['same', 'Every turn carries shared beads away, so finishing one ring disturbs the other two, like faces of the cube sharing their edges and corners.'],
+      ['same', 'One ring on, the next ring on, first back, second back: only six beads have moved, in two threes. Routines like that do the fine work.'],
+      ['same', 'Thirty pieces and three things to turn, against the cube\'s twenty and six.'],
+      ['less', 'Beads have no way up, and beads of one colour are interchangeable.'],
+    ],
+    drag(d, e, g, geo) {
+      const px = (v, side) => d.box[side] + v * d.box.width / 100, angle = (x, y, k) => Math.atan2(y - px(geo.mid[k][1], 'top'), x - px(geo.mid[k][0], 'left'));
+      if (d.ring == null) {
+        const dx = e.clientX - d.x, dy = e.clientY - d.y; if (Math.hypot(dx, dy) < 10) return;
+        // a joint is on two rings, which cross at right angles: the drag goes with whichever ring runs its way
+        const along = k => { const a = angle(d.x, d.y, k); return Math.abs(-Math.sin(a) * dx + Math.cos(a) * dy); };
+        d.ring = range(3).filter(k => geo.rings[k].includes(g.at[d.p])).sort((a, b) => along(b) - along(a))[0];
+        d.line = 'abc'[d.ring]; d.last = angle(d.x, d.y, d.ring); d.sum = 0;
+      }
+      const a = angle(e.clientX, e.clientY, d.ring);
+      d.sum += Math.atan2(Math.sin(a - d.last), Math.cos(a - d.last)); d.last = a;
+      return Math.round(d.sum / (Math.PI / 6));
+    },
+  },
+  {
+    id: 'flower', name: 'Flower', make: makeFlower, seed: ['h0+', 'h3-', 'h5+'],
+    note: 'Seven overlapping rings on a honeycomb: the middle stays, the six round it move on.',
+    how: 'Tap one of the seven dots: the six tiles round it move on one place.',
+    goal: 'Six patches of colour round the grey middle.',
+    positions: () => '2.6 million million positions',
+    facts: [
+      ['same', 'A turn is the cube\'s own: the middle stays put and the ring round it moves on. Seven such rings overlap here.'],
+      ['same', 'Colours, not numbers: you read the board the way you read the cube.'],
+      ['same', 'The dots either side of the middle, turned on, on, back, back, move just three tiles.'],
+      ['less', 'Tiles have no way up, and the three tiles of a colour are interchangeable.'],
+    ],
+  },
+];
+const LEVELS = [1, 2, 3, 5, 0];   // turns in a scramble; 0 is a full scramble
+const FULL = 40;
+
+const shapes = {};
+const shapeKey = (def, s = state) => def.id + (def.sizes ? s.sizes[def.id] : '');
+const geoOf = (def, s = state) => shapes[shapeKey(def, s)] ||= def.make(s.sizes[def.id]);
+const home = geo => ({ at: range(geo.cells.length), rot: geo.cells.map(() => geo.rot0 ?? 0) });
+const turned = (s, mv) => ({ at: s.at.map(c => mv.to[c]), rot: mv.rot || mv.roll ? s.rot.map((r, p) => mv.to[s.at[p]] === s.at[p] ? r : mv.roll ? rolled(r, mv.roll) : r + mv.rot) : s.rot });
+const solved = (s, geo) => s.at.every((c, p) => geo.kind[c] === geo.kind[p]) && (geo.rot0 ? s.rot.every(r => r === geo.rot0) : !geo.sym || s.rot.every(r => mod(r, geo.sym) === 0));
+const within = (s, geo, k) => solved(s, geo) || (k > 0 && Object.values(geo.moves).some(mv => within(turned(s, mv), geo, k - 1)));
+
+function newGame(geo, seq, from) {
+  return { ...seq.reduce((s, id) => turned(s, geo.moves[id]), home(geo)), hist: [], moves: 0, from, won: false };
+}
+// random turns that never undo the one before, and (for the counted levels) can't be undone in fewer
+function scrambled(geo, depth) {
+  const ids = Object.keys(geo.moves);
+  for (let tries = 0; ; tries++) {
+    const seq = [];
+    while (seq.length < (depth || FULL)) { const id = ids[Math.floor(Math.random() * ids.length)]; if (geo.moves[id].inv !== seq[seq.length - 1]) seq.push(id); }
+    const g = newGame(geo, seq, depth);
+    if (depth ? !within(g, geo, depth - 1) || tries > 30 : !solved(g, geo)) return g;
+  }
+}
+
+/* ---- Roll 2×2: the solving method as hints ----
+   Stage 1 gets every white on top with as few rolls as possible. Stage 2 spins the cubes with two routines, which
+   keep white on top. Cells: 0 top left, 1 top right, 2 bottom left, 3 bottom right. */
+// the two full scrambles at 2×2, dealt in turn so a solve can be tried again: one ends in quarter spins, one in half spins
+const ROLL_FULL = [
+  ['r0+', 'r1-', 'c0+', 'r1-', 'c1-', 'r1-', 'r1-', 'r0-', 'c1-', 'r1-', 'c1+', 'r1-'],
+  ['r1-', 'r0+', 'r1-', 'r0-', 'c0+', 'r1-', 'r0-', 'c0-', 'c0-', 'r1+', 'r0-', 'c1+'],
+];
+const HALF = ['r0+', 'c0+', 'r0+', 'c0-', 'r0-', 'c0-'];   // the top-left cube spins half way round
+const PAIRS = [   // two cubes spin a quarter each
+  ['right column', [1, 3], ['r0+', 'r1+', 'c0+', 'r0-', 'r1-']], ['left column', [0, 2], ['r0+', 'r1+', 'c1+', 'r0-', 'r1-']],
+  ['bottom row', [2, 3], ['c0+', 'c1+', 'r0+', 'c0-', 'c1-']], ['top row', [0, 1], ['c0+', 'c1+', 'r1+', 'c0-', 'c1-']],
+];
+const flipMove = m => m.slice(0, -1) + (m.endsWith('+') ? '-' : '+');
+const ROUTINES = [
+  ...['top left', 'top right', 'bottom left', 'bottom right'].map((where, c) => ({
+    name: `Half spin: ${where} cube`, cells: [c], moves: HALF.map(m => m[0] + (+m[1] + (m[0] === 'r' ? c >> 1 : c % 2)) % 2 + m[2]),
+  })),
+  ...PAIRS.flatMap(([where, cells, moves]) => [moves, [...moves].reverse().map(flipMove)].map(w => ({ name: `Quarter spins: ${where}`, cells, moves: w }))),
+];
+const byCell = g => g.at.reduce((a, cell, p) => { a[cell] = g.rot[p]; return a; }, []);
+const rollCells = (cells, mv) => cells.reduce((a, o, c) => { a[mv.to[c]] = mv.to[c] === c ? o : rolled(o, mv.roll); return a; }, []);
+const allWhite = cells => cells.every(o => o[0] === 'W');
+// the cheapest routines (fewest rolls) from a white-up position to solved
+function spins(geo, from) {
+  const best = new Map([[from.join(), { cells: from, cost: 0, path: [] }]]), open = new Set(best.keys());
+  while (open.size) {
+    const key = [...open].reduce((a, b) => best.get(a).cost <= best.get(b).cost ? a : b), at = best.get(key);
+    open.delete(key);
+    if (at.cells.every(o => o === geo.rot0)) return at;
+    for (const r of ROUTINES) {
+      const cells = r.moves.reduce((c, m) => rollCells(c, geo.moves[m]), at.cells), k = cells.join(), cost = at.cost + r.moves.length;
+      if (!best.has(k) || cost < best.get(k).cost) { best.set(k, { cells, cost, path: [...at.path, r] }); open.add(k); }
+    }
+  }
+}
+// the next stage to show: the rolls to white-up, or the next routine
+function planRoll(geo, g) {
+  const start = byCell(g);
+  if (allWhite(start)) {
+    const routines = spins(geo, start).path.map(({ name, cells, moves }) => ({ name, cells, moves }));
+    return startRoutine(g, { routines, r: 0 });
+  }
+  const seen = new Set([start.join()]);
+  for (let layer = [{ cells: start, moves: [] }]; ;) {
+    const next = [];
+    for (const n of layer) for (const [id, mv] of Object.entries(geo.moves)) {
+      const cells = rollCells(n.cells, mv), k = cells.join();
+      if (!seen.has(k)) { seen.add(k); next.push({ cells, moves: [...n.moves, id] }); }
+    }
+    const white = next.filter(n => allWhite(n.cells));
+    if (white.length) {   // of the nearest white-up positions, the one that leaves the least spinning
+      const { moves } = white.map(n => ({ ...n, cost: spins(geo, n.cells).cost })).sort((a, b) => a.cost - b.cost)[0];
+      return { pos: 0, pieces: [], steps: moves.map(move => ({ move, name: 'Whites on top', cells: [] })) };
+    }
+    layer = next;
+  }
+}
+// begin routine h.r of the plan: its rolls, and the cubes now on the cells it changes
+function startRoutine(g, h) {
+  const rt = h.routines[h.r];
+  return { ...h, pos: 0, pieces: rt.cells.map(c => g.at.indexOf(c)), steps: rt.moves.map(move => ({ move, name: rt.name, cells: rt.cells, routine: true })) };
+}
+// keep the hint in step with a roll just made, by hand, by Undo or by "Do it"
+function follow(geo, g, id) {
+  const h = g.hint;
+  if (!h) return;
+  if (g.won) { g.hint = null; return; }
+  if (id === h.steps[h.pos].move) h.pos++;
+  else if (h.pos && id === geo.moves[h.steps[h.pos - 1].move].inv) h.pos--;
+  else if (h.steps[h.pos].routine) h.steps.splice(h.pos, 0, { ...h.steps[h.pos], move: geo.moves[id].inv, back: true });   // mid-routine: take it back
+  else { g.hint = planRoll(geo, g); return; }
+  if (h.pos === h.steps.length) g.hint = h.routines && h.r + 1 < h.routines.length ? startRoutine(g, { ...h, r: h.r + 1 }) : planRoll(geo, g);
+}
+const deal = (def, depth) => def.id === 'roll' && state.sizes.roll === 2 && !depth ? newGame(geoOf(def), ROLL_FULL[state.full++ % 2], 0) : scrambled(geoOf(def), depth);
+
+function freshState() {   // each board opens three turns from solved, so there is something to undo at once
+  const s = { variant: VARIANT_IDS[0], depth: 3, dir: 1, full: 1, sizes: { slide: 4, push: 4, roll: 2 }, games: {} };
+  for (const def of PUZZLES) s.games[def.id] = def.id === 'roll' ? newGame(geoOf(def, s), ROLL_FULL[0], 0) : newGame(geoOf(def, s), def.seed, 3);   // roll opens on its full scramble, ready for Hint
+  return s;
+}
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (s && PUZZLES.every(def => s.games?.[def.id]?.at?.length === geoOf(def, s).cells.length)) return { ...freshState(), ...s };
+  } catch (e) {}
+  return freshState();
+}
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} }
+function commit() { save(); render(); }   // call after every state change
+
+const current = () => PUZZLES.find(def => def.id === state.variant) || PUZZLES[0];
+let leaving = {};   // pieces the last turn pushed off the board's edge, and which way: drawn once, never saved
+
+function turn(id) {   // one turn by the player
+  const def = current(), geo = geoOf(def), g = state.games[def.id], mv = geo.moves[id];
+  if (g.won) Object.assign(g, { hist: [], moves: 0, from: null, won: false });   // playing on after a solve starts a new count
+  leaving = {}; g.at.forEach((c, p) => { if (mv.wrap[c]) leaving[p] = mv.wrap[c]; });
+  Object.assign(g, turned(g, mv)); g.hist.push(id); g.moves++;
+  g.won = solved(g, geo);
+  follow(geo, g, id);
+  commit();
+}
+function undo() {
+  const def = current(), geo = geoOf(def), g = state.games[def.id];
+  if (!g.hist.length) return;
+  const back = geo.moves[g.hist.pop()].inv, mv = geo.moves[back];
+  leaving = {}; g.at.forEach((c, p) => { if (mv.wrap[c]) leaving[p] = mv.wrap[c]; });
+  Object.assign(g, turned(g, mv)); g.moves--; g.won = false;
+  follow(geo, g, back);
+  commit();
+}
+function act(name, arg) {   // everything a button does
+  const def = current();
+  if (name === 'scramble') { if (arg != null) state.depth = +arg; state.games[def.id] = deal(def, state.depth); }
+  else if (name === 'reset') state.games[def.id] = newGame(geoOf(def), [], null);
+  else if (name === 'size') { state.sizes[def.id] = +arg; state.games[def.id] = deal(def, state.depth); }
+  else if (name === 'dir') state.dir = -state.dir;
+  else if (name === 'undo') return undo();
+  else if (name === 'notes') return openNotes(true);
+  else if (name === 'close') return openNotes(false);
+  else if (name === 'hint') {
+    if (def.id !== 'roll') return toast('A hint would show the next turn here, as in the cube app');
+    if (state.sizes.roll !== 2) return toast('Hints are only built for the 2×2');
+    const g = state.games.roll;
+    if (g.hint) return turn(g.hint.steps[g.hint.pos].move);   // asked again: make that roll
+    if (solved(g, geoOf(def))) return toast('Already solved. Scramble it first.');
+    g.hint = planRoll(geoOf(def), g);
+    return commit();
+  }
+  else return;
+  if (name !== 'dir') openNotes(false);
+  commit();
+}
+
+/* =====================================================================
+   2. VARIANTS  (each: { id, name, note, render(root) })
+      They all share one shell, so render builds the board once per puzzle and after that only moves the pieces:
+      a piece is one element that glides to its new cell, which is all the animation there is.
+   ===================================================================== */
+const UNDO_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
+const levelName = n => n ? plural(n, 'turn') : 'full scramble';
+
+function pieceHTML(geo, p) {
+  const d = geo.draw[p], size = `width:${geo.w}%;height:${geo.h / (geo.ratio || 1)}%`;
+  if (d.faces) return `<div class="pc card" data-p="${p}" style="${size}"><i style="background:var(--${d.faces[0]})"></i><i class="back" style="background:var(--${d.faces[1]})"></i></div>`;
+  if (geo.cls === 'box') return `<div class="pc box" data-p="${p}" style="${size}"><i class="u"></i><i class="f"></i><i class="n"></i><i class="l"></i><i class="r"></i></div>`;
+  if (d.bars) return `<div class="pc cub" data-p="${p}" style="${size}">${d.bars.map(([side, c]) => `<i class="${side}" style="background:var(--${c})"></i>`).join('')}${d.arrow ? '<i class="arrow"></i>' : ''}</div>`;
+  return `<div class="pc ${geo.cls}" data-p="${p}" style="${size};background:var(--${d.fill})">${d.text ?? ''}</div>`;
+}
+function notesHTML(def) {
+  const g = state.games[def.id];
+  return `<div class="notes">
+    <div class="grab"></div>
+    <div class="head"><h2>Practice</h2><button class="close" data-act="close" aria-label="Close">✕</button></div>
+    <p>${esc(def.how)} <b>${esc(def.goal)}</b></p>
+    <div class="pick"><b>Undo the scramble</b><p>The board was turned a few times from solved. Turn it back.</p>
+      <div class="chips">${LEVELS.map(n => `<button class="btn" data-act="scramble" data-arg="${n}" aria-pressed="${n === g.from}" aria-label="Undo ${levelName(n)}">${n || 'Full scramble'}</button>`).join('')}</div>
+    </div>
+    ${def.sizes ? `<div class="pick"><b>Board size</b><p>${esc(def.sizeNote)}</p>
+      <div class="chips">${def.sizes.map(n => `<button class="btn" data-act="size" data-arg="${n}" aria-pressed="${n === state.sizes[def.id]}">${n}×${n}</button>`).join('')}</div></div>` : ''}
+    <div class="pick"><b>Next to the cube</b><p>${esc(def.positions(state.sizes[def.id]))}. The cube has 43 million million million.</p>
+      <ul class="facts">${def.facts.map(([cls, text]) => `<li class="${cls}">${esc(text)}</li>`).join('')}</ul>
+    </div>
+    <button class="btn plain" data-act="reset">Start over</button>
+  </div>`;
+}
+const ARROW = { 'r+': '→', 'r-': '←', 'c+': '↓', 'c-': '↑' };
+const moveName = m => `${(m[0] === 'r' ? ['Top', 'Bottom'] : ['Left', 'Right'])[+m[1]]} ${ARROW[m[0] + m[2]]}`;
+// the arrow on the row or column to roll, and a frame round the cubes the routine changes, wherever they are now
+function guideSVG(geo, step, framed) {
+  const m = step.move, i = +m[1], row = m[0] === 'r', fwd = m[2] === '+';
+  const mid = geo.cells[row ? i * 2 : i][row ? 'y' : 'x'], a = fwd ? 30 : 70, b = fwd ? 70 : 30, tip = fwd ? -6 : 6;
+  const pt = (u, v) => row ? `${u} ${v}` : `${v} ${u}`;
+  const d = `M${pt(a, mid)}L${pt(b, mid)}M${pt(b + tip, mid - 5)}L${pt(b, mid)}L${pt(b + tip, mid + 5)}`;
+  return framed.map(c => `<rect x="${geo.cells[c].x - geo.w / 2}" y="${geo.cells[c].y - geo.w / 2}" width="${geo.w}" height="${geo.w}" rx="${geo.w * .12}" fill="none" stroke="var(--accent)" stroke-width="1.4"/>`).join('')
+    + [['#000', 5.5], ['var(--accent)', 2.6]].map(([stroke, w]) => `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+}
+// the method as groups (step 1, then each routine), and the current group's rolls as numbered boxes
+function planHTML(h) {
+  const groups = h.routines ? ['Whites on top', ...h.routines.map((rt, i) => `${i + 1}. ${rt.name.split(':')[0]}`)] : ['Whites on top', 'Spins'];
+  const at = h.routines ? h.r + 1 : 0;
+  const rolls = h.steps.filter(st => !st.back), done = h.steps.slice(0, h.pos).filter(st => !st.back).length, back = h.steps[h.pos].back;
+  const box = (st, i) => `<span class="${i < done ? 'done' : i === done ? (back ? 'undo' : 'now') : ''}"><b>${ARROW[st.move[0] + st.move[2]]}</b>${moveName(st.move).split(' ')[0]}</span>`;
+  return `<div class="groups">${groups.map((t, i) => `<span class="${i < at ? 'done' : i === at ? 'now' : ''}">${esc(t)}</span>`).join('')}</div>
+    <div class="count">${back ? 'Take back the last roll' : `Roll ${done + 1} of ${rolls.length}`} <small>· ${h.routines ? 'routine ' + at + ' of ' + h.routines.length : 'step 1'}</small></div>
+    <div class="rolls">${rolls.map(box).join('')}</div>`;
+}
+function statusHTML(def, g, geo) {
+  if (g.won) return `<div class="pill" aria-live="polite">✓ Solved in ${plural(g.moves, 'move')}</div>`;
+  if (g.hint) {
+    const { steps, pos, routines, r } = g.hint, now = steps[pos];
+    const what = now.back ? 'That roll wasn\'t in the routine: take it back' : now.routine ? `${now.name.replace(': ', ', ')}. Only the framed cubes change.` : 'Roll until every cube has white on top';
+    return `<div class="status" aria-live="polite"><b>${now.routine ? 'Step 2 · Spin' : 'Step 1 · Whites on top'}</b><br>${what}</div>`;
+  }
+  if (g.from == null && !g.moves) return `<div class="status">${solved(g, geo) ? 'Solved. Scramble it, or just play.' : ''}</div>`;
+  const lead = g.from == null ? '' : g.from ? `Undo ${levelName(g.from)} · ` : 'Full scramble · ';
+  return `<div class="status">${lead}${plural(g.moves, 'move')}</div>`;
+}
+
+let drag = null;
+function drawGame(root, def) {
+  const geo = geoOf(def), g = state.games[def.id], key = shapeKey(def), ratio = geo.ratio || 1;
+  if (root.dataset.shape !== key) {   // a new puzzle or size: build the shell and the board
+    root.dataset.shape = key; drag = null; leaving = {};
+    root.innerHTML = `<div class="app">
+      <div class="col">
+        <header class="nav">
+          <h1><button class="logo" data-act="reset" aria-label="Tada${def.id}, start over">Tada${def.id}</button></h1>
+          <button data-act="scramble">Scramble</button>
+          <button class="only-phone" data-act="notes" aria-haspopup="dialog">Practice</button>
+        </header>
+        <div class="row top" id="status"></div>
+        <div class="board ${geo.clip ? 'clip' : ''}" id="board" style="--k:${(geo.pitch || 20) * .4};aspect-ratio:${1 / ratio}">${geo.under || ''}${geo.cells.map((_, p) => pieceHTML(geo, p)).join('')}${(geo.pivots || []).map(v =>
+          `<button class="pivot ${v.cls}" data-turn="${v.id}" style="left:${v.x}%;top:${v.y}%"></button>`).join('')}</div>
+        <div class="row">
+          <button class="btn plain hint" data-act="hint">Hint</button>
+          <button class="roundbtn" data-act="undo" aria-label="Undo the last move">${UNDO_ICON}</button>
+          ${geo.pivots ? '<button class="roundbtn dir" data-act="dir"></button>' : ''}
+        </div>
+        <div class="plan" id="plan"></div>
+        <p class="how">${esc(def.how)}</p>
+      </div>
+      <aside class="about" id="about"></aside>
+    </div>`;
+  }
+  const board = $('#board', root), step = geo.pitch || 0;
+  g.at.forEach((cell, p) => {
+    const el = $(`[data-p="${p}"]`, board), { x, y } = geo.cells[cell], out = leaving[p];
+    if (out) {   // off one side and back on the other: a copy slides out while the piece itself slides in from beyond the far edge
+      const ghost = el.cloneNode(true); ghost.removeAttribute('data-p'); board.appendChild(ghost);
+      const [ox, oy] = [parseFloat(el.style.left), parseFloat(el.style.top)];
+      el.style.transition = 'none'; el.style.left = x - out[0] * step + '%'; el.style.top = y - out[1] * step + '%';
+      void el.offsetWidth; el.style.transition = '';
+      ghost.style.left = ox + out[0] * step + '%'; ghost.style.top = oy + out[1] * step + '%';
+      setTimeout(() => ghost.remove(), 220);
+    }
+    el.style.left = x + '%'; el.style.top = y / ratio + '%';
+    if (geo.turn) el.style.transform = 'translate(-50%, -50%) ' + geo.turn(g.rot[p]);
+    if (geo.rot0) [0, 2, 3, 4, 5].forEach((face, i) => { el.children[i].style.backgroundColor = `var(--${CUBE[g.rot[p][face]]})`; });   // top, far, near, left, right
+  });
+  leaving = {};
+  $('#status', root).innerHTML = statusHTML(def, g, geo);
+  const hint = g.hint, now = hint?.steps[hint.pos];
+  $('#guide', board)?.remove();
+  if (now) board.insertAdjacentHTML('beforeend', `<svg id="guide" viewBox="0 0 100 100" aria-hidden="true">${guideSVG(geo, now, now.routine ? hint.pieces.map(p => g.at[p]) : [])}</svg>`);
+  $('#plan', root).innerHTML = now ? planHTML(hint) : '';
+  g.at.forEach((_, p) => $(`[data-p="${p}"]`, board).classList.toggle('still', !!now?.routine && !hint.pieces.includes(p)));
+  $('.how', root).hidden = !!now;
+  $('[data-act="hint"]', root).textContent = now ? 'Do it' : 'Hint';
+  $('[data-act="undo"]', root).classList.toggle('off', !g.hist.length);
+  const clockwise = state.dir > 0;
+  for (const b of root.querySelectorAll('.pivot')) { b.textContent = clockwise ? '↻' : '↺'; b.setAttribute('aria-label', `Turn the tiles round this ${clockwise ? 'clockwise' : 'anticlockwise'}`); }
+  const dir = $('.dir', root);
+  if (dir) { dir.innerHTML = `<span>${clockwise ? '↻' : '↺'}</span>${clockwise ? 'Clockwise' : 'Anticlockwise'}`; dir.setAttribute('aria-label', 'Turning ' + (clockwise ? 'clockwise' : 'anticlockwise') + '. Tap to switch'); }
+  $('#about', root).innerHTML = notesHTML(def);
+  if (!$('#notesVeil').hidden) $('#notesSheet').innerHTML = notesHTML(def);
+
+  root.onclick = e => {
+    const post = e.target.closest('[data-turn]'), b = e.target.closest('[data-act]');
+    if (post) turn(post.dataset.turn + (state.dir > 0 ? '+' : '-'));
+    else if (b) act(b.dataset.act, b.dataset.arg);
+  };
+  // a drag turns a line one place each time the finger has gone a place further, and back if it comes back
+  root.onpointerdown = e => {
+    const el = def.drag && e.target.closest('[data-p]');
+    if (!el) return;
+    drag = { p: +el.dataset.p, x: e.clientX, y: e.clientY, done: 0, box: board.getBoundingClientRect() };
+    try { el.setPointerCapture(e.pointerId); } catch (err) {}
+  };
+  root.onpointermove = e => {
+    if (!drag) return;
+    const want = def.drag(drag, e, state.games[def.id], geo);
+    if (want == null) return;
+    while (drag && drag.done !== want) { const way = want > drag.done ? 1 : -1; drag.done += way; turn(drag.line + (way > 0 ? '+' : '-')); }
+  };
+  root.onpointerup = root.onpointercancel = () => { drag = null; };
+}
+function openNotes(open) {
+  if (open) $('#notesSheet').innerHTML = notesHTML(current());
+  $('#notesVeil').hidden = !open;
+}
+$('#notesVeil').onclick = e => {
+  const b = e.target.closest('[data-act]');
+  if (b) act(b.dataset.act, b.dataset.arg);
+  else if (e.target === e.currentTarget) openNotes(false);
+};
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('#switcher').hidden) openNotes(false);
+  else if (e.key === 'z' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); undo(); }
+});
+
+const VARIANTS = PUZZLES.map(def => ({ id: def.id, name: def.name, note: def.note, render: root => drawGame(root, def) }));
+
+/* =====================================================================
+   3. HARNESS  (hidden switcher: "." opens the list, 1–9 jumps; generic, leave as is)
+      Translate the three UI strings in drawSwitcher/resetDemo to the app's language.
+   ===================================================================== */
+var VARIANT_IDS = VARIANTS.map(v => v.id);
+let state = load();
+const view = $('#view');
+function render() {
+  const v = VARIANTS.find(x => x.id === state.variant) || VARIANTS[0];
+  view.onclick = null;
+  v.render(view);
+}
+let toastTimer;
+function toast(msg) {
+  const el = $('#toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+}
+function setVariant(id) {
+  if (!VARIANT_IDS.includes(id)) return;
+  state.variant = id; save();
+  try { history.replaceState(null, '', '#' + id); } catch (e) {}
+  render();
+  const i = VARIANT_IDS.indexOf(id);
+  toast(`${i + 1} · ${VARIANTS[i].name}`);
+  if (!$('#switcher').hidden) drawSwitcher();
+}
+function drawSwitcher() {
+  $('#switcherSheet').innerHTML = `<h2>Alternative UIs</h2>
+    <p><kbd>.</kbd> opens / closes this list · number keys jump straight to one</p>
+    ${VARIANTS.map((v, i) => `<button class="var-item ${v.id === state.variant ? 'on' : ''}" data-v="${v.id}"><kbd>${i + 1}</kbd><span><b>${esc(v.name)}</b><small>${esc(v.note)}</small></span></button>`).join('')}
+    <p style="margin:12px 0 0"><button class="link" data-resetdemo>Reset demo data</button></p>`;
+}
+function toggleSwitcher(open = $('#switcher').hidden) {
+  if (open) drawSwitcher();
+  $('#switcher').hidden = !open;
+}
+$('#switcher').onclick = e => {
+  const b = e.target.closest('[data-v]');
+  if (b) { setVariant(b.dataset.v); toggleSwitcher(false); }
+  else if (e.target.closest('[data-resetdemo]')) {
+    const variant = state.variant; state = freshState(); state.variant = variant;
+    commit(); toggleSwitcher(false); toast('Demo data reset');
+  } else if (e.target === e.currentTarget) toggleSwitcher(false);
+};
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (!$('#switcher').hidden) toggleSwitcher(false); return; }   // close your own popovers here first
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === '.') { e.preventDefault(); toggleSwitcher(); }
+  else if (/^[1-9]$/.test(e.key) && VARIANTS[+e.key - 1]) setVariant(VARIANT_IDS[+e.key - 1]);
+});
+if (VARIANT_IDS.includes(location.hash.slice(1))) state.variant = location.hash.slice(1);
+render();
+</script>
+</body>
+</html>

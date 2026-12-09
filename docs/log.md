@@ -2,6 +2,7 @@
 
 Newest first: date, what changed, link.
 
+- 2026-12-09: Planned Tadaroll as milestone 2 (the 2×2 Roll puzzle replaces the 3×3; last 3×3 version tagged `tadacube-3x3`), with the Roll prototype and the flat-puzzle prototypes it was picked from in `prototypes/` ([PR #16](https://github.com/vikdoro/cube/pull/16))
 - 2026-12-07: Added the opening: a cube spins, opens and unfolds into the board while "Tada" types in front of "cube" in the title; plays on every load with Practice and Scramble hidden, skipped by a tap or key, none with reduced motion; removed the `?unfold` test page ([PR #15](https://github.com/vikdoro/cube/pull/15))
 - 2026-12-03: Added anonymous Umami usage analytics (drill, hint and scramble events, bucketed turns and time per visit) ([PR #14](https://github.com/vikdoro/cube/pull/14))
 - 2026-12-03: Added the last two drills, putting the yellow corners in place and twisting them, and stopped the hint from switching to twisting one turn before a placing go ends ([PR #13](https://github.com/vikdoro/cube/pull/13))
