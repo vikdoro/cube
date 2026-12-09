@@ -2,12 +2,14 @@ import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import appSource from './App.vue?raw'
+import rollSource from './composables/useRoll.ts?raw'
+import saveSource from './roll/save.ts?raw'
 import indexHtml from '../index.html?raw'
 import { arrowPath, centre, frameBox } from './roll/geometry'
 import { framed, nextRoll, planRoll, progress } from './roll/hints'
 import { firstGame, newGame, roll, type Game } from './roll/model'
 import { ROLL_KEY, VERSION } from './roll/save'
-import { HELP_LABEL, HELP_TITLE, NEXT_LABEL, SCRAMBLE, STAGE_NAMES, TITLE } from './text'
+import { MENU, NEXT_LABEL, SCRAMBLE, STAGE_NAMES, TITLE } from './text'
 
 /*
  * The app rendered to a string (there is no DOM test environment): the Roll board has taken over the screen from the
@@ -18,7 +20,7 @@ const saved = roll(roll(firstGame(), 'r0+'), 'c1+')
 
 afterEach(() => { vi.unstubAllGlobals() })
 
-/** The markup of the stage, the board and what hangs under it, without the top bar or the sheet. */
+/** The markup of the stage, the board and what hangs under it, without the top bar or the menu. */
 const stageOf = (html: string) => html.slice(html.indexOf('class="stage"'), html.indexOf('</main>'))
 
 async function render(game: Game = saved, hints = false) {
@@ -69,20 +71,28 @@ describe('the app', () => {
     expect(appSource).toMatch(/\.under\s*\{[^}]*position:\s*absolute[^}]*top:\s*100%/)
   })
 
-  // At 390×667 (iPhone SE) the hint's boxes were cut off at the bottom; 390×844 and taller keep the spacing above.
-  it('tightens the space under the board on short screens only, never the board', () => {
+  // Measured in milestone 3, feature 5 (docs/milestones/03-menu-and-plainer-hints/05-short-screens-again.md): at
+  // 390×667 the dots and the stage name fit with the tall spacing, so 667 looks like 844; in Safari on an iPhone SE
+  // (390×553) the name is cut off without the tightening, and has 9px under it with the 56px row.
+  it('tightens the space under the board below 640px only, never the board', () => {
     expect(appSource).toMatch(/\.stage\s*\{[^}]*padding-bottom:\s*56px/)
     expect(appSource).toMatch(/\.boardwrap :deep\(\.board\)\s*\{\s*width:\s*min\(96%,\s*100cqh\)/)
     expect(appSource).toMatch(/\.under\s*\{[^}]*padding-top:\s*24px/)
     expect(appSource).toMatch(/\.row\s*\{[^}]*min-height:\s*72px/)
-    const short = appSource.indexOf('@media (max-height: 700px)')
+    expect(appSource).not.toContain('700px')
+    const short = appSource.indexOf('@media (max-height: 640px)')
     expect(short).toBeGreaterThan(appSource.indexOf('@media (prefers-reduced-motion'))
     // the last rule in the style, so it outranks the rules above it
     const block = appSource.slice(short, appSource.indexOf('</style>'))
     expect(block).toMatch(/\.under\s*\{\s*padding-top:\s*12px;?\s*\}/)
-    expect(block).toMatch(/\.row\s*\{\s*min-height:\s*60px;?\s*\}/)
+    expect(block).toMatch(/\.row\s*\{\s*min-height:\s*56px;?\s*\}/)
     expect(block.match(/\{/g)).toHaveLength(3)
     expect(block).not.toMatch(/board|stage|cq[hw]/)
+    // the comment right above it says why: Safari's 553px on an iPhone SE, not the 667px device size
+    const why = appSource.slice(appSource.lastIndexOf('/*', short), short)
+    expect(why).toMatch(/553/)
+    expect(why).toMatch(/Safari/)
+    expect(why).not.toMatch(/667/)
   })
 })
 
@@ -128,35 +138,37 @@ describe('Scramble once solved (feature 6)', () => {
   })
 })
 
-describe('the help sheet (feature 7)', () => {
-  const sheetOf = (html: string) => html.slice(html.indexOf('<dialog'))
-
-  it('has the ? in the top bar, after the title', async () => {
+describe('the menu (milestone 3, feature 2)', () => {
+  it('has the two lines in the top bar, after the title: "Menu", not expanded', async () => {
     const html = await render()
     const bar = html.slice(html.indexOf('<header'), html.indexOf('</header>'))
-    expect(bar).toMatch(new RegExp(`</h1><button[^>]*aria-label="${HELP_LABEL}"`))
+    const tag = bar.match(/<\/h1><button[^>]*>/)?.[0] ?? ''
+    expect(tag).toMatch(/class="[^"]*\bburger\b/)
+    expect(tag).toContain(`aria-label="${MENU}"`)
+    expect(tag).toContain('aria-expanded="false"')
+    expect(bar).not.toContain('How to play and hints') // the ?'s label, gone with it
   })
 
-  it('has the sheet in the page, closed, after the stage', async () => {
-    const html = await render()
-    expect(html.indexOf('<dialog')).toBeGreaterThan(html.indexOf('</main>'))
-    expect(sheetOf(html).match(/^<dialog[^>]*>/)?.[0]).not.toMatch(/\sopen\b/)
-    expect(sheetOf(html).match(/<h2[^>]*>([\s\S]*?)<\/h2>/)?.[1].trim()).toBe(HELP_TITLE)
+  it('is closed on load, with nothing behind it made inert, and the help sheet is gone', async () => {
+    for (const hints of [false, true]) {
+      const html = await render(saved, hints)
+      expect(html).not.toMatch(/class="takeover"|<dialog|\binert\b/)
+      expect(html).not.toContain('How to play') // the help sheet's title
+    }
   })
 
-  it('shows the saved Hints setting on its switch', async () => {
-    const off = await render(saved, false)
-    expect(sheetOf(off).match(/<button[^>]*role="switch"[^>]*>/)?.[0]).toContain('aria-checked="false"')
-    const on = await render(saved, true)
-    expect(sheetOf(on).match(/<button[^>]*role="switch"[^>]*>/)?.[0]).toContain('aria-checked="true"')
-  })
-
-  it('wires the ?, the sheet and the switch to the game', () => {
-    expect(appSource).toMatch(/import HelpSheet from '\.\/components\/HelpSheet\.vue'/)
-    expect(appSource).toMatch(/const help = ref\(false\)/)
-    expect(appSource).toMatch(/<TopBar @help="help = true" \/>/)
-    expect(appSource).toMatch(/<HelpSheet :open="help" :hints="hints" @close="help = false" @hints="setHints" \/>/)
+  it('wires the bar (its button, its menu and the switch) to the game, the stage inert behind the menu', () => {
+    expect(appSource).not.toMatch(/HelpSheet|GameMenu|\bhelp\b/)
+    expect(appSource).toMatch(/const menu = ref\(false\)/)
+    expect(appSource).toMatch(/<TopBar :open="menu" :hints="hints" @menu="menu = !menu" @close="menu = false" @hints="setHints" \/>/)
+    expect(appSource).toMatch(/<main class="stage" :inert="menu">/)
+    expect(appSource).toMatch(/<\/main>\s*<\/div>\s*<\/template>/)
     expect(appSource).toMatch(/\bsetHints\b[^\n]*= useRoll\(\)|= useRoll\(\)[^\n]*\bsetHints\b/)
+  })
+
+  it('never saves whether the menu is open', () => {
+    expect(rollSource).not.toMatch(/\bmenu\b/i)
+    expect(saveSource).not.toMatch(/\bmenu\b/i)
   })
 })
 
@@ -190,7 +202,7 @@ describe('the hint on the board (feature 8)', () => {
     expect(guide).toContain(`d="${arrowPath(nextRoll(h)!)}"`)
   })
 
-  it('shows Next in the middle slot under the board, and the progress under its row', async () => {
+  it('shows Next in the middle slot under the board, and the progress (dots, no boxes) under its row', async () => {
     const below = under(await render(saved, true))
     expect(below).toMatch(new RegExp(`^class="under"[^>]*><div class="row"[^>]*><span class="mid"[^>]*>(?:<!---->)*<button[^>]*aria-label="${NEXT_LABEL}"`))
     expect(below.match(/<button/g)).toHaveLength(1)
@@ -198,7 +210,8 @@ describe('the hint on the board (feature 8)', () => {
     const quiet = below.slice(below.indexOf('class="quiet"'))
     expect(below.indexOf('class="quiet"')).toBeGreaterThan(below.indexOf('</span></div>'))
     expect(quiet).toContain(STAGE_NAMES[progress(planRoll(saved)!).kind])
-    expect([...quiet.matchAll(/<span\b/g)]).toHaveLength(progress(planRoll(saved)!).rolls.length)
+    expect([...quiet.matchAll(/<i\b/g)]).toHaveLength(progress(planRoll(saved)!).stages)
+    expect(quiet).not.toMatch(/<span\b|class="segs"/)
   })
 
   it('names the routine while one runs', async () => {
@@ -240,12 +253,18 @@ describe('the keyboard (feature 9)', () => {
     expect(html).not.toContain('class="sel"')
   })
 
-  it('wires the keys to the shared game and the sheet, listening only while mounted', () => {
+  it('wires the keys to the shared game and the menu, listening only while mounted', () => {
     expect(appSource).toMatch(/import \{ createKeys \} from '\.\/composables\/useKeys'/)
-    expect(appSource).toMatch(/createKeys\([^\n]*\bhelp\)/)
+    expect(appSource).toMatch(/createKeys\([^\n]*\bmenu\)/)
     expect(appSource).toMatch(/onMounted\([\s\S]*\.attach\(\)|onMounted\([\s\S]*\battach\(\)/)
     expect(appSource).toMatch(/onBeforeUnmount\(/)
     expect(appSource).toMatch(/<RollBoard\b[^>]*:selected="[^"]+"/)
+  })
+
+  it('says in its keys list that Esc opens and closes the menu, and no longer `?` (milestone 3, feature 3)', () => {
+    const top = appSource.split('</script>')[0]
+    expect(top).toMatch(/Esc opens and closes the menu/)
+    expect(top).not.toMatch(/\? opens/)
   })
 
   it('adds no Undo button: ⌘Z / Ctrl+Z is the only way to step back', async () => {

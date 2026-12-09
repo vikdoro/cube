@@ -7,8 +7,10 @@ import claude from '../CLAUDE.md?raw'
 import spec from '../docs/spec.md?raw'
 import plan from '../docs/plan.md?raw'
 import log from '../docs/log.md?raw'
+import analyticsDoc from '../docs/analytics.md?raw'
 import scrambleTest from './components/ScrambleButton.test.ts?raw'
 import nextTest from './components/NextButton.test.ts?raw'
+import { HINTS_NOTE, MENU_LINES, STAGE_NAMES } from './text'
 
 /*
  * The rename finished outside the screen (milestone 2, feature 11): the package is `tadaroll`, the deploy config is
@@ -96,10 +98,13 @@ describe('README.md, as of the cleanup (2026-12-09)', () => {
     expect(hints).not.toMatch(/frame round the cubes it changes/)
   })
 
-  it('lists every key: Shift+arrow, ⌘Z / Ctrl+Z, N, Enter, ? and Esc', () => {
+  // changed by milestone 3, feature 6: Esc opens and closes the menu, and the ? key is gone
+  it('lists every key: Shift+arrow, ⌘Z / Ctrl+Z, N, Enter and Esc for the menu, and no ?', () => {
     const keys = readmePara('Shift+arrow')
-    for (const key of ['Shift+arrow', '⌘Z', 'Ctrl+Z', 'Enter', '?', 'Esc']) expect(keys, key).toContain(key)
+    for (const key of ['Shift+arrow', '⌘Z', 'Ctrl+Z', 'Enter', 'Esc']) expect(keys, key).toContain(key)
     expect(keys).toMatch(/\bN\b/)
+    expect(keys).toMatch(/Esc opens and closes the menu/)
+    expect(keys).not.toContain('?')
   })
 })
 
@@ -122,8 +127,9 @@ describe('docs/spec.md', () => {
     expect(headings).toEqual(['Purpose', 'Current features', 'Next up', 'Known bugs and limits', 'Out of scope'])
   })
 
-  it('describes the game: the board, rolls, goal, Scramble, Hints, Next, help sheet, keyboard, saving, analytics', () => {
-    for (const word of ['Tadaroll', '2×2', 'roll', 'Scramble', 'Hints', 'Next', 'How to play', 'Shift', 'localStorage',
+  // "How to play" (the help sheet's title) became the menu and Esc in milestone 3, feature 6
+  it('describes the game: the board, rolls, goal, Scramble, Hints, Next, the menu, keyboard, saving, analytics', () => {
+    for (const word of ['Tadaroll', '2×2', 'roll', 'Scramble', 'Hints', 'Next', 'menu', 'Esc', 'Shift', 'localStorage',
       'Umami', 'docs/analytics.md']) {
       expect(spec, word).toContain(word)
     }
@@ -161,11 +167,6 @@ describe('docs/spec.md, as of the cleanup (2026-12-09)', () => {
     expect(specSection('Known bugs and limits')).toContain('No lint step.')
   })
 
-  it('names the Safari limit on an iPhone SE, and that fixing it is Viktor\'s call', () => {
-    const safari = specSection('Known bugs and limits').split(/^- /m).find(item => /Safari/.test(item)) ?? ''
-    for (const word of [/iPhone SE/, /553\s*px/, /35\s*px/, /shrink/, /Viktor/]) expect(safari, String(word)).toMatch(word)
-  })
-
   it('counts the test files there are', () => {
     const line = specSection('Current features').split('\n').find(l => l.startsWith('- Unit tests')) ?? ''
     expect(line).toMatch(new RegExp(`\\b${testFileCount} files, \\d+ tests`))
@@ -180,9 +181,8 @@ describe('the cleanup branch (2026-12-09)', () => {
   })
 
   it('logs the whole branch in one line, PR #18', () => {
-    const top = log.split('\n').find(line => line.startsWith('- ')) ?? ''
-    expect(top).toContain('https://github.com/vikdoro/cube/pull/18')
-    for (const word of [/short screens/i, /help sheet/i, /Scramble/, /README|docs/]) expect(top, String(word)).toMatch(word)
+    const line = log.split('\n').find(l => l.includes('https://github.com/vikdoro/cube/pull/18')) ?? ''   // not "the top line": later PRs go above it
+    for (const word of [/short screens/i, /help sheet/i, /Scramble/, /README|docs/]) expect(line, String(word)).toMatch(word)
     expect(log.split('\n').filter(line => line.includes('/pull/18')).length).toBe(1)
   })
 })
@@ -194,5 +194,112 @@ describe('docs/plan.md', () => {
 
   it('notes in milestone 1 that milestone 2 removed the opening', () => {
     expect(planSection(1)).toMatch(/removed (by|in) milestone 2/i)
+  })
+})
+
+/*
+ * The docs catch up with milestone 3 (feature 6): the menu instead of the ? and its help sheet, Esc for the menu, the
+ * hint's progress as stage dots of one size, the tightening only up to 640px, the smaller short-screen limit feature 5
+ * measured, milestone 3 done in the plan, and one log line for PR #19. It replaces the Safari-553px limit test above.
+ * Spec: docs/milestones/03-menu-and-plainer-hints/06-docs.md.
+ */
+describe('milestone 3\'s docs (2026-12-10)', () => {
+  /** A bullet of docs/spec.md's "Current features" (each is one line). */
+  const feature = (test: (line: string) => boolean) =>
+    specSection('Current features').split('\n').find(line => line.startsWith('- ') && test(line)) ?? ''
+
+  it('README.md, CLAUDE.md and docs/spec.md name no ?, help sheet, bottom sheet or box per roll as current', () => {
+    for (const [name, text] of Object.entries(current)) {
+      for (const stale of [/help sheet/i, /bottom sheet/i, /HelpSheet|BottomSheet/, /box(es)? per roll/i, /How to play/]) {
+        expect(text, `${name}: ${stale}`).not.toMatch(stale)
+      }
+    }
+    expect(spec).not.toMatch(/thin blue \?/)
+  })
+
+  it('docs/spec.md: the top bar holds the title and the menu, as the code has it', () => {
+    const bar = feature(line => line.includes('✕'))
+    expect(bar).toMatch(/^- The top bar/)
+    for (const word of [/"Tadaroll"/, /can't be selected/, /two thin blue lines/, /goal cube/, /a moment later/,
+      /first visit/, /isn't saved/, /focus/, /switch/, /can't be reached/]) expect(bar, String(word)).toMatch(word)
+    for (const text of [MENU_LINES[0], MENU_LINES[1], HINTS_NOTE]) expect(bar, text).toContain(text)
+  })
+
+  it('docs/spec.md: Esc opens and closes the menu, the ? key does nothing, and only Esc acts while it is open', () => {
+    const keys = feature(line => line.startsWith('- Keyboard'))
+    expect(keys).toMatch(/Esc opens and closes the menu/)
+    expect(keys).toContain('the `?` key does nothing')
+    expect(keys).toMatch(/While the menu is open only Esc acts/)
+    for (const key of ['Shift+arrow', '⌘Z / Ctrl+Z', 'Enter']) expect(keys, key).toContain(key)
+    expect(keys).toMatch(/\bN\b/)
+  })
+
+  it('docs/spec.md: the hint\'s progress is stage dots of one size and the stage name, with no boxes', () => {
+    const hints = feature(line => line.startsWith('- Hints'))
+    expect(hints).toMatch(/dot per stage, all one size/)
+    for (const name of Object.values(STAGE_NAMES)) expect(hints, name).toContain(name)
+    expect(hints).toMatch(/takes it back/)
+    expect(hints).toMatch(/arrow on the board/)
+    expect(hints).not.toMatch(/\bbox/i)
+  })
+
+  it('docs/spec.md: the space under the board tightens up to 640px tall, not 700px', () => {
+    expect(feature(line => /640\s*px/.test(line))).toMatch(/under the board/)
+    expect(spec).not.toMatch(/700\s*px/)
+  })
+
+  it('docs/spec.md: Next up has no milestone after 3, keeps the Cloudflare task and adds the unused CSS', () => {
+    const next = specSection('Next up')
+    expect(next).toMatch(/none after milestone 3/)
+    expect(next).not.toMatch(/not started/)
+    const items = next.split(/^\d+\. /m).slice(1)
+    expect(items.length).toBe(2)
+    expect(items[0]).toMatch(/Cloudflare/)
+    for (const word of ['`.btn`', '`.chips`', '`.actions`', '`src/style.css`', 'unused']) expect(items[1], word).toContain(word)
+  })
+
+  it('docs/spec.md: the short-screen limit is feature 5\'s (under about 535px, 18px at 500px), not Safari\'s 553px', () => {
+    const limits = specSection('Known bugs and limits')
+    const short = limits.split(/^- /m).find(item => /535\s*px/.test(item)) ?? ''
+    for (const word of [/390×500/, /18\s*px/, /stage name/, /shrink/, /Viktor/]) expect(short, String(word)).toMatch(word)
+    for (const stale of [/553/, /(?<!\d)35\s*px/, /\bboxes\b/, /iPhone SE/]) expect(limits, String(stale)).not.toMatch(stale)
+  })
+
+  it('README.md: Hints are turned on in the menu, and TopBar is the title, the menu button and the menu', () => {
+    expect(readmePara('frame')).toMatch(/\(on in the menu\)/)
+    const row = readme.split('\n').find(line => line.includes('`src/components/TopBar.vue`')) ?? ''
+    expect(row).toMatch(/menu button/)
+    expect(row).not.toContain('?')
+  })
+
+  it('CLAUDE.md lists every component', () => {
+    const components = appFiles.filter(path => path.startsWith('./components/')).map(base)
+    expect(components.filter(name => !claude.includes(name))).toEqual([])
+  })
+
+  it('docs/analytics.md: no help sheet, and opening the menu is not tracked', () => {
+    expect(analyticsDoc).not.toMatch(/help.sheet/i)
+    const notTracked = analyticsDoc.split('\n').find(line => line.startsWith('- Tracking single rolls')) ?? ''
+    expect(notTracked).toMatch(/menu/)
+  })
+
+  it('docs/plan.md: milestone 3 is done, with what the build settled (2026-12-10)', () => {
+    const three = planSection(3)
+    expect(three).toMatch(/^Status: done$/m)
+    const settled = three.split(/^Settled in the build \(2026-12-10\):$/m)[1] ?? ''
+    for (const word of [/inert/, /<dialog>/, /TopBar\.vue/, /Hints switch/, /[Ff]ocus/, /fades/, /640\s*px/, /56\s*px/]) {
+      expect(settled, String(word)).toMatch(word)
+    }
+    expect(three).toContain('Features: `docs/milestones/03-menu-and-plainer-hints/README.md`.')
+  })
+
+  it('docs/log.md: one line for the whole PR #19, dated 2026-12-10, at the top', () => {
+    const top = log.split('\n').find(line => line.startsWith('- ')) ?? ''
+    expect(top.startsWith('- 2026-12-10: ')).toBe(true)
+    expect(top.endsWith('([PR #19](https://github.com/vikdoro/cube/pull/19))')).toBe(true)
+    for (const word of [/planned and built/, /menu/, /sheet/, /Esc/, /dots of one size/, /640\s*px/, /docs/]) {
+      expect(top, String(word)).toMatch(word)
+    }
+    expect(log.split('\n').filter(line => line.includes('/pull/19')).length).toBe(1)
   })
 })

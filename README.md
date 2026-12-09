@@ -4,10 +4,10 @@ A small puzzle on a 2×2 board of cubes, seen from above with their sides folded
 cube in it one place over; the one leaving an edge comes in at the other. The goal is every cube white side up and
 turned like the goal cube. It replaced the app's first version, a cube-solving teacher, whose last version is the git tag `tadacube-3x3`.
 
-Hints (on in the help sheet) show an arrow on the roll to make, a Next button that makes it, and the routine's progress.
-A frame shows round the cubes a half or quarter spin changes, only in step 2; "Whites on top" has none. The keyboard
-works too: arrows move an outline, Shift+arrow rolls, ⌘Z / Ctrl+Z steps back, N makes the next hinted roll, Enter
-scrambles once solved, ? opens the help sheet and Esc closes it.
+Hints (on in the menu) show an arrow on the roll to make, a Next button that makes it, and the routine's progress: a
+dot per stage and the stage's name. A frame shows round the cubes a half or quarter spin changes, only in step 2;
+"Whites on top" has none. The keyboard works too: arrows move an outline, Shift+arrow rolls, ⌘Z / Ctrl+Z steps back, N
+makes the next hinted roll, Enter scrambles once solved, and Esc opens and closes the menu.
 
 Vue 3 (Composition API) + TypeScript + Vite + Vitest, deployed as static assets on Cloudflare Workers. No backend; the
 game and the Hints setting are saved in `localStorage`.
@@ -37,8 +37,8 @@ still named `cube` (renaming it is in the backlog). Analytics are Umami events, 
 | `src/composables/useRoll.ts` | The game on screen, shared: rolls, hint, saving, scramble |
 | `src/composables/useKeys.ts` | The keyboard on screen: the outline and what each key does |
 | `src/components/RollBoard.vue`, `RollCube.vue` | The board and one cube |
-| `src/components/TopBar.vue`, `ScrambleButton.vue`, `NextButton.vue`, `HintProgress.vue` | The title and ?, Scramble, Next, the hint's progress |
-| `src/components/BottomSheet.vue`, `HelpSheet.vue` | The sheet that slides up, and the help sheet built on it |
+| `src/components/TopBar.vue` | The title, the menu button and the menu it opens |
+| `src/components/ScrambleButton.vue`, `NextButton.vue`, `HintProgress.vue` | Scramble, Next, the hint's progress |
 | `src/App.vue`, `src/main.ts` | The one screen, and its start |
 | `src/text.ts`, `src/analytics.ts` | Player-facing wording, Umami events |
 

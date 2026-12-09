@@ -10,7 +10,7 @@ Get a basic picture of how Tadaroll is used with Umami: how many rolls a scrambl
 
 ## Non-goals
 
-- Tracking single rolls, Next presses, step backs, key presses or help-sheet views.
+- Tracking single rolls, Next presses, step backs, key presses or opening the menu.
 - Raw numbers for rolls or time: they are sent as buckets only, which read better in Umami's breakdowns.
 - Any user id, `localStorage` data, board, roll ids or other personal data in an event.
 - A privacy notice in the app (possible follow-up).

@@ -1,7 +1,7 @@
 /*
  * The keyboard, pure: what a key press means (`keyAction`), where the outline goes (`moved`), which roll Shift and an
  * arrow make (`lineRoll`), and the listener that reports it (`attachKeys`, given the target so tests can pass a fake).
- * Spec: docs/milestones/02-tadaroll/09-keyboard.md.
+ * Spec: docs/milestones/02-tadaroll/09-keyboard.md, docs/milestones/03-menu-and-plainer-hints/03-esc-for-the-menu.md.
  */
 import { SIZE, type MoveId } from './model'
 
@@ -14,14 +14,14 @@ export type KeyAction =
   | { type: 'back' }
   | { type: 'next' }
   | { type: 'scramble' }
-  | { type: 'help' }                   // open the sheet, or close it if open
+  | { type: 'menu' }                   // open the menu, or close it if open
 
 export type Key = Pick<KeyboardEvent, 'key' | 'shiftKey' | 'metaKey' | 'ctrlKey' | 'altKey' | 'repeat'>
 
 export interface KeyState {
   selected: number     // the outlined cell, 0-3
   shown: boolean       // whether the outline shows
-  sheet: boolean       // whether the help sheet is open
+  menu: boolean        // whether the menu is open
   onButton: boolean    // whether a button (or link) has focus, so Enter is its own
 }
 
@@ -51,11 +51,11 @@ const isArrow = (k: string): k is Arrow => (ARROWS as readonly string[]).include
 /** What a key press means, or null if it means nothing (the browser then keeps it). */
 export function keyAction(e: Key, s: KeyState): KeyAction | null {
   // ⌘Z / Ctrl+Z comes before the "any modifier means no" rule; Shift (redo) and ⌥ don't count
-  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && (e.key === 'z' || e.key === 'Z')) return s.sheet ? null : { type: 'back' }
+  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && (e.key === 'z' || e.key === 'Z')) return s.menu ? null : { type: 'back' }
   if (e.metaKey || e.ctrlKey || e.altKey) return null
-  // `?` needs Shift on some layouts and not on others, so Shift is no part of it
-  if (e.key === '?') return e.repeat ? null : { type: 'help' }
-  if (s.sheet) return null
+  // Esc, the usual menu key in games, opens and closes it; a held one repeats, which would flicker the menu
+  if (e.key === 'Escape') return e.repeat ? null : { type: 'menu' }
+  if (s.menu) return null
   if (isArrow(e.key)) {
     // a hidden outline only shows where it was, so a row or column is never rolled unseen
     if (!s.shown) return { type: 'select', cell: s.selected }

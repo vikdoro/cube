@@ -13,22 +13,32 @@ describe('the words', () => {
     expect(text.BOARD_LABEL).toBe('Four cubes. Drag a row or column to roll it.')
   })
 
-  it('give the help sheet its words (feature 7)', () => {
-    expect(text.HELP_LABEL).toBe('How to play and hints')
-    expect(text.HELP_TITLE).toBe('How to play')
-    expect(text.HELP_TEXT).toBe('Drag a row or column to roll it. Get every cube like this one.')
+  it('give the Hints switch its words (feature 7; the menu has it now)', () => {
     expect(text.HINTS).toBe('Hints')
     expect(text.HINTS_NOTE).toBe('Shows each roll, one routine at a time')
-    expect(text.CLOSE).toBe('Close')
+  })
+
+  it('keep none of the ? and its sheet (milestone 3, feature 4): the menu has its own', () => {
+    for (const gone of ['HELP_LABEL', 'HELP_TITLE', 'HELP_TEXT', 'CLOSE']) expect(text, gone).not.toHaveProperty(gone)
+    expect(source).not.toMatch(/How to play|\bsheet\b|\bhelp\b/i)
+  })
+
+  it('give the menu its words (milestone 3, feature 2): the button, and the two lines', () => {
+    const t = text as Record<string, unknown>
+    expect(t.MENU).toBe('Menu')
+    expect(t.CLOSE_MENU).toBe('Close menu')
+    expect(t.MENU_LINES).toEqual(['Drag a row or column to roll it.', 'Get every cube like this one.'])
   })
 
   it('give the hint on the board its words (feature 8): plain words, no move letters', () => {
     expect(text.NEXT_LABEL).toBe('Make the next roll')
     expect(text.STAGE_NAMES).toEqual({ white: 'Whites on top', half: 'Half spin', quarter: 'Quarter spins' })
     expect(text.hintStage(2, 4)).toBe('Stage 2 of 4')
-    expect(text.hintRoll(3, 6)).toBe('Roll 3 of 6')
-    const arrows = { 'r0+': '→', 'r1+': '→', 'r0-': '←', 'r1-': '←', 'c0+': '↓', 'c1+': '↓', 'c0-': '↑', 'c1-': '↑' }
-    for (const [id, arrow] of Object.entries(arrows)) expect(text.rollArrow(id), id).toBe(arrow)
+  })
+
+  it('keep no words for the boxes per roll (milestone 3, feature 1)', () => {
+    for (const gone of ['hintRoll', 'rollArrow']) expect(text, gone).not.toHaveProperty(gone)
+    expect(source).not.toMatch(/Roll \$\{|[→←↑↓]/)
   })
 
   it('keep none of the 3×3\'s', () => {

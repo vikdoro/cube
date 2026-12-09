@@ -4,13 +4,14 @@ import { nextRoll } from '../roll/hints'
 import type { KeyTarget } from '../roll/keys'
 import { firstGame, newGame, roll, solved, type Game } from '../roll/model'
 import { ROLL_KEY, VERSION } from '../roll/save'
+import source from './useKeys.ts?raw'
 import { createKeys } from './useKeys'
 import { createRoll } from './useRoll'
 
 /*
  * The keyboard on screen, end to end on a real game (`createRoll` over a fake localStorage) and a fake event target,
  * as there is no DOM environment. What each key means is `src/roll/keys.test.ts`; here, what it does.
- * Spec: docs/milestones/02-tadaroll/09-keyboard.md.
+ * Specs: docs/milestones/02-tadaroll/09-keyboard.md, docs/milestones/03-menu-and-plainer-hints/03-esc-for-the-menu.md.
  */
 
 afterEach(() => { vi.unstubAllGlobals() })
@@ -41,10 +42,10 @@ function setup(game: Game = firstGame(), hints = false) {
     return e
   }
   const player = createRoll()
-  const help = ref(false)
-  const keys = createKeys(player, help)
+  const menu = ref(false)
+  const keys = createKeys(player, menu)
   const detach = keys.attach(target)
-  return { player, help, keys, press, fire, detach, listeners }
+  return { player, menu, keys, press, fire, detach, listeners }
 }
 
 describe('the outline', () => {
@@ -93,7 +94,8 @@ describe('the outline', () => {
     press('n')
     press('z', { metaKey: true })
     press('Enter')
-    press('?', { shiftKey: true })
+    press('Escape')
+    press('Escape')
     expect(keys.selected.value).toBeNull()
   })
 })
@@ -179,30 +181,72 @@ describe('the keys', () => {
     expect(e.preventDefault).not.toHaveBeenCalled()
   })
 
-  it('? opens the sheet, and closes it again', () => {
-    const { press, help } = setup()
-    press('?', { shiftKey: true })
-    expect(help.value).toBe(true)
-    press('?', { shiftKey: true })
-    expect(help.value).toBe(false)
+  it('Esc opens the menu, and closes it again, kept from the browser', () => {
+    const { press, menu } = setup()
+    const e = press('Escape')
+    expect(menu.value).toBe(true)
+    expect(e.preventDefault).toHaveBeenCalledOnce()
+    press('Escape')
+    expect(menu.value).toBe(false)
   })
 
-  it('none act while the sheet is open, except ? (and Esc, which the sheet handles itself)', () => {
-    const { press, help, player, keys } = setup(solvedGame(), true)
+  it('Esc works wherever focus is: the page, the menu button, the Hints switch', () => {
+    const { press, menu } = setup()
+    press('Escape', {}, { tagName: 'BUTTON' })     // the menu button
+    expect(menu.value).toBe(true)
+    press('Escape', {}, { tagName: 'BUTTON' })     // the Hints switch, inside the menu
+    expect(menu.value).toBe(false)
+    press('Escape', {}, { tagName: 'DIV' })
+    expect(menu.value).toBe(true)
+  })
+
+  it('Esc held down opens the menu once and leaves it open: the repeats do nothing', () => {
+    const { press, menu } = setup()
+    press('Escape')
+    for (let i = 0; i < 5; i++) expect(press('Escape', { repeat: true }).preventDefault).not.toHaveBeenCalled()
+    expect(menu.value).toBe(true)
+  })
+
+  it('Esc with ⌘, Ctrl or ⌥ is left to the browser', () => {
+    const { press, menu } = setup()
+    for (const mods of [{ metaKey: true }, { ctrlKey: true }, { altKey: true }]) {
+      expect(press('Escape', mods).preventDefault).not.toHaveBeenCalled()
+      expect(menu.value).toBe(false)
+    }
+  })
+
+  it('? does nothing, the menu open or closed', () => {
+    const { press, menu } = setup()
+    expect(press('?', { shiftKey: true }).preventDefault).not.toHaveBeenCalled()
+    press('?')
+    expect(menu.value).toBe(false)
+    menu.value = true
+    press('?', { shiftKey: true })
+    expect(menu.value).toBe(true)
+  })
+
+  it('none act while the menu is open, except Esc, which closes it', () => {
+    const { press, menu, player, keys } = setup(solvedGame(), true)
     player.roll('r0+')            // off the solved board: a hint to follow, a roll to take back
-    help.value = true
+    menu.value = true
     const before = player.game.value
     press('ArrowRight')
     press('ArrowRight', { shiftKey: true })
     press('z', { metaKey: true })
+    press('z', { ctrlKey: true })
     press('n')
     press('Enter')
-    press('Escape')
+    press('?', { shiftKey: true })
     expect(player.game.value).toBe(before)
     expect(keys.selected.value).toBeNull()
-    expect(help.value).toBe(true)
-    press('?')
-    expect(help.value).toBe(false)
+    expect(menu.value).toBe(true)
+    press('Escape')
+    expect(menu.value).toBe(false)
+  })
+
+  it('takes the menu\'s ref by that name: no help or sheet left', () => {
+    expect(source).toMatch(/createKeys\([^)]*\bmenu: Ref<boolean>\)/)
+    expect(source).not.toMatch(/\bhelp\b|\bsheet\b/i)
   })
 
   it('stops when detached', () => {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // One bevel cube seen from above: the top face with the four sides as a frame round it. Its way up is the model's
-// string; the board and (later) the goal cube in the help sheet both draw it.
+// string; the board and the goal cube in the menu both draw it.
 import { sideColours, SIDES } from '../roll/geometry'
 
 defineProps<{ way: string }>()

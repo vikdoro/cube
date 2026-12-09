@@ -389,7 +389,7 @@ describe('the hint (feature 8)', () => {
       const h = plainHint(r.hint.value)!, id = nextRoll(h)!
       r.roll(id)
       expect(plainHint(r.hint.value)).toEqual(follow(h, r.game.value, id))
-      expect(progress(r.hint.value!).done).toBe(progress(h).done + 1)
+      expect(r.hint.value!.pos).toBe(h.pos + 1)
     })
 
     it('a roll off the plan mid-routine shows the roll that takes it back', () => {
@@ -401,8 +401,9 @@ describe('the hint (feature 8)', () => {
       const off = MOVE_IDS.find(id => id !== nextRoll(h) && id !== MOVES[h.steps[h.pos - 1].move].inv)!
       r.roll(off)
       expect(nextRoll(r.hint.value)).toBe(MOVES[off].inv)
-      expect(progress(r.hint.value!).back).toBe(true)
-      expect(progress(r.hint.value!).done).toBe(progress(h).done)
+      expect(r.hint.value!.steps[r.hint.value!.pos].back).toBe(true)
+      expect(r.hint.value!.pos).toBe(h.pos)
+      expect(progress(r.hint.value!)).toEqual(progress(h))
       r.next()   // the take-back: back where it was
       expect(plainHint(r.hint.value)?.steps.filter(s => !s.back)).toEqual(h.steps.filter(s => !s.back))
       expect(nextRoll(r.hint.value)).toBe(nextRoll(h))
