@@ -9,7 +9,7 @@ takes over the screen, and the 3×3 is removed once nothing uses it.
 
 ## 1. Roll model
 
-Status: todo
+Status: done
 
 A pure module (no Vue) for the 2×2 Roll board: where each cube is and its way up, the eight rolls, a full random
 scramble, the fixed first scramble, the solved check and stepping back through the rolls made since the scramble.

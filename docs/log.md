@@ -2,6 +2,7 @@
 
 Newest first: date, what changed, link.
 
+- 2026-12-09: Added the Roll model, the pure 2×2 board for Tadaroll: rolls, scrambles, rolling and stepping back (PR to follow)
 - 2026-12-09: Broke milestone 2 (Tadaroll) into 11 features in `docs/milestones/02-tadaroll/`, with the decisions on Cloudflare, dimming, spec timing and analytics buckets (PR to follow)
 - 2026-12-09: Planned Tadaroll as milestone 2 (the 2×2 Roll puzzle replaces the 3×3; last 3×3 version tagged `tadacube-3x3`), with the Roll prototype and the flat-puzzle prototypes it was picked from in `prototypes/` ([PR #16](https://github.com/vikdoro/cube/pull/16))
 - 2026-12-07: Added the opening: a cube spins, opens and unfolds into the board while "Tada" types in front of "cube" in the title; plays on every load with Practice and Scramble hidden, skipped by a tap or key, none with reduced motion; removed the `?unfold` test page ([PR #15](https://github.com/vikdoro/cube/pull/15))
