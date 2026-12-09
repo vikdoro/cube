@@ -13,13 +13,14 @@ describe('the words', () => {
     expect(text.BOARD_LABEL).toBe('Four cubes. Drag a row or column to roll it.')
   })
 
-  it('give the help sheet its words (feature 7)', () => {
-    expect(text.HELP_LABEL).toBe('How to play and hints')
-    expect(text.HELP_TITLE).toBe('How to play')
-    expect(text.HELP_TEXT).toBe('Drag a row or column to roll it. Get every cube like this one.')
+  it('give the Hints switch its words (feature 7; the menu has it now)', () => {
     expect(text.HINTS).toBe('Hints')
     expect(text.HINTS_NOTE).toBe('Shows each roll, one routine at a time')
-    expect(text.CLOSE).toBe('Close')
+  })
+
+  it('keep none of the ? and its sheet (milestone 3, feature 4): the menu has its own', () => {
+    for (const gone of ['HELP_LABEL', 'HELP_TITLE', 'HELP_TEXT', 'CLOSE']) expect(text, gone).not.toHaveProperty(gone)
+    expect(source).not.toMatch(/How to play|\bsheet\b|\bhelp\b/i)
   })
 
   it('give the menu its words (milestone 3, feature 2): the button, and the two lines', () => {

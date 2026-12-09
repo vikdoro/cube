@@ -9,7 +9,7 @@ import { arrowPath, centre, frameBox } from './roll/geometry'
 import { framed, nextRoll, planRoll, progress } from './roll/hints'
 import { firstGame, newGame, roll, type Game } from './roll/model'
 import { ROLL_KEY, VERSION } from './roll/save'
-import { HELP_LABEL, HELP_TITLE, MENU, NEXT_LABEL, SCRAMBLE, STAGE_NAMES, TITLE } from './text'
+import { MENU, NEXT_LABEL, SCRAMBLE, STAGE_NAMES, TITLE } from './text'
 
 /*
  * The app rendered to a string (there is no DOM test environment): the Roll board has taken over the screen from the
@@ -138,14 +138,14 @@ describe('the menu (milestone 3, feature 2)', () => {
     expect(tag).toMatch(/class="[^"]*\bburger\b/)
     expect(tag).toContain(`aria-label="${MENU}"`)
     expect(tag).toContain('aria-expanded="false"')
-    expect(bar).not.toContain(HELP_LABEL)
+    expect(bar).not.toContain('How to play and hints') // the ?'s label, gone with it
   })
 
   it('is closed on load, with nothing behind it made inert, and the help sheet is gone', async () => {
     for (const hints of [false, true]) {
       const html = await render(saved, hints)
       expect(html).not.toMatch(/class="takeover"|<dialog|\binert\b/)
-      expect(html).not.toContain(HELP_TITLE)
+      expect(html).not.toContain('How to play') // the help sheet's title
     }
   })
 

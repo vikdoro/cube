@@ -5,6 +5,9 @@ import analyticsSource from './analytics.ts?raw'
 import pkgSource from '../package.json?raw'
 import lockSource from '../package-lock.json?raw'
 import tsconfigSource from '../tsconfig.app.json?raw'
+import css from './style.css?raw'
+import readme from '../README.md?raw'
+import claude from '../CLAUDE.md?raw'
 
 /*
  * The 3×3 is gone (milestone 2, feature 5; the last 3×3 version is the tag `tadacube-3x3`): no `flatcube`, no drills,
@@ -79,8 +82,8 @@ describe('the 3×3\'s files', () => {
     expect(offenders).toEqual([])
   })
 
-  it('keep Tadaroll\'s own, and the bottom sheet the help sheet will use', () => {
-    for (const kept of ['./App.vue', './main.ts', './analytics.ts', './text.ts', './components/BottomSheet.vue',
+  it('keep Tadaroll\'s own', () => {
+    for (const kept of ['./App.vue', './main.ts', './analytics.ts', './text.ts',
       './components/TopBar.vue', './components/RollBoard.vue', './components/RollCube.vue', './composables/useRoll.ts',
       './roll/model.ts', './roll/hints.ts', './roll/save.ts', './roll/geometry.ts', './roll/drag.ts']) {
       expect(files, kept).toHaveProperty([kept])
@@ -115,5 +118,50 @@ describe('the app', () => {
     expect(analyticsSource).toMatch(/export function startAnalytics\(/)
     expect(analyticsSource).toMatch(/export const visit = createVisit\(/)
     expect(mainSource).toMatch(/startAnalytics\(\)/)
+  })
+})
+
+
+/*
+ * The ? and its sheet are gone (milestone 3, feature 4): the menu in the top bar replaced the help sheet and the bottom
+ * sheet it was built on, with its pull down. Spec: docs/milestones/03-menu-and-plainer-hints/04-remove-the-sheet.md.
+ */
+describe('the sheet', () => {
+  const gone = ['./components/HelpSheet.vue', './components/HelpSheet.test.ts',
+    './components/BottomSheet.vue', './components/BottomSheet.test.ts']
+  /** A file's text without the spec paths it cites (`07-help-sheet.md` is history, not a sheet). */
+  const withoutSpecs = (code: string) => code.replace(/[\w./-]+\.md\b/g, '')
+
+  it('is deleted: the help sheet, the bottom sheet and their tests', () => {
+    expect(gone.filter(path => path in files)).toEqual([])
+  })
+
+  it('leaves nothing importing it, test or not', () => {
+    const offenders = Object.entries(files).flatMap(([path, code]) =>
+      importsOf(code).filter(spec => /(^|\/)(HelpSheet|BottomSheet)(\.vue)?$/.test(spec)).map(spec => `${path} → ${spec}`))
+    expect(offenders).toEqual([])
+  })
+
+  it('is named in no source file, comments included, and nothing pulls down or opens a modal', () => {
+    const offenders = sources
+      .filter(([, code]) => /HelpSheet|BottomSheet|\bsheets?\b|\bpull(ing)? down\b|showModal|::backdrop/i.test(withoutSpecs(code)))
+      .map(([path]) => path)
+    expect(offenders).toEqual([])
+  })
+
+  it('leaves no sheet styles in style.css', () => {
+    expect(css).toContain('.roundbtn') // read, not emptied
+    expect(css).not.toMatch(/\.sheet\b|\bsheet\b/i)
+  })
+
+  it('keeps the menu, the goal cube it draws and the switch\'s words', () => {
+    for (const kept of ['./components/TopBar.vue', './components/RollCube.vue']) expect(files, kept).toHaveProperty([kept])
+    expect(files['./components/TopBar.vue']).toMatch(/\bHINTS\b[\s\S]*\bHINTS_NOTE\b/)
+  })
+
+  it('is no longer named in the code layout of the README or CLAUDE.md', () => {
+    for (const [name, text] of Object.entries({ 'README.md': readme, 'CLAUDE.md': claude })) {
+      expect(text, name).not.toMatch(/HelpSheet|BottomSheet/)
+    }
   })
 })

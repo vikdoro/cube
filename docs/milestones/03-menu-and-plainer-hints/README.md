@@ -54,7 +54,7 @@ Depends on: 2.
 
 ## 4. Remove the sheet
 
-Status: todo
+Status: done
 
 Delete what the menu replaced: the help sheet, the bottom sheet with its pull down, their tests and the words only
 they used.

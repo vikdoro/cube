@@ -38,7 +38,6 @@ still named `cube` (renaming it is in the backlog). Analytics are Umami events, 
 | `src/composables/useKeys.ts` | The keyboard on screen: the outline and what each key does |
 | `src/components/RollBoard.vue`, `RollCube.vue` | The board and one cube |
 | `src/components/TopBar.vue`, `ScrambleButton.vue`, `NextButton.vue`, `HintProgress.vue` | The title and ?, Scramble, Next, the hint's progress |
-| `src/components/BottomSheet.vue`, `HelpSheet.vue` | The sheet that slides up, and the help sheet built on it |
 | `src/App.vue`, `src/main.ts` | The one screen, and its start |
 | `src/text.ts`, `src/analytics.ts` | Player-facing wording, Umami events |
 
