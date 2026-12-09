@@ -140,4 +140,4 @@ Decided (Viktor, 2026-12-09):
   being open isn't saved), the other keys, and the analytics events (`hints` is sent from the menu's switch).
 - **Reduced motion**: the menu and the ✕ change at once, with no fade or turn.
 
-Features: `docs/milestones/03-menu/README.md` (to come, by `/milestone-features`).
+Features: `docs/milestones/03-menu-and-plainer-hints/README.md`.
