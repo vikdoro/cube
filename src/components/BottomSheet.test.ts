@@ -53,4 +53,13 @@ describe('the bottom sheet', () => {
     expect(source).toMatch(/\.sheet\s*\{[^}]*transition:\s*transform \.2s ease-out/)
     expect(source).toMatch(/\.sheet\.pulling\s*\{[^}]*transition:\s*none/)
   })
+
+  // With a mouse, a pull that ends off the sheet (a pull up, over the dimmed board) makes the browser send a click to
+  // the <dialog> itself, the common ancestor of where the press and the release were; that looked like a tap outside.
+  it('closes on a tap outside only when the press started outside too, so a pull up does nothing', () => {
+    expect(source).toMatch(/<dialog[^>]*@pointerdown="onPress"/)
+    expect(source).toMatch(/function onPress\(e: PointerEvent\)\s*\{[^}]*pressedOutside = e\.target === dialog\.value/)
+    expect(source).toMatch(/function onClick\(e: MouseEvent\)\s*\{[^}]*pressedOutside && e\.target === dialog\.value[^}]*emit\('close'\)/)
+    expect(source).toMatch(/Math\.max\(0, e\.clientY - startY\)/)
+  })
 })

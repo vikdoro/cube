@@ -22,9 +22,14 @@ function onClose() {
   if (props.open) emit('close')
 }
 
-// a tap on the backdrop lands on the dialog box itself, outside its content
+// a tap on the backdrop lands on the dialog box itself, outside its content; a mouse press on the sheet released over the
+// backdrop (a pull up) also sends the click there, so the press must have started outside too
+let pressedOutside = false
+function onPress(e: PointerEvent) {
+  pressedOutside = e.target === dialog.value
+}
 function onClick(e: MouseEvent) {
-  if (e.target === dialog.value) emit('close')
+  if (pressedOutside && e.target === dialog.value) emit('close')
 }
 
 // Pulling down by the grab or the title: the sheet follows the finger, and past 80px it closes, else it springs back.
@@ -66,7 +71,7 @@ onBeforeUnmount(stop)
 
 <template>
   <dialog ref="dialog" class="sheet" :class="{ pulling: pull !== null }" :style="pull ? { transform: `translateY(${pull}px)` } : undefined"
-    :aria-labelledby="headingId" @close="onClose" @click="onClick">
+    :aria-labelledby="headingId" @close="onClose" @pointerdown="onPress" @click="onClick">
     <div class="inner">
       <div class="grab" aria-hidden="true" @pointerdown="start" />
       <div class="head" @pointerdown="start">

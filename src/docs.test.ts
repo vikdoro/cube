@@ -110,8 +110,9 @@ describe('docs/spec.md', () => {
     expect(limits).not.toMatch(/390×667/)
     const next = spec.split(/^## /m).find(s => s.startsWith('Next up')) ?? ''
     expect(next).not.toMatch(/390×667/)
-    expect(limits).toMatch(/mouse/i)
-    expect(limits).toMatch(/help sheet/i)
+    // a mouse pull up no longer closes the help sheet (feature 7's change of 2026-12-09), so it is neither a limit nor a task
+    expect(limits).not.toMatch(/mouse/i)
+    expect(next).not.toMatch(/mouse/i)
   })
 
   it('keeps the ask-first items that still apply, with the title now Tadaroll', () => {
