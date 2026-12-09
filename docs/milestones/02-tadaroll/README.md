@@ -39,7 +39,7 @@ Depends on: 1.
 
 ## 3. Saved game
 
-Status: todo
+Status: done
 
 The game in progress and the Hints setting are kept in `localStorage` under a new key, and a reload carries on from
 them; missing, old or broken data starts on the fixed first scramble with hints off.

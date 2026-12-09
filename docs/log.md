@@ -2,6 +2,7 @@
 
 Newest first: date, what changed, link.
 
+- 2026-12-09: Added the saved game for Tadaroll: the game in progress and the Hints setting kept in localStorage under `tadaroll`, loading as a fresh game when missing, old, broken or unreachable (PR to follow)
 - 2026-12-09: Added the Roll hints, the pure planner for Tadaroll: every white on top in the fewest rolls, then the cheapest half and quarter spin routines, kept in step with each roll (PR to follow)
 - 2026-12-09: Added the Roll model, the pure 2×2 board for Tadaroll: rolls, scrambles, rolling and stepping back (PR to follow)
 - 2026-12-09: Broke milestone 2 (Tadaroll) into 11 features in `docs/milestones/02-tadaroll/`, with the decisions on Cloudflare, dimming, spec timing and analytics buckets (PR to follow)
