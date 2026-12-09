@@ -3,6 +3,7 @@ import { slides as slidesOf, type Slide } from '../roll/geometry'
 import { follow, nextRoll, planRoll, type Hint } from '../roll/hints'
 import { MOVES, roll as rollGame, scrambled, solved, stepBack as stepBackGame, type Game, type MoveId } from '../roll/model'
 import { loadRoll, saveRoll } from '../roll/save'
+import { rollsBucket, track, visit } from '../analytics'
 
 /*
  * The Roll game on screen, shared: loaded once from the save, saved after each roll. A roll also notes the cube it
@@ -11,8 +12,10 @@ import { loadRoll, saveRoll } from '../roll/save'
  * `setHints` is the one place the Hints setting changes, and saves it. The hint lives here too, as every board change
  * passes through: with Hints on it exists exactly while the board is not solved, off it is null, and it is never saved
  * (a reload plans again). `next` makes the hinted roll; `stepBack` undoes the last roll (only ⌘Z / Ctrl+Z reaches it, feature 9: no Undo button).
+ * Umami events too (feature 10), as every change passes through here: `solved` (once per scramble), `scramble`, `hints`,
+ * and each roll counts a visit turn (step backs don't).
  * Specs: docs/milestones/02-tadaroll/04-roll-board-on-screen.md, 06-scramble-once-solved.md, 07-help-sheet.md,
- * 08-hints-on-the-board.md, 09-keyboard.md.
+ * 08-hints-on-the-board.md, 09-keyboard.md, 10-analytics.md.
  */
 
 export interface RollPlayer {
@@ -39,6 +42,9 @@ export function createRoll(): RollPlayer {
   const hints = ref(saved.hints)
   const slides = shallowRef<readonly Slide[]>([])
   const hint = shallowRef<Hint | null>(hints.value ? planRoll(game.value) : null)
+  // `solved` can be sent exactly while this is true: set by a scramble, cleared by the solve. In memory only, so a reload
+  // of a solved board stays quiet (and one known gap, solve, roll off, reload, roll back on, sends again: accepted)
+  let armed = !solved(game.value)
 
   // keeps the hint in step with the roll `id` that just turned the board into `game`: off, none; on a solved board
   // that is rolled on, planned afresh (so the rule "hint if Hints is on and not solved" holds); else followed
@@ -51,6 +57,11 @@ export function createRoll(): RollPlayer {
     game.value = rollGame(game.value, id)
     keepHint(id)
     saveRoll({ game: game.value, hints: hints.value })
+    visit.turn()
+    if (game.value.won && armed) {
+      armed = false
+      track('solved', { rolls: rollsBucket(game.value.hist.length), hints: hints.value })
+    }
   }
 
   function scramble() {
@@ -59,14 +70,17 @@ export function createRoll(): RollPlayer {
     game.value = scrambled()
     hint.value = hints.value ? planRoll(game.value) : null
     saveRoll({ game: game.value, hints: hints.value })
+    armed = true
+    track('scramble')
   }
 
   // the one place Hints changes
   function setHints(on: boolean) {
     if (hints.value === on) return
     hints.value = on
-    hint.value = on ? planRoll(game.value) : null   // feature 10 sends the event
+    hint.value = on ? planRoll(game.value) : null
     saveRoll({ game: game.value, hints: hints.value })
+    track('hints', { on })
   }
 
   function next() {

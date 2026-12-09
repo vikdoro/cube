@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { isReadonly, isRef } from 'vue'
 import source from './useRoll.ts?raw'
 import { slides } from '../roll/geometry'
@@ -6,6 +6,7 @@ import { follow, nextRoll, planRoll, progress, type Hint } from '../roll/hints'
 import { firstGame, MOVE_IDS, MOVES, newGame, randomRolls, roll, scrambled, solved, stepBack, type Game, type MoveId } from '../roll/model'
 import { readSaved, ROLL_KEY, VERSION } from '../roll/save'
 import { createRoll, useRoll } from './useRoll'
+import { visit } from '../analytics'
 
 /** A localStorage holding the given items, which notes every write. */
 function storage(items: Record<string, string> = {}) {
@@ -498,6 +499,161 @@ describe('the hint (feature 8)', () => {
       expect(plain(r.game.value)).toEqual(firstGame())
       expect(r.hint.value).toBeNull()
     })
+  })
+})
+
+describe('analytics (feature 10)', () => {
+  const umami = { track: vi.fn() }
+  const named = (name: string) => umami.track.mock.calls.filter(([n]) => n === name).map(([n, data]) => [n, data])
+  beforeEach(() => { umami.track.mockReset(); vi.stubGlobal('umami', umami) })
+  // the decided buckets, spelled out here so the test doesn't lean on the code it checks
+  const bucket = (n: number) => (n <= 20 ? '1-20' : n <= 50 ? '21-50' : n <= 100 ? '51-100' : '101+')
+  // the first scramble's 12 rolls taken back, last first: solves it
+  const SOLVE_FIRST: readonly MoveId[] = ['r1+', 'c1-', 'r1+', 'c1+', 'r0+', 'r1+', 'r1+', 'c1+', 'r1+', 'c0-', 'r1+', 'r0-']
+  const solveFirst = (r: ReturnType<typeof createRoll>) => SOLVE_FIRST.forEach(id => r.roll(id))
+
+  describe('solved', () => {
+    it('is sent once, on the solving roll, with the rolls since the scramble as a bucket and Hints off', () => {
+      storage()
+      const r = createRoll()
+      SOLVE_FIRST.slice(0, -1).forEach(id => r.roll(id))
+      expect(named('solved')).toEqual([])
+      r.roll(SOLVE_FIRST.at(-1)!)
+      expect(solved(r.game.value)).toBe(true)
+      expect(named('solved')).toEqual([['solved', { rolls: '1-20', hints: false }]])
+    })
+
+    it('counts the rolls since the scramble: 30 rolls are 21-50', () => {
+      storage()
+      const r = createRoll()
+      for (let i = 0; i < 9; i++) { r.roll('r0+'); r.roll('r0-') }
+      solveFirst(r)
+      expect(r.game.value.hist).toHaveLength(30)
+      expect(named('solved')).toEqual([['solved', { rolls: '21-50', hints: false }]])
+    })
+
+    it('counts the net rolls: rolls taken back, and the step backs, don\'t count', () => {
+      storage()
+      const r = createRoll()
+      for (let i = 0; i < 20; i++) r.roll('r0+')
+      for (let i = 0; i < 20; i++) r.stepBack()
+      solveFirst(r)
+      expect(named('solved')).toEqual([['solved', { rolls: '1-20', hints: false }]])
+    })
+
+    it('counts Next\'s rolls and says Hints was on when the hint solved it', () => {
+      storage({ [ROLL_KEY]: stored(firstGame(), true) })
+      const r = createRoll()
+      let presses = 0
+      while (r.hint.value && presses < 500) { r.next(); presses++ }
+      expect(solved(r.game.value)).toBe(true)
+      expect(named('solved')).toEqual([['solved', { rolls: bucket(presses), hints: true }]])
+    })
+
+    it('says whether Hints is on at the solving roll', () => {
+      storage()
+      const r = createRoll()
+      SOLVE_FIRST.slice(0, -1).forEach(id => r.roll(id))
+      r.setHints(true)
+      r.roll(SOLVE_FIRST.at(-1)!)
+      expect(named('solved')).toEqual([['solved', { rolls: '1-20', hints: true }]])
+    })
+
+    it('is sent once per scramble: rolling off the solved board and back on sends nothing more, a scramble re-arms it', () => {
+      storage()
+      const r = createRoll()
+      solveFirst(r)
+      r.roll('r0+')
+      r.roll('r0-')
+      expect(solved(r.game.value)).toBe(true)
+      expect(named('solved')).toHaveLength(1)
+      vi.spyOn(Math, 'random').mockImplementation(seeded(3))
+      r.scramble()
+      const undo = [...randomRolls(seeded(3))].reverse().map(id => MOVES[id].inv)
+      undo.forEach(id => r.roll(id))
+      expect(solved(r.game.value)).toBe(true)
+      expect(named('solved')).toEqual([
+        ['solved', { rolls: '1-20', hints: false }],
+        ['solved', { rolls: bucket(undo.length), hints: false }],
+      ])
+    })
+
+    it('is not sent again after a reload of a solved board, nor by stepping back onto one', () => {
+      for (const board of [solvedGame(), newGame([])]) {
+        storage({ [ROLL_KEY]: stored(board, false) })
+        const r = createRoll()
+        r.roll('r0+')
+        r.stepBack()
+        expect(solved(r.game.value)).toBe(true)
+        r.roll('c1+')
+        r.roll('c1-')
+        expect(solved(r.game.value)).toBe(true)
+      }
+      expect(named('solved')).toEqual([])
+    })
+  })
+
+  describe('scramble', () => {
+    it('is sent, with no data, when a new board is dealt', () => {
+      storage({ [ROLL_KEY]: stored(solvedGame(), false) })
+      createRoll().scramble()
+      expect(named('scramble')).toEqual([['scramble', undefined]])
+    })
+
+    it('is not sent while the board is not solved', () => {
+      storage()
+      createRoll().scramble()
+      expect(umami.track).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('hints', () => {
+    it('is sent with the new setting on each change, and not when it already is that way', () => {
+      storage()
+      const r = createRoll()
+      r.setHints(false)
+      r.setHints(true)
+      r.setHints(true)
+      r.setHints(false)
+      expect(named('hints')).toEqual([['hints', { on: true }], ['hints', { on: false }]])
+    })
+  })
+
+  describe('visit turns', () => {
+    it('counts each roll, by hand or by Next, but not step backs, scrambles or loading', () => {
+      const turn = vi.spyOn(visit, 'turn')
+      storage({ [ROLL_KEY]: stored(solvedGame(), true) })
+      const r = createRoll()
+      r.scramble()
+      expect(turn).not.toHaveBeenCalled()
+      r.roll('r0+')
+      r.roll('c1-')
+      r.next()
+      expect(turn).toHaveBeenCalledTimes(3)
+      r.stepBack()
+      r.stepBack()
+      expect(turn).toHaveBeenCalledTimes(3)
+    })
+  })
+
+  it('sends nothing else: no event for a plain roll, a step back or a Next that doesn\'t solve', () => {
+    storage({ [ROLL_KEY]: stored(firstGame(), true) })
+    const r = createRoll()
+    r.roll('r0+')
+    r.stepBack()
+    r.next()
+    expect(umami.track).not.toHaveBeenCalled()
+  })
+
+  it('keeps the game working with Umami missing or throwing', () => {
+    for (const u of [undefined, { track: () => { throw new Error('blocked') } }]) {
+      storage()
+      vi.stubGlobal('umami', u)
+      const r = createRoll()
+      expect(() => { solveFirst(r); r.scramble(); r.setHints(true) }).not.toThrow()
+      expect(solved(r.game.value)).toBe(false)
+      expect(r.hints.value).toBe(true)
+    }
   })
 })
 

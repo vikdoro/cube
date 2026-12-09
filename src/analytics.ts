@@ -19,6 +19,15 @@ export function turnsBucket(turns: number): string {
   return '201+'
 }
 
+/** Rolls to solve a scramble as a range (feature 10's decided buckets). */
+export function rollsBucket(rolls: number): string {
+  if (rolls <= 0) return '0'
+  if (rolls <= 20) return '1-20'
+  if (rolls <= 50) return '21-50'
+  if (rolls <= 100) return '51-100'
+  return '101+'
+}
+
 /** Visible time as a range. */
 export function timeBucket(ms: number): string {
   if (ms < 30_000) return '<30s'

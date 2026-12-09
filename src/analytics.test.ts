@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import analyticsDoc from '../docs/analytics.md?raw'
 
 /*
  * Usage events sent to Umami (docs/analytics.md): `track`, the buckets and the visit, which Tadaroll keeps. The 3×3's
@@ -29,6 +30,21 @@ describe('buckets', () => {
     const { timeBucket } = await import('./analytics')
     expect([0, 29_999, 30_000, 119_999, 120_000, 599_999, 600_000, 3_600_000].map(timeBucket))
       .toEqual(['<30s', '<30s', '30s-2m', '30s-2m', '2-10m', '2-10m', '10m+', '10m+'])
+  })
+})
+
+describe('rolls to solve (feature 10)', () => {
+  it('buckets them as decided: 1-20, 21-50, 51-100, over 100', async () => {
+    const { rollsBucket } = await import('./analytics')
+    expect([0, 1, 20, 21, 50, 51, 100, 101, 5000].map(rollsBucket))
+      .toEqual(['0', '1-20', '1-20', '21-50', '21-50', '51-100', '51-100', '101+', '101+'])
+  })
+})
+
+describe('docs/analytics.md (feature 10)', () => {
+  it('describes Tadaroll\'s events and none of the 3×3\'s', () => {
+    for (const name of ['solved', 'scramble', 'hints', 'visit-end']) expect(analyticsDoc).toContain(`\`${name}\``)
+    expect(analyticsDoc).not.toMatch(/drill-start|drill-done|drill-quit/)
   })
 })
 

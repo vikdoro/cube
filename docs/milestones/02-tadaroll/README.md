@@ -139,7 +139,7 @@ Depends on: 4, 6, 7, 8.
 
 ## 10. Analytics
 
-Status: todo
+Status: done
 
 Umami events for Tadaroll: `solved` (rolls since the scramble as a bucket, and whether Hints was on), `scramble` and
 `hints` (on or off); the time per visit stays as it is.
