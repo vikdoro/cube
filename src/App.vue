@@ -65,6 +65,7 @@ const steps = computed(() => hint.value && progress(hint.value))
 /* a fading-out button can't be pressed twice */
 .fade-leave-active { pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .fade-enter-active, .fade-leave-active { transition: none; } }
-/* iPhone SE (390×667): tighten what hangs under the board so the hint's progress fits */
-@media (max-height: 700px) { .under { padding-top: 12px; } .row { min-height: 60px; } }
+/* Safari on an iPhone SE leaves 390×553: without this the stage name under the dots is cut off (measured, milestone 3
+   feature 5); taller screens fit with the spacing above */
+@media (max-height: 640px) { .under { padding-top: 12px; } .row { min-height: 56px; } }
 </style>

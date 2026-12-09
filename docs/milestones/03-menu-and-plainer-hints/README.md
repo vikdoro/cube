@@ -67,7 +67,7 @@ Depends on: 2, 3.
 
 ## 5. Short screens again
 
-Status: todo
+Status: done
 
 Measure the screen with Hints on, and the open menu, at 390×667 and 390×553 (an iPhone SE in Safari), and drop the
 tightening under 700px if the shorter progress fits without it.

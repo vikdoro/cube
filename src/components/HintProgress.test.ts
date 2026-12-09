@@ -82,13 +82,18 @@ describe('the hint\'s progress', () => {
     expect(source).toMatch(/\.label\s*\{[^}]*color:\s*var\(--muted\)[^}]*font:\s*600 13px var\(--round\)[^}]*margin-top:\s*-4px/)
   })
 
-  // The tightening for short screens is feature 5's to keep or drop; only its part for the boxes goes here.
-  it('keeps the short-screen rule for the dots and the name, without the boxes', () => {
-    const short = source.indexOf('@media (max-height: 700px)')
+  // Feature 5 (docs/milestones/03-menu-and-plainer-hints/05-short-screens-again.md) keeps it for Safari on an iPhone SE
+  // (390×553) only: at 390×667 the tall spacing fits.
+  it('keeps the short-screen rule for the dots and the name below 640px only', () => {
+    expect(source).not.toContain('700px')
+    const short = source.indexOf('@media (max-height: 640px)')
     expect(short).toBeGreaterThan(source.indexOf('.label {'))
     const block = source.slice(short, source.indexOf('</style>'))
     expect(block).toMatch(/\.quiet\s*\{\s*gap:\s*6px;?\s*\}/)
     expect(block).toMatch(/\.label\s*\{\s*margin-top:\s*-2px;?\s*\}/)
     expect(block.match(/\{/g)).toHaveLength(3)
+    const why = source.slice(source.lastIndexOf('/*', short), short)
+    expect(why).toMatch(/553/)
+    expect(why).not.toMatch(/667/)
   })
 })

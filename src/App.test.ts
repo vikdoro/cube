@@ -71,20 +71,28 @@ describe('the app', () => {
     expect(appSource).toMatch(/\.under\s*\{[^}]*position:\s*absolute[^}]*top:\s*100%/)
   })
 
-  // At 390×667 (iPhone SE) the hint's boxes were cut off at the bottom; 390×844 and taller keep the spacing above.
-  it('tightens the space under the board on short screens only, never the board', () => {
+  // Measured in milestone 3, feature 5 (docs/milestones/03-menu-and-plainer-hints/05-short-screens-again.md): at
+  // 390×667 the dots and the stage name fit with the tall spacing, so 667 looks like 844; in Safari on an iPhone SE
+  // (390×553) the name is cut off without the tightening, and has 9px under it with the 56px row.
+  it('tightens the space under the board below 640px only, never the board', () => {
     expect(appSource).toMatch(/\.stage\s*\{[^}]*padding-bottom:\s*56px/)
     expect(appSource).toMatch(/\.boardwrap :deep\(\.board\)\s*\{\s*width:\s*min\(96%,\s*100cqh\)/)
     expect(appSource).toMatch(/\.under\s*\{[^}]*padding-top:\s*24px/)
     expect(appSource).toMatch(/\.row\s*\{[^}]*min-height:\s*72px/)
-    const short = appSource.indexOf('@media (max-height: 700px)')
+    expect(appSource).not.toContain('700px')
+    const short = appSource.indexOf('@media (max-height: 640px)')
     expect(short).toBeGreaterThan(appSource.indexOf('@media (prefers-reduced-motion'))
     // the last rule in the style, so it outranks the rules above it
     const block = appSource.slice(short, appSource.indexOf('</style>'))
     expect(block).toMatch(/\.under\s*\{\s*padding-top:\s*12px;?\s*\}/)
-    expect(block).toMatch(/\.row\s*\{\s*min-height:\s*60px;?\s*\}/)
+    expect(block).toMatch(/\.row\s*\{\s*min-height:\s*56px;?\s*\}/)
     expect(block.match(/\{/g)).toHaveLength(3)
     expect(block).not.toMatch(/board|stage|cq[hw]/)
+    // the comment right above it says why: Safari's 553px on an iPhone SE, not the 667px device size
+    const why = appSource.slice(appSource.lastIndexOf('/*', short), short)
+    expect(why).toMatch(/553/)
+    expect(why).toMatch(/Safari/)
+    expect(why).not.toMatch(/667/)
   })
 })
 
