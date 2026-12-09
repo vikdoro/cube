@@ -2,6 +2,7 @@
 
 Newest first: date, what changed, link.
 
+- 2026-12-09: Put the Roll board on screen: the app is now "Tadaroll" with the 2×2 board in place of the 3×3, a drag rolls a row or column with the wrap-around slide, and the game loads from and saves to the saved game after each roll (PR to follow)
 - 2026-12-09: Added the saved game for Tadaroll: the game in progress and the Hints setting kept in localStorage under `tadaroll`, loading as a fresh game when missing, old, broken or unreachable (PR to follow)
 - 2026-12-09: Added the Roll hints, the pure planner for Tadaroll: every white on top in the fewest rolls, then the cheapest half and quarter spin routines, kept in step with each roll (PR to follow)
 - 2026-12-09: Added the Roll model, the pure 2×2 board for Tadaroll: rolls, scrambles, rolling and stepping back (PR to follow)

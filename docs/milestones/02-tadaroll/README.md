@@ -53,7 +53,7 @@ Depends on: 1.
 
 ## 4. Roll board on screen
 
-Status: todo
+Status: done
 
 The app shows the Roll board instead of the 3×3: the title "Tadaroll" (top bar and page title), the four bevel cubes
 centred vertically at 96% of the width, and dragging a row or column rolls it, one place per cube's width, with the

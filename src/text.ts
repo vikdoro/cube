@@ -52,3 +52,9 @@ export function stageLabel(stage: Stage, base: Face = 'D') {
 }
 
 const capital = (word: string) => word[0].toUpperCase() + word.slice(1)
+
+// Tadaroll (milestone 2); the 3×3 wording above goes with the 3×3 in feature 5
+/** The app's name: the top bar and the page title. */
+export const TITLE = 'Tadaroll'
+/** What the board is, for a screen reader. */
+export const BOARD_LABEL = 'Four cubes. Drag a row or column to roll it.'
