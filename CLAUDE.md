@@ -1,14 +1,14 @@
 # CLAUDE.md
 
-Tadacube is a mobile-first web game that teaches the beginner method for the 3×3 cube through short practice drills on a flat, fanned-out board. It is public, for people learning to solve the cube and for freestyle cubing.
+Tadaroll is a mobile-first web puzzle on a 2×2 board of cubes: dragging a row or column rolls every cube in it one place over, to get every cube white side up like the goal cube. It is public, with optional hints that show each roll.
 
 ## Stack and layout
 
 Vue 3 (Composition API) + TypeScript + Vite + Vitest, deployed as static assets on Cloudflare Workers. No router, no backend; progress lives in `localStorage`.
 
-- `src/roll/`: the Roll puzzle, pure (no Vue), each with a `.test.ts`: `model.ts` (board, rolls, scrambles), `hints.ts` (the hint planner), `save.ts` (the saved game), `geometry.ts` (where cubes sit, the slide), `drag.ts`.
-- `src/composables/useRoll.ts`: the game on screen, shared.
-- `src/components/`: UI (`TopBar`, `RollBoard`, `RollCube`); sheets are built on `BottomSheet.vue`.
+- `src/roll/`: the Roll puzzle, pure (no Vue), each with a `.test.ts`: `model.ts` (board, rolls, scrambles), `hints.ts` (the hint planner), `save.ts` (the saved game), `geometry.ts` (where cubes sit, the slide), `drag.ts`, `keys.ts` (what a key means).
+- `src/composables/useRoll.ts`: the game on screen, shared. `src/composables/useKeys.ts`: the keyboard on screen.
+- `src/components/`: UI (`TopBar`, `RollBoard`, `RollCube`, `ScrambleButton`, `NextButton`, `HintProgress`); sheets are built on `BottomSheet.vue` (`HelpSheet`).
 - `src/text.ts`, `src/analytics.ts`: player-facing wording, Umami events.
 
 ## Commands

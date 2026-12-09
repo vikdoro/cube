@@ -152,7 +152,7 @@ Depends on: 6, 7.
 
 ## 11. Name, deploy and docs
 
-Status: todo
+Status: done
 
 The rename finished outside the screen: the package name, the README, and `docs/spec.md` rewritten to describe
 Tadaroll; the stale engine docs at the repo root go. The Cloudflare project and domain stay as they are for now.

@@ -2,6 +2,7 @@
 
 Newest first: date, what changed, link.
 
+- 2026-12-09: Renamed the package to tadaroll and rewrote the README, docs/spec.md and CLAUDE.md's opening for Tadaroll; milestone 2 marked done in the plan (PR to follow)
 - 2026-12-09: Added Tadaroll's own Umami events: `solved` (rolls since the scramble as a bucket, and whether Hints was on, once per scramble), `scramble` and `hints`; every roll counts as a visit turn; `docs/analytics.md` rewritten for Tadaroll (PR to follow)
 - 2026-12-09: Added the keyboard: arrows move a thin white outline on the board (shown once an arrow is used, hidden on a touch or click), Shift+arrow rolls its row or column, ⌘Z / Ctrl+Z steps back, N makes the next hinted roll, Enter scrambles once solved, ? opens or closes the help sheet (PR to follow)
 - 2026-12-09: Added hints on the board: with Hints on, an arrow on the row or column to roll next, a thin blue frame round the cubes the current routine changes, a round Next button that makes the roll, and the stage dots, stage name and a box per roll under it; hand rolls and stepping back keep the plan in step (PR to follow)

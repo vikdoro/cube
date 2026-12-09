@@ -15,7 +15,7 @@ Status: done
 The app opens with a short animation of a real-looking 3D cube opening up into the board, so a newcomer sees at once
 that the flat board is a cube seen from inside, with the title typing itself in as it goes.
 
-**Proof of concept**: tried on the `unfold-poc` branch behind `?unfold`, then built into the app and removed; the code is `src/opening.ts` (timeline), `src/openingSkip.ts` (skip input), `src/composables/useOpening.ts` (state) and `src/components/CubeOpening.vue` (drawing). Features and decisions: `docs/milestones/01-opening/`.
+**Proof of concept**: tried on the `unfold-poc` branch behind `?unfold`, then built into the app and removed; the code is `src/opening.ts` (timeline), `src/openingSkip.ts` (skip input), `src/composables/useOpening.ts` (state) and `src/components/CubeOpening.vue` (drawing). Features and decisions: `docs/milestones/01-opening/`. The opening was removed by milestone 2 (Tadaroll); its code is in the tag `tadacube-3x3`.
 
 What happens, about 6.4 s in full:
 1. A solid cube (dark body, the board's colours, white on top, green in front) spins round, showing every side.
@@ -46,7 +46,7 @@ Decided (Viktor, 2026-12-07):
 
 ## 2. Tadaroll
 
-Status: planned
+Status: done
 
 Tadacube becomes Tadaroll: the 3×3 cube and its drills go, and the app is one small puzzle, a 2×2 board of cubes
 where dragging a row or column rolls every cube in it one place over. The goal is to get every cube white side up,
