@@ -81,7 +81,7 @@ Depends on: 1, 2.
 
 ## 6. Docs
 
-Status: todo
+Status: done
 
 `docs/spec.md`, the README and `CLAUDE.md` describe the app as it now is: the menu instead of the ? and the sheet,
 Esc instead of `?`, the progress without boxes, and the short-screen limit removed if feature 5 removed its cause.

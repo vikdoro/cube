@@ -99,7 +99,7 @@ Features: `docs/milestones/02-tadaroll/README.md`.
 
 ## 3. Menu and plainer hints
 
-Status: not started
+Status: done
 
 The ? and its bottom sheet go. A two-line menu button takes their place, and its menu takes over the whole view
 under the title. The hint's progress loses its box per roll.
@@ -139,5 +139,15 @@ Decided (Viktor, 2026-12-09):
 - **Unchanged**: the board, the rolls, the hint's two steps and routines, Scramble, Next, the saved game (the menu
   being open isn't saved), the other keys, and the analytics events (`hints` is sent from the menu's switch).
 - **Reduced motion**: the menu and the ✕ change at once, with no fade or turn.
+
+Settled in the build (2026-12-10):
+- **The menu is a plain region, not a `<dialog>`**: the button that opens it is also its ✕ and sits in the bar, and a
+  modal `<dialog>` would make that button inert too. The stage behind is made `inert` instead (no touch, keyboard or
+  screen reader), and the menu lives in `TopBar.vue` with the bar.
+- **Focus** goes to the Hints switch when the menu opens, and back to the button when it closes.
+- **Motion**: opening fades (at once with reduced motion); closing is instant.
+- **Short screens**: the tightening was kept, but only up to 640px tall, with the row under the board 56px: at
+  390×553 the stage name is cut off without it, and 390×667 fits without it. Below about 535px the name is still cut
+  off, by about 18px at 500px (a known limit in `docs/spec.md`).
 
 Features: `docs/milestones/03-menu-and-plainer-hints/README.md`.
