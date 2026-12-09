@@ -96,3 +96,48 @@ Decided (Viktor, 2026-12-09):
   dimming of the others is left out.
 
 Features: `docs/milestones/02-tadaroll/README.md`.
+
+## 3. Menu and plainer hints
+
+Status: not started
+
+The ? and its bottom sheet go. A two-line menu button takes their place, and its menu takes over the whole view
+under the title. The hint's progress loses its box per roll.
+
+**Proof of concept**: `prototypes/roll/index.html`, updated for this milestone (2026-12-09). It is the reference for
+the menu's look and motion and for the progress. Its dimming of the cubes a routine leaves alone is still not wanted
+(milestone 2's decision stands).
+
+What the player sees:
+1. The title "Tadaroll" top left, which can't be selected, and two thin blue lines top right (their right end lined
+   up with the screen edge the way the title's left edge is).
+2. A tap on the lines: the menu covers everything under the title, and the lines turn into a ✕ in the same spot.
+   The title stays. The menu holds, centred: the goal cube (large), "Drag a row or column to roll it. Get every
+   cube like this one." on two lines, and the Hints switch ("Shows each roll, one routine at a time").
+3. The ✕ closes the menu and turns back into the two lines. Turning Hints on closes it a moment later, so the first
+   roll shows; turning Hints off leaves it open.
+4. With Hints on, under Next: a dot per stage, all the same size (the current one blue, finished ones a dimmer
+   blue, later ones grey), and the stage's name. No box per roll.
+
+Decided (Viktor, 2026-12-09):
+- **Menu takes over**, chosen over a dropdown card, a floating button, a handle along the bottom (plain, or carrying
+  a ?), the goal cube as the button, a light bulb, and a "more" circle, all tried in the prototype.
+- **Closing**: the ✕ (the same button) and Esc. There is no tap outside and no pull down, since nothing shows
+  behind it.
+- **Esc opens the menu too** (Viktor: "use a key control that's industry standard"; Esc is the usual menu key in
+  games). The `?` key goes with the icon. The other keys do nothing while the menu is open, as with the sheet.
+- **For keyboard and screen reader**: the button says whether the menu is open and is named for what a press does;
+  focus goes into the menu when it opens and back to the button when it closes; what is behind it can't be reached.
+  The native `<dialog>` the sheet used is the first choice if it fits (the means is settled when specced).
+- **No box per roll** (Viktor: "no need to show the chips with the arrows"), and **dots of one size**. A roll off
+  the plan mid-routine still adds the roll that takes it back; it shows as the arrow on the board only, as the
+  orange box went with the others.
+- **Finished stages keep the dimmer blue** (Viktor: "your call"), so the dots still show how far along the hint is.
+- **Removed**: the ?, the help sheet, the bottom sheet with its pull down, the `?` key, the per-roll boxes.
+- **Short screens**: the progress is about 50px shorter. The tightening under 700px (added 2026-12-09) and the
+  iPhone SE limit in the spec are measured again at 390×667 and 390×553, and go if they are no longer needed.
+- **Unchanged**: the board, the rolls, the hint's two steps and routines, Scramble, Next, the saved game (the menu
+  being open isn't saved), the other keys, and the analytics events (`hints` is sent from the menu's switch).
+- **Reduced motion**: the menu and the ✕ change at once, with no fade or turn.
+
+Features: `docs/milestones/03-menu/README.md` (to come, by `/milestone-features`).

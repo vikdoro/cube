@@ -18,7 +18,7 @@ Tadaroll is a small public puzzle game, mobile first: a 2×2 board of cubes, see
 
 ## Next up
 
-Nothing here is approved work yet. Milestones come from `docs/plan.md`, which has none after milestone 2; ideas wait in `docs/backlog.md`. Smaller tasks:
+Nothing here is approved work yet. Milestones come from `docs/plan.md`; milestone 3 (the menu and plainer hints) is next and not started; ideas wait in `docs/backlog.md`. Smaller tasks:
 
 1. Move the Cloudflare project and domain to the Tadaroll name (in the backlog; ask first, it's deploy config).
 

@@ -180,9 +180,8 @@ describe('the cleanup branch (2026-12-09)', () => {
   })
 
   it('logs the whole branch in one line, PR #18', () => {
-    const top = log.split('\n').find(line => line.startsWith('- ')) ?? ''
-    expect(top).toContain('https://github.com/vikdoro/cube/pull/18')
-    for (const word of [/short screens/i, /help sheet/i, /Scramble/, /README|docs/]) expect(top, String(word)).toMatch(word)
+    const line = log.split('\n').find(l => l.includes('https://github.com/vikdoro/cube/pull/18')) ?? ''   // not "the top line": later PRs go above it
+    for (const word of [/short screens/i, /help sheet/i, /Scramble/, /README|docs/]) expect(line, String(word)).toMatch(word)
     expect(log.split('\n').filter(line => line.includes('/pull/18')).length).toBe(1)
   })
 })
