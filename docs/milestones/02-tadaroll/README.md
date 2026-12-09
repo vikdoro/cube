@@ -23,7 +23,7 @@ Depends on: none.
 
 ## 2. Roll hints
 
-Status: todo
+Status: done
 
 A pure module that plans the hint from any board (step 1: every white on top in the fewest rolls; step 2: the
 cheapest series of half spins and quarter spins) and keeps the plan in step with each roll, by hand, by Next or by
