@@ -1,5 +1,5 @@
 {
-  "name": "cube",
+  "name": "tadaroll",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -22,7 +22,6 @@
     "wrangler": "^4.151.3"
   },
   "dependencies": {
-    "flatcube": "github:vikdoro/flatcube",
     "vue": "^3.5.44"
   }
 }

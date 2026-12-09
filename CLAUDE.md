@@ -1,22 +1,20 @@
 # CLAUDE.md
 
-Tadacube is a mobile-first web game that teaches the beginner method for the 3×3 cube through short practice drills on a flat, fanned-out board. It is public, for people learning to solve the cube and for freestyle cubing.
+Tadaroll is a mobile-first web puzzle on a 2×2 board of cubes: dragging a row or column rolls every cube in it one place over, to get every cube white side up like the goal cube. It is public, with optional hints that show each roll.
 
 ## Stack and layout
 
 Vue 3 (Composition API) + TypeScript + Vite + Vitest, deployed as static assets on Cloudflare Workers. No router, no backend; progress lives in `localStorage`.
 
-- `src/cube/`: the drills (`drills.ts` undo, `lily.ts`, `cross.ts`, `corners.ts`, `middle.ts`, `yellow.ts`, `edges.ts`), `lastCorners.ts` (the last step: its hint and the placing and twisting drills), `base.ts` (seeing the cube with another colour first) and `method.ts` (the steps as one path, for the hint and labels outside a drill), pure and stateless, each with a `.test.ts`.
-- `src/composables/`: shared app state (`usePlayer`, `usePractice`, `useMethod`, `useSheets`, `useOpening`).
-- `src/components/`: UI; sheets are built on `BottomSheet.vue`.
-- `src/board.ts`, `src/storage.ts`, `src/text.ts`: the one board, saved progress, player-facing wording.
-- `src/opening.ts`, `src/openingSkip.ts`: the opening's timeline and the input that skips it (state in `useOpening`, drawing in `CubeOpening.vue`).
-- `flatcube` (cube model, notation, board geometry, `CubeBoard`): lives in the separate public repo vikdoro/flatcube, installed as an unpinned GitHub dependency (the lockfile pins the commit). Do not edit it here; see the README's "The engine" section. If `npm update` rewrites the lockfile URL to `git+ssh`, change it back to `git+https`.
+- `src/roll/`: the Roll puzzle, pure (no Vue), each with a `.test.ts`: `model.ts` (board, rolls, scrambles), `hints.ts` (the hint planner), `save.ts` (the saved game), `geometry.ts` (where cubes sit, the slide), `drag.ts`, `keys.ts` (what a key means).
+- `src/composables/useRoll.ts`: the game on screen, shared. `src/composables/useKeys.ts`: the keyboard on screen.
+- `src/components/`: UI (`TopBar`, `RollBoard`, `RollCube`, `ScrambleButton`, `NextButton`, `HintProgress`); sheets are built on `BottomSheet.vue` (`HelpSheet`).
+- `src/text.ts`, `src/analytics.ts`: player-facing wording, Umami events.
 
 ## Commands
 
-- Install: `npm install` (fetches the engine from its public GitHub repo over HTTPS; no credentials needed)
-- Run: `npm run dev` (http://localhost:5173; add `?debug` to label stickers)
+- Install: `npm install`
+- Run: `npm run dev` (http://localhost:5173)
 - Build: `npm run build` (type-check with vue-tsc, then Vite into `dist/`)
 - Test: `npm test` (Vitest, `src/**/*.test.ts`)
 - Lint: none exists. `npm run build` is the type check. Don't invent a lint step.
