@@ -11,6 +11,12 @@ export const HELP_LABEL = 'How to play and hints'
 export const HELP_TITLE = 'How to play'
 /** The help sheet's one line, next to the goal cube. */
 export const HELP_TEXT = 'Drag a row or column to roll it. Get every cube like this one.'
+/** The menu's button while it is closed, and the menu's name. */
+export const MENU = 'Menu'
+/** The menu's button while it is open (the ✕). */
+export const CLOSE_MENU = 'Close menu'
+/** The menu's two lines, under the goal cube. */
+export const MENU_LINES: readonly [string, string] = ['Drag a row or column to roll it.', 'Get every cube like this one.']
 /** The Hints switch, and the line under it. */
 export const HINTS = 'Hints'
 export const HINTS_NOTE = 'Shows each roll, one routine at a time'

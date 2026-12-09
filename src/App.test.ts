@@ -2,12 +2,14 @@ import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import appSource from './App.vue?raw'
+import rollSource from './composables/useRoll.ts?raw'
+import saveSource from './roll/save.ts?raw'
 import indexHtml from '../index.html?raw'
 import { arrowPath, centre, frameBox } from './roll/geometry'
 import { framed, nextRoll, planRoll, progress } from './roll/hints'
 import { firstGame, newGame, roll, type Game } from './roll/model'
 import { ROLL_KEY, VERSION } from './roll/save'
-import { HELP_LABEL, HELP_TITLE, NEXT_LABEL, SCRAMBLE, STAGE_NAMES, TITLE } from './text'
+import { HELP_LABEL, HELP_TITLE, MENU, NEXT_LABEL, SCRAMBLE, STAGE_NAMES, TITLE } from './text'
 
 /*
  * The app rendered to a string (there is no DOM test environment): the Roll board has taken over the screen from the
@@ -18,7 +20,7 @@ const saved = roll(roll(firstGame(), 'r0+'), 'c1+')
 
 afterEach(() => { vi.unstubAllGlobals() })
 
-/** The markup of the stage, the board and what hangs under it, without the top bar or the sheet. */
+/** The markup of the stage, the board and what hangs under it, without the top bar or the menu. */
 const stageOf = (html: string) => html.slice(html.indexOf('class="stage"'), html.indexOf('</main>'))
 
 async function render(game: Game = saved, hints = false) {
@@ -128,35 +130,37 @@ describe('Scramble once solved (feature 6)', () => {
   })
 })
 
-describe('the help sheet (feature 7)', () => {
-  const sheetOf = (html: string) => html.slice(html.indexOf('<dialog'))
-
-  it('has the ? in the top bar, after the title', async () => {
+describe('the menu (milestone 3, feature 2)', () => {
+  it('has the two lines in the top bar, after the title: "Menu", not expanded', async () => {
     const html = await render()
     const bar = html.slice(html.indexOf('<header'), html.indexOf('</header>'))
-    expect(bar).toMatch(new RegExp(`</h1><button[^>]*aria-label="${HELP_LABEL}"`))
+    const tag = bar.match(/<\/h1><button[^>]*>/)?.[0] ?? ''
+    expect(tag).toMatch(/class="[^"]*\bburger\b/)
+    expect(tag).toContain(`aria-label="${MENU}"`)
+    expect(tag).toContain('aria-expanded="false"')
+    expect(bar).not.toContain(HELP_LABEL)
   })
 
-  it('has the sheet in the page, closed, after the stage', async () => {
-    const html = await render()
-    expect(html.indexOf('<dialog')).toBeGreaterThan(html.indexOf('</main>'))
-    expect(sheetOf(html).match(/^<dialog[^>]*>/)?.[0]).not.toMatch(/\sopen\b/)
-    expect(sheetOf(html).match(/<h2[^>]*>([\s\S]*?)<\/h2>/)?.[1].trim()).toBe(HELP_TITLE)
+  it('is closed on load, with nothing behind it made inert, and the help sheet is gone', async () => {
+    for (const hints of [false, true]) {
+      const html = await render(saved, hints)
+      expect(html).not.toMatch(/class="takeover"|<dialog|\binert\b/)
+      expect(html).not.toContain(HELP_TITLE)
+    }
   })
 
-  it('shows the saved Hints setting on its switch', async () => {
-    const off = await render(saved, false)
-    expect(sheetOf(off).match(/<button[^>]*role="switch"[^>]*>/)?.[0]).toContain('aria-checked="false"')
-    const on = await render(saved, true)
-    expect(sheetOf(on).match(/<button[^>]*role="switch"[^>]*>/)?.[0]).toContain('aria-checked="true"')
-  })
-
-  it('wires the ?, the sheet and the switch to the game', () => {
-    expect(appSource).toMatch(/import HelpSheet from '\.\/components\/HelpSheet\.vue'/)
-    expect(appSource).toMatch(/const help = ref\(false\)/)
-    expect(appSource).toMatch(/<TopBar @help="help = true" \/>/)
-    expect(appSource).toMatch(/<HelpSheet :open="help" :hints="hints" @close="help = false" @hints="setHints" \/>/)
+  it('wires the bar (its button, its menu and the switch) to the game, the stage inert behind the menu', () => {
+    expect(appSource).not.toMatch(/HelpSheet|GameMenu|\bhelp\b/)
+    expect(appSource).toMatch(/const menu = ref\(false\)/)
+    expect(appSource).toMatch(/<TopBar :open="menu" :hints="hints" @menu="menu = !menu" @close="menu = false" @hints="setHints" \/>/)
+    expect(appSource).toMatch(/<main class="stage" :inert="menu">/)
+    expect(appSource).toMatch(/<\/main>\s*<\/div>\s*<\/template>/)
     expect(appSource).toMatch(/\bsetHints\b[^\n]*= useRoll\(\)|= useRoll\(\)[^\n]*\bsetHints\b/)
+  })
+
+  it('never saves whether the menu is open', () => {
+    expect(rollSource).not.toMatch(/\bmenu\b/i)
+    expect(saveSource).not.toMatch(/\bmenu\b/i)
   })
 })
 
@@ -241,9 +245,9 @@ describe('the keyboard (feature 9)', () => {
     expect(html).not.toContain('class="sel"')
   })
 
-  it('wires the keys to the shared game and the sheet, listening only while mounted', () => {
+  it('wires the keys to the shared game and the menu, listening only while mounted', () => {
     expect(appSource).toMatch(/import \{ createKeys \} from '\.\/composables\/useKeys'/)
-    expect(appSource).toMatch(/createKeys\([^\n]*\bhelp\)/)
+    expect(appSource).toMatch(/createKeys\([^\n]*\bmenu\)/)
     expect(appSource).toMatch(/onMounted\([\s\S]*\.attach\(\)|onMounted\([\s\S]*\battach\(\)/)
     expect(appSource).toMatch(/onBeforeUnmount\(/)
     expect(appSource).toMatch(/<RollBoard\b[^>]*:selected="[^"]+"/)

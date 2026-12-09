@@ -24,7 +24,7 @@ Depends on: none.
 
 ## 2. Menu button and menu
 
-Status: todo
+Status: done
 
 Two thin blue lines top right replace the ?; a tap makes the menu cover everything under the title (the goal cube,
 the two-line how-to text, the Hints switch) while the lines turn into a ✕ in the same spot, which closes it. The

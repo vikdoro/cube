@@ -22,6 +22,13 @@ describe('the words', () => {
     expect(text.CLOSE).toBe('Close')
   })
 
+  it('give the menu its words (milestone 3, feature 2): the button, and the two lines', () => {
+    const t = text as Record<string, unknown>
+    expect(t.MENU).toBe('Menu')
+    expect(t.CLOSE_MENU).toBe('Close menu')
+    expect(t.MENU_LINES).toEqual(['Drag a row or column to roll it.', 'Get every cube like this one.'])
+  })
+
   it('give the hint on the board its words (feature 8): plain words, no move letters', () => {
     expect(text.NEXT_LABEL).toBe('Make the next roll')
     expect(text.STAGE_NAMES).toEqual({ white: 'Whites on top', half: 'Half spin', quarter: 'Quarter spins' })

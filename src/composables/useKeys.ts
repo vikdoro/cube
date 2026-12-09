@@ -3,7 +3,7 @@ import type { RollPlayer } from './useRoll'
 import { attachKeys, type KeyAction, type KeyTarget } from '../roll/keys'
 
 /*
- * The keyboard on screen: the outline's state and what each key does to the game and the sheet. It holds no lifecycle
+ * The keyboard on screen: the outline's state and what each key does to the game and the menu. It holds no lifecycle
  * hooks, so it can be tested without mounting; the app attaches it. The outline is a cell, not a cube: it stays put
  * when its row or column rolls, like a cursor on a grid, so a run of Shift+arrows acts on lines the player chose.
  * Spec: docs/milestones/02-tadaroll/09-keyboard.md.

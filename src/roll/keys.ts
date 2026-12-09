@@ -14,14 +14,14 @@ export type KeyAction =
   | { type: 'back' }
   | { type: 'next' }
   | { type: 'scramble' }
-  | { type: 'help' }                   // open the sheet, or close it if open
+  | { type: 'help' }                   // open the menu, or close it if open
 
 export type Key = Pick<KeyboardEvent, 'key' | 'shiftKey' | 'metaKey' | 'ctrlKey' | 'altKey' | 'repeat'>
 
 export interface KeyState {
   selected: number     // the outlined cell, 0-3
   shown: boolean       // whether the outline shows
-  sheet: boolean       // whether the help sheet is open
+  sheet: boolean       // whether the menu is open
   onButton: boolean    // whether a button (or link) has focus, so Enter is its own
 }
 
