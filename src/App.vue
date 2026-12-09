@@ -1,28 +1,32 @@
 <script setup lang="ts">
 // A one-screen app: the Tadaroll title, and the 2×2 Roll board in the middle of the space under it. What hangs under
 // the board goes in `.under`, out of the flow so it never moves the board: the Scramble button once the board is solved
-// (Next and the hint's progress later), in a row whose middle slot the buttons take turns in.
-import { computed } from 'vue'
+// (Next and the hint's progress later), in a row whose middle slot the buttons take turns in. The ? in the bar opens the
+// help sheet; whether it is open is the app's (`help`), as it is screen state, not game state.
+import { computed, ref } from 'vue'
+import HelpSheet from './components/HelpSheet.vue'
 import RollBoard from './components/RollBoard.vue'
 import ScrambleButton from './components/ScrambleButton.vue'
 import TopBar from './components/TopBar.vue'
 import { useRoll } from './composables/useRoll'
 import { solved } from './roll/model'
 
-const { game, slides, roll, scramble } = useRoll()
+const { game, hints, slides, roll, scramble, setHints } = useRoll()
+const help = ref(false)
 // the board itself, not `game.won`: a saved home board with no rolls counts too
 const done = computed(() => solved(game.value))
 </script>
 
 <template>
   <div class="app">
-    <TopBar />
+    <TopBar @help="help = true" />
     <main class="stage"><div class="boardwrap">
       <RollBoard :board="game" :slides="slides" @roll="roll" />
       <div class="under"><div class="row"><span class="mid">
         <Transition name="fade"><ScrambleButton v-if="done" @click="scramble" /></Transition>
       </span></div></div>
     </div></main>
+    <HelpSheet :open="help" :hints="hints" @close="help = false" @hints="setHints" />
   </div>
 </template>
 

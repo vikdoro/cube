@@ -95,7 +95,7 @@ Depends on: 4.
 
 ## 7. Help sheet
 
-Status: todo
+Status: done
 
 A thin blue ? top right (its right edge lined up with the screen edge as the title's left edge is) opens a bottom
 sheet with "How to play", the goal cube, the one line of how-to text and the Hints switch; turning Hints on saves the

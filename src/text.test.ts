@@ -13,6 +13,15 @@ describe('the words', () => {
     expect(text.BOARD_LABEL).toBe('Four cubes. Drag a row or column to roll it.')
   })
 
+  it('give the help sheet its words (feature 7)', () => {
+    expect(text.HELP_LABEL).toBe('How to play and hints')
+    expect(text.HELP_TITLE).toBe('How to play')
+    expect(text.HELP_TEXT).toBe('Drag a row or column to roll it. Get every cube like this one.')
+    expect(text.HINTS).toBe('Hints')
+    expect(text.HINTS_NOTE).toBe('Shows each roll, one routine at a time')
+    expect(text.CLOSE).toBe('Close')
+  })
+
   it('keep none of the 3×3\'s', () => {
     for (const gone of ['plural', 'levelName', 'drillTitle', 'doneTitle', 'stageLabel']) {
       expect(text, gone).not.toHaveProperty(gone)

@@ -2,6 +2,7 @@
 
 Newest first: date, what changed, link.
 
+- 2026-12-09: Added the help sheet: a thin blue ? in the top bar opens "How to play" with the goal cube, one line and a Hints switch that saves the setting (closing the sheet when turned on); the sheet also closes on ✕, a tap outside, Esc or a pull down (PR to follow)
 - 2026-12-09: Added Scramble once solved: a small blue Scramble pill under the board when it is solved, which deals a new full scramble and saves it (PR to follow)
 - 2026-12-09: Removed the 3×3: its board and controls, the drills, the Practice and drill sheets, the method hint and step labels, `?debug`, the opening, the drill analytics callers, the 3×3's words and the `flatcube` dependency; the app looks and behaves the same (PR to follow)
 - 2026-12-09: Put the Roll board on screen: the app is now "Tadaroll" with the 2×2 board in place of the 3×3, a drag rolls a row or column with the wrap-around slide, and the game loads from and saves to the saved game after each roll (PR to follow)

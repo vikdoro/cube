@@ -196,6 +196,70 @@ describe('scrambling (feature 6)', () => {
   })
 })
 
+describe('the Hints setting (feature 7)', () => {
+  it('turns Hints on and saves it once, leaving the game and the slide as they are', () => {
+    const game = roll(firstGame(), 'r0+')
+    const { items, writes } = storage({ [ROLL_KEY]: stored(game, false) })
+    const r = createRoll()
+    r.roll('c1-')
+    const before = r.game.value, slid = r.slides.value
+    writes.length = 0
+    r.setHints(true)
+    expect(r.hints.value).toBe(true)
+    expect(r.game.value).toBe(before)
+    expect(r.slides.value).toBe(slid)
+    expect(writes.map(([k]) => k)).toEqual([ROLL_KEY])
+    expect(readSaved(JSON.parse(items[ROLL_KEY]))).toEqual({ game: roll(game, 'c1-'), hints: true })
+  })
+
+  it('turns it off again and saves that', () => {
+    const { items } = storage({ [ROLL_KEY]: stored(firstGame(), true) })
+    const r = createRoll()
+    r.setHints(false)
+    expect(r.hints.value).toBe(false)
+    expect(readSaved(JSON.parse(items[ROLL_KEY]))).toEqual({ game: firstGame(), hints: false })
+  })
+
+  it('does nothing, and writes nothing, when it already is that way', () => {
+    const on = storage({ [ROLL_KEY]: stored(firstGame(), true) })
+    const r = createRoll()
+    r.setHints(true)
+    expect(r.hints.value).toBe(true)
+    expect(on.writes).toEqual([])
+    const off = storage()
+    const fresh = createRoll()
+    fresh.setHints(false)
+    expect(fresh.hints.value).toBe(false)
+    expect(off.writes).toEqual([])
+  })
+
+  it('survives a reload, and the rolls and scrambles after it keep it', () => {
+    storage({ [ROLL_KEY]: stored(roll(newGame(['c1+']), 'c1-'), false) })
+    const r = createRoll()
+    r.setHints(true)
+    expect(createRoll().hints.value).toBe(true)
+    r.scramble()
+    r.roll('r0+')
+    expect(createRoll().hints.value).toBe(true)
+  })
+
+  it('keeps working, just unsaved, when storage throws', () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => { throw new Error('SecurityError') },
+      setItem: () => { throw new Error('QuotaExceededError') },
+      removeItem: () => { throw new Error('SecurityError') },
+    })
+    const r = createRoll()
+    expect(() => r.setHints(true)).not.toThrow()
+    expect(r.hints.value).toBe(true)
+  })
+
+  it('is the one place Hints changes, ready for the hint (feature 8) and the event (feature 10)', () => {
+    expect(source).toMatch(/function setHints\(on: boolean\)/)
+    expect(source.match(/hints\.value = /g)).toHaveLength(1)
+  })
+})
+
 describe('the shared game', () => {
   it('is one game for the whole app, created on first use', () => {
     storage()
