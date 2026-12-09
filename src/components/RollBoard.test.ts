@@ -27,7 +27,7 @@ function cubes(html: string) {
   const parts = html.split(/(?=<div[^>]*data-p=")/).slice(1)
   return parts.map(part => {
     const tag = part.match(/^<div[^>]*>/)![0]
-    const num = (k: string) => Number(tag.match(new RegExp(`${k}:\\s*(-?[\\d.]+)%`))?.[1])
+    const num = (k: string) => Number([...tag.matchAll(/([\w-]+):\s*(-?[\d.]+)%/g)].find(m => m[1] === k)?.[2])
     return { p: Number(tag.match(/data-p="(\d)"/)![1]), tag, left: num('left'), top: num('top'), width: num('width'), height: num('height'), sides: sidesOf(part) }
   })
 }
@@ -94,7 +94,7 @@ describe('the board', () => {
 describe('the hint on the board (feature 8)', () => {
   /** The guide's markup: the <svg class="guide"> and what is in it, or '' when there is none. */
   const guideOf = (html: string) => html.match(/<svg[^>]*class="guide"[\s\S]*?<\/svg>/)?.[0] ?? ''
-  const num = (tag: string, k: string) => Number(tag.match(new RegExp(`\\s${k}="([-\\d.]+)"`))?.[1])
+  const num = (tag: string, k: string) => Number([...tag.matchAll(/\s([\w-]+)="([-\d.]+)"/g)].find(m => m[1] === k)?.[2])
 
   it('draws nothing over the cubes without an arrow or a frame', async () => {
     for (const extra of [{}, { arrow: null, frame: [] }]) {
@@ -162,7 +162,7 @@ describe('the hint on the board (feature 8)', () => {
 
 describe('the keyboard\'s outline (feature 9)', () => {
   const guideOf = (html: string) => html.match(/<svg[^>]*class="guide"[\s\S]*?<\/svg>/)?.[0] ?? ''
-  const num = (tag: string, k: string) => Number(tag.match(new RegExp(`\\s${k}="([-\\d.]+)"`))?.[1])
+  const num = (tag: string, k: string) => Number([...tag.matchAll(/\s([\w-]+)="([-\d.]+)"/g)].find(m => m[1] === k)?.[2])
   const selOf = (guide: string) => [...guide.matchAll(/<rect([^>]*class="sel"[^>]*)>/g)].map(m => m[1])
 
   it('draws nothing while there is no selected cell (hidden)', async () => {

@@ -17,15 +17,18 @@ const render = (progress: Progress) => renderToString(createSSRApp({ render: () 
 const HALF: Progress = { stage: 1, stages: 4, kind: 'half', rolls: ['r0+', 'c0+', 'r0+', 'c0-', 'r0-', 'c0-'], done: 2, back: false }
 const WHITE: Progress = { stage: 0, stages: 2, kind: 'white', rolls: ['c1-', 'r0+', 'r1-'], done: 0, back: false }
 
+/** The opening tag of the first div whose class is exactly `cls`. Literal regexes only (Semgrep flags a regex built
+ *  from a variable), so the class is compared as a string. */
+const tagOf = (html: string, cls: string) =>
+  [...html.matchAll(/<div[^>]*class="([^"]*)"[^>]*>/g)].find(m => m[1] === cls)?.[0] ?? ''
 /** The classes of each child tag (`i` or `span`) inside the element with this class, in order ('' for none). */
 function kids(html: string, cls: string, tag: string) {
-  const open = html.match(new RegExp(`<div[^>]*class="${cls}"[^>]*>`))
+  const open = tagOf(html, cls)
   if (!open) return null
-  const rest = html.slice(html.indexOf(open[0]) + open[0].length)
+  const rest = html.slice(html.indexOf(open) + open.length)
   const body = rest.slice(0, rest.indexOf('</div>'))
-  return [...body.matchAll(new RegExp(`<${tag}(?: class="([^"]*)")?[^>]*>([^<]*)</${tag}>`, 'g'))].map(m => ({ cls: m[1] ?? '', text: m[2] }))
+  return [...body.matchAll(/<(\w+)(?: class="([^"]*)")?[^>]*>([^<]*)<\/\1>/g)].filter(m => m[1] === tag).map(m => ({ cls: m[2] ?? '', text: m[3] }))
 }
-const tagOf = (html: string, cls: string) => html.match(new RegExp(`<div[^>]*class="${cls}"[^>]*>`))?.[0] ?? ''
 
 describe('the hint\'s progress', () => {
   it('is one block: the dots, the name, then the boxes', async () => {
