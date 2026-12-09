@@ -1,11 +1,17 @@
 <script setup lang="ts">
-// A one-screen app: the Tadaroll title, and the 2×2 Roll board in the middle of the space under it. What will hang
-// under the board (Scramble, Next, the hint's progress) goes in `.under`, out of the flow so it never moves the board.
+// A one-screen app: the Tadaroll title, and the 2×2 Roll board in the middle of the space under it. What hangs under
+// the board goes in `.under`, out of the flow so it never moves the board: the Scramble button once the board is solved
+// (Next and the hint's progress later), in a row whose middle slot the buttons take turns in.
+import { computed } from 'vue'
 import RollBoard from './components/RollBoard.vue'
+import ScrambleButton from './components/ScrambleButton.vue'
 import TopBar from './components/TopBar.vue'
 import { useRoll } from './composables/useRoll'
+import { solved } from './roll/model'
 
-const { game, slides, roll } = useRoll()
+const { game, slides, roll, scramble } = useRoll()
+// the board itself, not `game.won`: a saved home board with no rolls counts too
+const done = computed(() => solved(game.value))
 </script>
 
 <template>
@@ -13,7 +19,9 @@ const { game, slides, roll } = useRoll()
     <TopBar />
     <main class="stage"><div class="boardwrap">
       <RollBoard :board="game" :slides="slides" @roll="roll" />
-      <div class="under"></div>
+      <div class="under"><div class="row"><span class="mid">
+        <Transition name="fade"><ScrambleButton v-if="done" @click="scramble" /></Transition>
+      </span></div></div>
     </div></main>
   </div>
 </template>
@@ -26,4 +34,13 @@ const { game, slides, roll } = useRoll()
 /* never taller than the space it sits in (short landscape screens) */
 .boardwrap :deep(.board) { width: min(96%, 100cqh); }
 .under { position: absolute; left: 0; right: 0; top: 100%; padding-top: 24px; }
+.row { min-height: 72px; display: grid; justify-content: center; align-items: center; padding-inline: 8px; }
+/* children overlaid and centred: Scramble and, later, Next take turns in one place */
+.mid { display: grid; }
+.mid > * { grid-area: 1 / 1; justify-self: center; }
+.fade-enter-active, .fade-leave-active { transition: opacity .2s; }
+.fade-enter-from, .fade-leave-to { opacity: 0; }
+/* a fading-out button can't be pressed twice */
+.fade-leave-active { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .fade-enter-active, .fade-leave-active { transition: none; } }
 </style>

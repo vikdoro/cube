@@ -82,7 +82,7 @@ Depends on: 4.
 
 ## 6. Scramble once solved
 
-Status: todo
+Status: done
 
 When the board is solved, a small blue Scramble button (shuffle icon and the word) shows under the board and deals a
 new full scramble; at any other time it isn't there.
