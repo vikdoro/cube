@@ -110,7 +110,7 @@ Depends on: 3, 4.
 
 ## 8. Hints on the board
 
-Status: todo
+Status: done
 
 With Hints on and the board not solved: an arrow on the row or column to roll next, a frame round the cubes the
 current routine changes (the other cubes stay as they are; no dimming, unlike the prototype), a Next button that makes that roll, and the hint's progress under it

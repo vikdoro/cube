@@ -1,14 +1,18 @@
 import { readonly, ref, shallowRef, type Ref, type ShallowRef } from 'vue'
 import { slides as slidesOf, type Slide } from '../roll/geometry'
-import { roll as rollGame, scrambled, solved, type Game, type MoveId } from '../roll/model'
+import { follow, nextRoll, planRoll, type Hint } from '../roll/hints'
+import { MOVES, roll as rollGame, scrambled, solved, stepBack as stepBackGame, type Game, type MoveId } from '../roll/model'
 import { loadRoll, saveRoll } from '../roll/save'
 
 /*
  * The Roll game on screen, shared: loaded once from the save, saved after each roll. A roll also notes the cube it
- * pushes over the edge, so whatever rolls (a drag now, Next and the keyboard later) gets the same slide. Once the board
- * is solved, `scramble` deals a new full scramble and saves it; it guards itself, so the button and the keyboard can
- * both call it. `setHints` is the one place the Hints setting changes, and saves it. Specs: docs/milestones/02-tadaroll/
- * 04-roll-board-on-screen.md, 06-scramble-once-solved.md, 07-help-sheet.md.
+ * pushes over the edge, so whatever rolls (a drag, Next, stepping back) gets the same slide. Once the board is solved,
+ * `scramble` deals a new full scramble and saves it; it guards itself, so the button and the keyboard can both call it.
+ * `setHints` is the one place the Hints setting changes, and saves it. The hint lives here too, as every board change
+ * passes through: with Hints on it exists exactly while the board is not solved, off it is null, and it is never saved
+ * (a reload plans again). `next` makes the hinted roll; `stepBack` undoes the last roll (the keyboard is feature 9).
+ * Specs: docs/milestones/02-tadaroll/04-roll-board-on-screen.md, 06-scramble-once-solved.md, 07-help-sheet.md,
+ * 08-hints-on-the-board.md.
  */
 
 export interface RollPlayer {
@@ -16,7 +20,13 @@ export interface RollPlayer {
   hints: Readonly<Ref<boolean>>
   /** The cubes the last roll pushed over the edge: a new array per roll, empty until the first. */
   slides: Readonly<ShallowRef<readonly Slide[]>>
+  /** The hint (feature 8): planned while Hints is on and the board is not solved, null otherwise; never saved. */
+  hint: Readonly<ShallowRef<Hint | null>>
   roll: (id: MoveId) => void
+  /** Makes the hinted roll (feature 8); does nothing without a hint. */
+  next: () => void
+  /** Takes back the last roll since the scramble (feature 8; ⌘Z is feature 9); does nothing when there is none. */
+  stepBack: () => void
   /** Deals a new full scramble once the board is solved; does nothing before. */
   scramble: () => void
   /** Turns Hints on or off and saves it; does nothing if it already is. */
@@ -28,10 +38,18 @@ export function createRoll(): RollPlayer {
   const game = shallowRef<Game>(saved.game)
   const hints = ref(saved.hints)
   const slides = shallowRef<readonly Slide[]>([])
+  const hint = shallowRef<Hint | null>(hints.value ? planRoll(game.value) : null)
+
+  // keeps the hint in step with the roll `id` that just turned the board into `game`: off, none; on a solved board
+  // that is rolled on, planned afresh (so the rule "hint if Hints is on and not solved" holds); else followed
+  function keepHint(id: MoveId) {
+    hint.value = !hints.value ? null : hint.value ? follow(hint.value, game.value, id) : planRoll(game.value)
+  }
 
   function roll(id: MoveId) {
     slides.value = slidesOf(game.value, id)
     game.value = rollGame(game.value, id)
+    keepHint(id)
     saveRoll({ game: game.value, hints: hints.value })
   }
 
@@ -39,7 +57,7 @@ export function createRoll(): RollPlayer {
     if (!solved(game.value)) return
     slides.value = [] // nothing slides over the edge; the cubes just glide to their new cells
     game.value = scrambled()
-    // feature 8 plans the hint here, if `hints`
+    hint.value = hints.value ? planRoll(game.value) : null
     saveRoll({ game: game.value, hints: hints.value })
   }
 
@@ -47,11 +65,27 @@ export function createRoll(): RollPlayer {
   function setHints(on: boolean) {
     if (hints.value === on) return
     hints.value = on
-    // feature 8 plans the hint here when on and the board is not solved, and drops it when off; feature 10 sends the event
+    hint.value = on ? planRoll(game.value) : null   // feature 10 sends the event
     saveRoll({ game: game.value, hints: hints.value })
   }
 
-  return { game: readonly(game), hints: readonly(hints), slides: readonly(slides), roll, scramble, setHints }
+  function next() {
+    const id = nextRoll(hint.value)
+    if (id) roll(id)
+  }
+
+  // the roll that undoes the last one: slid like any roll, and the hint follows it (a step back on the plan moves the plan back)
+  function stepBack() {
+    const last = game.value.hist.at(-1)
+    if (!last) return
+    const id = MOVES[last].inv
+    slides.value = slidesOf(game.value, id)
+    game.value = stepBackGame(game.value)
+    keepHint(id)
+    saveRoll({ game: game.value, hints: hints.value })
+  }
+
+  return { game: readonly(game), hints: readonly(hints), slides: readonly(slides), hint: readonly(hint), roll, next, stepBack, scramble, setHints }
 }
 
 let shared: RollPlayer | undefined

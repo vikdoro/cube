@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import source from './geometry.ts?raw'
-import { centre, COLOUR_NAME, CUBE_WIDTH, PITCH, sideColours, SIDES, slides } from './geometry'
+import { arrowPath, centre, COLOUR_NAME, CUBE_WIDTH, frameBox, PITCH, sideColours, SIDES, slides } from './geometry'
 import { firstGame, home, MOVE_IDS, MOVES, rolled, SOLVED, turned, type Board, type MoveId } from './model'
 
 const deepFreeze = <T>(o: T): T => {
@@ -76,6 +76,30 @@ describe('the slide over the edge', () => {
       })
       // the cube enters where it ends up, one pitch beyond the edge it comes in from
       expect(turned(b, id).at[s.piece]).toBe(MOVES[id].to[b.at[s.piece]])
+    }
+  })
+})
+
+describe('the hint on the board (feature 8)', () => {
+  // the prototype's guideSVG, worked out by hand for this board's cells (centres 25.5 and 74.5)
+  const ARROWS: Record<MoveId, string> = {
+    'r0+': 'M30 25.5L70 25.5M64 20.5L70 25.5L64 30.5', 'r0-': 'M70 25.5L30 25.5M36 20.5L30 25.5L36 30.5',
+    'r1+': 'M30 74.5L70 74.5M64 69.5L70 74.5L64 79.5', 'r1-': 'M70 74.5L30 74.5M36 69.5L30 74.5L36 79.5',
+    'c0+': 'M25.5 30L25.5 70M20.5 64L25.5 70L30.5 64', 'c0-': 'M25.5 70L25.5 30M20.5 36L25.5 30L30.5 36',
+    'c1+': 'M74.5 30L74.5 70M69.5 64L74.5 70L79.5 64', 'c1-': 'M74.5 70L74.5 30M69.5 36L74.5 30L79.5 36',
+  }
+
+  it('draws the arrow along the middle of the row or column, its head at the end the roll goes to', () => {
+    for (const id of MOVE_IDS) expect(arrowPath(id), id).toBe(ARROWS[id])
+  })
+
+  it('puts the frame right over the cube on a cell, the cube\'s size, its corners 12% round', () => {
+    for (const cell of [0, 1, 2, 3]) {
+      const box = frameBox(cell), { x, y } = centre(cell)
+      expect(box.x, `cell ${cell}`).toBeCloseTo(x - CUBE_WIDTH / 2, 6)
+      expect(box.y, `cell ${cell}`).toBeCloseTo(y - CUBE_WIDTH / 2, 6)
+      expect(box.size).toBeCloseTo(CUBE_WIDTH, 6)
+      expect(box.r).toBeCloseTo(CUBE_WIDTH * 0.12, 6)
     }
   })
 })

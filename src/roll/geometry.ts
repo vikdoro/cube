@@ -43,3 +43,19 @@ export const slides = (before: Board, id: MoveId): Slide[] => {
     }]
   })
 }
+
+/** The arrow on the row or column a roll moves (feature 8): an SVG path in % of the board, a line across the middle
+ *  40% of the line's length and a head at the end it rolls towards. */
+export const arrowPath = (id: MoveId): string => {
+  const row = id[0] === 'r', fwd = id[2] === '+', i = +id[1]
+  const mid = row ? centre(i * SIZE).y : centre(i).x, a = fwd ? 30 : 70, b = fwd ? 70 : 30, tip = fwd ? -6 : 6
+  const pt = (u: number, v: number) => row ? `${u} ${v}` : `${v} ${u}`
+  return `M${pt(a, mid)}L${pt(b, mid)}M${pt(b + tip, mid - 5)}L${pt(b, mid)}L${pt(b + tip, mid + 5)}`
+}
+
+/** The frame round a cell (feature 8): a square the cube's size over it, with corners 12% of that size round. Rounded
+ *  to 3 places, so the markup doesn't carry float dust like 1.8500000000000014. */
+export const frameBox = (cell: number): { x: number; y: number; size: number; r: number } => {
+  const { x, y } = centre(cell), round = (n: number) => Math.round(n * 1000) / 1000
+  return { x: round(x - CUBE_WIDTH / 2), y: round(y - CUBE_WIDTH / 2), size: CUBE_WIDTH, r: round(CUBE_WIDTH * 0.12) }
+}

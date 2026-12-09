@@ -22,6 +22,15 @@ describe('the words', () => {
     expect(text.CLOSE).toBe('Close')
   })
 
+  it('give the hint on the board its words (feature 8): plain words, no move letters', () => {
+    expect(text.NEXT_LABEL).toBe('Make the next roll')
+    expect(text.STAGE_NAMES).toEqual({ white: 'Whites on top', half: 'Half spin', quarter: 'Quarter spins' })
+    expect(text.hintStage(2, 4)).toBe('Stage 2 of 4')
+    expect(text.hintRoll(3, 6)).toBe('Roll 3 of 6')
+    const arrows = { 'r0+': '→', 'r1+': '→', 'r0-': '←', 'r1-': '←', 'c0+': '↓', 'c1+': '↓', 'c0-': '↑', 'c1-': '↑' }
+    for (const [id, arrow] of Object.entries(arrows)) expect(text.rollArrow(id), id).toBe(arrow)
+  })
+
   it('keep none of the 3×3\'s', () => {
     for (const gone of ['plural', 'levelName', 'drillTitle', 'doneTitle', 'stageLabel']) {
       expect(text, gone).not.toHaveProperty(gone)

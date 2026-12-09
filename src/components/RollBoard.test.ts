@@ -3,7 +3,7 @@ import { renderToString } from 'vue/server-renderer'
 import { describe, expect, it } from 'vitest'
 import boardSource from './RollBoard.vue?raw'
 import cubeSource from './RollCube.vue?raw'
-import { centre, CUBE_WIDTH, sideColours, SIDES, slides } from '../roll/geometry'
+import { arrowPath, centre, CUBE_WIDTH, frameBox, sideColours, SIDES, slides } from '../roll/geometry'
 import { firstGame, home, SOLVED, type Board } from '../roll/model'
 import { BOARD_LABEL } from '../text'
 import RollBoard from './RollBoard.vue'
@@ -88,5 +88,74 @@ describe('the board', () => {
     expect(boardSource).toContain('setPointerCapture')
     expect(boardSource).toMatch(/touch-action:\s*none/)
     expect(boardSource).toMatch(/emit\('roll'/)
+  })
+})
+
+describe('the hint on the board (feature 8)', () => {
+  /** The guide's markup: the <svg class="guide"> and what is in it, or '' when there is none. */
+  const guideOf = (html: string) => html.match(/<svg[^>]*class="guide"[\s\S]*?<\/svg>/)?.[0] ?? ''
+  const num = (tag: string, k: string) => Number(tag.match(new RegExp(`\\s${k}="([-\\d.]+)"`))?.[1])
+
+  it('draws nothing over the cubes without an arrow or a frame', async () => {
+    for (const extra of [{}, { arrow: null, frame: [] }]) {
+      const html = await renderBoard(firstGame(), extra)
+      expect(html).not.toContain('<svg')
+      expect(cubes(html)).toHaveLength(4)
+    }
+  })
+
+  it('draws the arrow over the board, after the cubes, out of the way of the finger and a screen reader', async () => {
+    const html = await renderBoard(firstGame(), { arrow: 'r0+', frame: [] })
+    const guide = guideOf(html)
+    const tag = guide.match(/^<svg[^>]*>/)![0]
+    expect(tag).toContain('viewBox="0 0 100 100"')
+    expect(tag).toContain('aria-hidden="true"')
+    expect(html.indexOf(guide)).toBeGreaterThan(html.lastIndexOf('data-p="3"'))
+    expect(guide).not.toContain('<rect')
+    expect(boardSource).toMatch(/\.guide\s*\{[^}]*position:\s*absolute[^}]*inset:\s*0[^}]*pointer-events:\s*none/)
+  })
+
+  it('draws the arrow as the prototype does: a black under-stroke, then the blue line on top', async () => {
+    for (const id of ['r0+', 'c1-', 'r1-', 'c0+'] as const) {
+      const guide = guideOf(await renderBoard(firstGame(), { arrow: id }))
+      const paths = [...guide.matchAll(/<path([^>]*)>/g)].map(m => m[1])
+      expect(paths, id).toHaveLength(2)
+      for (const p of paths) {
+        expect(p).toContain(`d="${arrowPath(id)}"`)
+        expect(p).toContain('fill="none"')
+        expect(p).toContain('stroke-linecap="round"')
+        expect(p).toContain('stroke-linejoin="round"')
+      }
+      expect(paths[0]).toContain('stroke="#000"')
+      expect(num(paths[0], 'stroke-width')).toBe(5.5)
+      expect(paths[1]).toContain('stroke="var(--accent)"')
+      expect(num(paths[1], 'stroke-width')).toBe(2.6)
+    }
+  })
+
+  it('draws a thin blue frame round each cell it is given, under the arrow', async () => {
+    const guide = guideOf(await renderBoard(firstGame(), { arrow: 'c1-', frame: [3, 1] }))
+    const rects = [...guide.matchAll(/<rect([^>]*)>/g)].map(m => m[1])
+    expect(rects).toHaveLength(2)
+    rects.forEach((r, i) => {
+      const box = frameBox([3, 1][i])
+      expect(num(r, 'x')).toBeCloseTo(box.x, 3)
+      expect(num(r, 'y')).toBeCloseTo(box.y, 3)
+      expect(num(r, 'width')).toBeCloseTo(box.size, 3)
+      expect(num(r, 'height')).toBeCloseTo(box.size, 3)
+      expect(num(r, 'rx')).toBeCloseTo(box.r, 3)
+      expect(r).toContain('fill="none"')
+      expect(r).toContain('stroke="var(--accent)"')
+      expect(num(r, 'stroke-width')).toBe(1.4)
+    })
+    expect(guide.lastIndexOf('<rect')).toBeLessThan(guide.indexOf('<path'))
+  })
+
+  it('leaves every cube as it is: no dimming, no grey', async () => {
+    const plain = await renderBoard(firstGame())
+    const hinted = await renderBoard(firstGame(), { arrow: 'c1-', frame: [1, 3] })
+    expect(cubes(hinted).map(c => c.tag)).toEqual(cubes(plain).map(c => c.tag))
+    expect(hinted).not.toMatch(/\b(still|dim)\b|grayscale|opacity/)
+    expect(boardSource).not.toMatch(/['".]still\b|\bdim\b|grayscale|opacity/)
   })
 })

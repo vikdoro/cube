@@ -1,30 +1,42 @@
 <script setup lang="ts">
 // A one-screen app: the Tadaroll title, and the 2×2 Roll board in the middle of the space under it. What hangs under
-// the board goes in `.under`, out of the flow so it never moves the board: the Scramble button once the board is solved
-// (Next and the hint's progress later), in a row whose middle slot the buttons take turns in. The ? in the bar opens the
+// the board goes in `.under`, out of the flow so it never moves the board: the Scramble button once the board is solved,
+// or with Hints on and the board not solved Next (which makes the hinted roll) and the hint's progress, in a row whose
+// middle slot the two buttons take turns in. The arrow and the frame are drawn on the board itself. The ? in the bar opens the
 // help sheet; whether it is open is the app's (`help`), as it is screen state, not game state.
 import { computed, ref } from 'vue'
 import HelpSheet from './components/HelpSheet.vue'
+import HintProgress from './components/HintProgress.vue'
+import NextButton from './components/NextButton.vue'
 import RollBoard from './components/RollBoard.vue'
 import ScrambleButton from './components/ScrambleButton.vue'
 import TopBar from './components/TopBar.vue'
 import { useRoll } from './composables/useRoll'
+import { framed, nextRoll, progress } from './roll/hints'
 import { solved } from './roll/model'
 
-const { game, hints, slides, roll, scramble, setHints } = useRoll()
+const { game, hints, hint, slides, roll, next, scramble, setHints } = useRoll()
 const help = ref(false)
 // the board itself, not `game.won`: a saved home board with no rolls counts too
 const done = computed(() => solved(game.value))
+// the hint's roll (the arrow), the cubes its routine changes (the frame) and how far along it is
+const arrow = computed(() => nextRoll(hint.value))
+const frame = computed(() => hint.value ? framed(hint.value, game.value) : [])
+const steps = computed(() => hint.value && progress(hint.value))
 </script>
 
 <template>
   <div class="app">
     <TopBar @help="help = true" />
     <main class="stage"><div class="boardwrap">
-      <RollBoard :board="game" :slides="slides" @roll="roll" />
-      <div class="under"><div class="row"><span class="mid">
-        <Transition name="fade"><ScrambleButton v-if="done" @click="scramble" /></Transition>
-      </span></div></div>
+      <RollBoard :board="game" :slides="slides" :arrow="arrow" :frame="frame" @roll="roll" />
+      <div class="under">
+        <div class="row"><span class="mid">
+          <Transition name="fade"><ScrambleButton v-if="done" @click="scramble" /></Transition>
+          <Transition name="fade"><NextButton v-if="hint" @click="next" /></Transition>
+        </span></div>
+        <Transition name="fade"><HintProgress v-if="steps" :progress="steps" /></Transition>
+      </div>
     </div></main>
     <HelpSheet :open="help" :hints="hints" @close="help = false" @hints="setHints" />
   </div>
@@ -39,7 +51,7 @@ const done = computed(() => solved(game.value))
 .boardwrap :deep(.board) { width: min(96%, 100cqh); }
 .under { position: absolute; left: 0; right: 0; top: 100%; padding-top: 24px; }
 .row { min-height: 72px; display: grid; justify-content: center; align-items: center; padding-inline: 8px; }
-/* children overlaid and centred: Scramble and, later, Next take turns in one place */
+/* children overlaid and centred: Scramble and Next take turns in one place */
 .mid { display: grid; }
 .mid > * { grid-area: 1 / 1; justify-self: center; }
 .fade-enter-active, .fade-leave-active { transition: opacity .2s; }

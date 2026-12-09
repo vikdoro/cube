@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { isReadonly, isRef } from 'vue'
 import source from './useRoll.ts?raw'
 import { slides } from '../roll/geometry'
-import { firstGame, MOVES, newGame, randomRolls, roll, scrambled, solved, type Game } from '../roll/model'
+import { follow, nextRoll, planRoll, progress, type Hint } from '../roll/hints'
+import { firstGame, MOVE_IDS, MOVES, newGame, randomRolls, roll, scrambled, solved, stepBack, type Game, type MoveId } from '../roll/model'
 import { readSaved, ROLL_KEY, VERSION } from '../roll/save'
 import { createRoll, useRoll } from './useRoll'
 
@@ -257,6 +258,246 @@ describe('the Hints setting (feature 7)', () => {
   it('is the one place Hints changes, ready for the hint (feature 8) and the event (feature 10)', () => {
     expect(source).toMatch(/function setHints\(on: boolean\)/)
     expect(source.match(/hints\.value = /g)).toHaveLength(1)
+  })
+})
+
+describe('the hint (feature 8)', () => {
+  /** A plain copy of the hint handed out, to compare with the planner's. */
+  const plainHint = (h: Hint | null): Hint | null => h && JSON.parse(JSON.stringify(h))
+  // the first scramble with its step 1 rolls made: every white on top, so the plan is step 2's routines
+  const whiteUp = (): Game => planRoll(firstGame())!.steps.reduce((g, s) => roll(g, s.move), firstGame())
+  // one roll from solved (not solved)
+  const nearlySolved = (): Game => newGame(['c1+'])
+
+  describe('planned', () => {
+    it('on load when Hints is on and the board is not solved: the planner\'s hint for the saved board', () => {
+      const game = roll(roll(firstGame(), 'r0+'), 'c1-')
+      storage({ [ROLL_KEY]: stored(game, true) })
+      expect(plainHint(createRoll().hint.value)).toEqual(planRoll(game))
+      expect(createRoll().hint.value).not.toBeNull()
+    })
+
+    it('not on load with Hints off, or with the board solved', () => {
+      storage({ [ROLL_KEY]: stored(firstGame(), false) })
+      expect(createRoll().hint.value).toBeNull()
+      storage({ [ROLL_KEY]: stored(solvedGame(), true) })
+      expect(createRoll().hint.value).toBeNull()
+      storage({ [ROLL_KEY]: stored(newGame([]), true) })
+      expect(createRoll().hint.value).toBeNull()
+      storage()
+      expect(createRoll().hint.value).toBeNull()
+    })
+
+    it('is handed out read-only', () => {
+      storage({ [ROLL_KEY]: stored(firstGame(), true) })
+      const r = createRoll()
+      expect(isRef(r.hint)).toBe(true)
+      expect(isReadonly(r.hint)).toBe(true)
+    })
+
+    it('is never saved: the save holds the game and the setting only, and a reload plans again', () => {
+      const { items } = storage({ [ROLL_KEY]: stored(firstGame(), true) })
+      const r = createRoll()
+      r.next()
+      r.roll('r0+')
+      expect(Object.keys(JSON.parse(items[ROLL_KEY])).sort()).toEqual(['game', 'hints', 'v'])
+      expect(JSON.stringify(JSON.parse(items[ROLL_KEY]).game)).not.toMatch(/steps|routines|pieces/)
+      const again = createRoll()
+      expect(plainHint(again.hint.value)).toEqual(planRoll(again.game.value))
+    })
+
+    it('when Hints is turned on, for the board as it is; turning it off drops it', () => {
+      storage()
+      const r = createRoll()
+      r.roll('r0+')
+      expect(r.hint.value).toBeNull()
+      r.setHints(true)
+      expect(plainHint(r.hint.value)).toEqual(planRoll(r.game.value))
+      r.setHints(false)
+      expect(r.hint.value).toBeNull()
+      r.roll('c1-')
+      expect(r.hint.value).toBeNull()
+    })
+
+    it('not when Hints is turned on with the board solved', () => {
+      storage({ [ROLL_KEY]: stored(solvedGame(), false) })
+      const r = createRoll()
+      r.setHints(true)
+      expect(r.hint.value).toBeNull()
+    })
+
+    it('with a new scramble while Hints is on, and not while it is off', () => {
+      storage({ [ROLL_KEY]: stored(solvedGame(), true) })
+      const r = createRoll()
+      vi.spyOn(Math, 'random').mockImplementation(seeded(5))
+      r.scramble()
+      expect(plainHint(r.hint.value)).toEqual(planRoll(scrambled(seeded(5))))
+      storage({ [ROLL_KEY]: stored(solvedGame(), false) })
+      const off = createRoll()
+      off.scramble()
+      expect(off.hint.value).toBeNull()
+    })
+  })
+
+  describe('Next', () => {
+    it('makes the hinted roll, as a hand roll would: the board, the slide, the save and the hint move on', () => {
+      const { items, writes } = storage({ [ROLL_KEY]: stored(firstGame(), true) })
+      const r = createRoll()
+      const before = r.game.value, h = plainHint(r.hint.value)!, id = nextRoll(h)!
+      r.next()
+      expect(plain(r.game.value)).toEqual(roll(firstGame(), id))
+      expect(r.slides.value).toEqual(slides(before, id))
+      expect(writes.map(([k]) => k)).toEqual([ROLL_KEY])
+      expect(readSaved(JSON.parse(items[ROLL_KEY]))).toEqual({ game: roll(firstGame(), id), hints: true })
+      expect(plainHint(r.hint.value)).toEqual(follow(h, r.game.value, id))
+    })
+
+    it('does nothing, and writes nothing, without a hint (Hints off, or solved)', () => {
+      const off = storage()
+      const r = createRoll()
+      r.next()
+      expect(plain(r.game.value)).toEqual(firstGame())
+      expect(off.writes).toEqual([])
+      const done = storage({ [ROLL_KEY]: stored(solvedGame(), true) })
+      const s = createRoll()
+      const before = s.game.value
+      s.next()
+      expect(s.game.value).toBe(before)
+      expect(done.writes).toEqual([])
+    })
+
+    it('pressed until the hint goes always ends solved: the first scramble and 20 random ones', () => {
+      const boards = [firstGame(), ...Array.from({ length: 20 }, (_, i) => scrambled(seeded(100 + i)))]
+      for (const [i, board] of boards.entries()) {
+        storage({ [ROLL_KEY]: stored(board, true) })
+        const r = createRoll()
+        let presses = 0
+        while (r.hint.value && presses < 300) { r.next(); presses++ }
+        expect(r.hint.value, `board ${i}`).toBeNull()
+        expect(solved(r.game.value), `board ${i}`).toBe(true)
+        expect(r.game.value.won, `board ${i}`).toBe(true)
+        expect(r.game.value.hist, `board ${i}`).toHaveLength(presses)
+      }
+    })
+  })
+
+  describe('kept in step with the rolls', () => {
+    it('a hand roll on the plan moves the progress on, exactly as Next would', () => {
+      storage({ [ROLL_KEY]: stored(firstGame(), true) })
+      const r = createRoll()
+      const h = plainHint(r.hint.value)!, id = nextRoll(h)!
+      r.roll(id)
+      expect(plainHint(r.hint.value)).toEqual(follow(h, r.game.value, id))
+      expect(progress(r.hint.value!).done).toBe(progress(h).done + 1)
+    })
+
+    it('a roll off the plan mid-routine shows the roll that takes it back', () => {
+      storage({ [ROLL_KEY]: stored(whiteUp(), true) })
+      const r = createRoll()
+      expect(r.hint.value?.routines, 'step 2: routines planned').not.toBeNull()
+      r.next()
+      const h = plainHint(r.hint.value)!
+      const off = MOVE_IDS.find(id => id !== nextRoll(h) && id !== MOVES[h.steps[h.pos - 1].move].inv)!
+      r.roll(off)
+      expect(nextRoll(r.hint.value)).toBe(MOVES[off].inv)
+      expect(progress(r.hint.value!).back).toBe(true)
+      expect(progress(r.hint.value!).done).toBe(progress(h).done)
+      r.next()   // the take-back: back where it was
+      expect(plainHint(r.hint.value)?.steps.filter(s => !s.back)).toEqual(h.steps.filter(s => !s.back))
+      expect(nextRoll(r.hint.value)).toBe(nextRoll(h))
+    })
+
+    it('follows every roll the planner\'s way, and is there exactly while the board is not solved', () => {
+      storage({ [ROLL_KEY]: stored(firstGame(), true) })
+      const r = createRoll()
+      const random = seeded(42)
+      for (let i = 0; i < 60; i++) {
+        const h = plainHint(r.hint.value)
+        // mostly the hinted roll, sometimes a random one
+        const id: MoveId = h && random() < 0.7 ? nextRoll(h)! : MOVE_IDS[Math.floor(random() * MOVE_IDS.length)]
+        r.roll(id)
+        const want = h ? follow(h, r.game.value, id) : planRoll(r.game.value)
+        expect(plainHint(r.hint.value), `roll ${i}`).toEqual(want)
+        expect(r.hint.value === null, `roll ${i}`).toBe(solved(r.game.value))
+      }
+    })
+
+    it('goes on the roll that solves the board', () => {
+      storage({ [ROLL_KEY]: stored(nearlySolved(), true) })
+      const r = createRoll()
+      expect(nextRoll(r.hint.value)).toBe('c1-')
+      r.roll('c1-')
+      expect(solved(r.game.value)).toBe(true)
+      expect(r.hint.value).toBeNull()
+    })
+
+    it('comes back, planned, when a roll is made on the solved board with Hints on', () => {
+      storage({ [ROLL_KEY]: stored(solvedGame(), true) })
+      const r = createRoll()
+      r.roll('r0+')
+      expect(plainHint(r.hint.value)).toEqual(planRoll(r.game.value))
+      expect(nextRoll(r.hint.value)).toBe('r0-')
+    })
+  })
+
+  describe('stepping back', () => {
+    it('takes back the last roll: the board, the slide and the save, and the plan steps back with it', () => {
+      const { items, writes } = storage({ [ROLL_KEY]: stored(firstGame(), true) })
+      const r = createRoll()
+      const h = plainHint(r.hint.value)!
+      r.next()
+      const after = r.game.value
+      writes.length = 0
+      r.stepBack()
+      const back = MOVES[after.hist[after.hist.length - 1]].inv
+      expect(plain(r.game.value)).toEqual(stepBack(plain(after)))
+      expect(plain(r.game.value)).toEqual(firstGame())
+      expect(r.slides.value).toEqual(slides(after, back))
+      expect(writes.map(([k]) => k)).toEqual([ROLL_KEY])
+      expect(readSaved(JSON.parse(items[ROLL_KEY]))).toEqual({ game: firstGame(), hints: true })
+      expect(plainHint(r.hint.value)).toEqual(h)
+    })
+
+    it('keeps the plan in step mid-routine too, and takes an off-plan roll back off the plan', () => {
+      storage({ [ROLL_KEY]: stored(whiteUp(), true) })
+      const r = createRoll()
+      r.next()
+      r.next()
+      const h = plainHint(r.hint.value)!
+      const off = MOVE_IDS.find(id => id !== nextRoll(h) && id !== MOVES[h.steps[h.pos - 1].move].inv)!
+      r.roll(off)
+      r.stepBack()
+      expect(nextRoll(r.hint.value)).toBe(nextRoll(h))
+      expect(progress(r.hint.value!)).toEqual(progress(h))
+    })
+
+    it('from the solved board brings the hint back, planned, while Hints is on', () => {
+      storage({ [ROLL_KEY]: stored(solvedGame(), true) })
+      const r = createRoll()
+      expect(r.hint.value).toBeNull()
+      r.stepBack()
+      expect(solved(r.game.value)).toBe(false)
+      expect(plainHint(r.hint.value)).toEqual(planRoll(r.game.value))
+    })
+
+    it('does nothing, and writes nothing, with no roll since the scramble', () => {
+      const { writes } = storage({ [ROLL_KEY]: stored(firstGame(), true) })
+      const r = createRoll()
+      const before = r.game.value, h = r.hint.value
+      r.stepBack()
+      expect(r.game.value).toBe(before)
+      expect(r.hint.value).toBe(h)
+      expect(writes).toEqual([])
+    })
+
+    it('leaves the hint off with Hints off', () => {
+      storage()
+      const r = createRoll()
+      r.roll('r0+')
+      r.stepBack()
+      expect(plain(r.game.value)).toEqual(firstGame())
+      expect(r.hint.value).toBeNull()
+    })
   })
 })
 
