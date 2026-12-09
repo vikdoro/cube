@@ -5,12 +5,13 @@ import { MOVE_IDS } from './model'
 
 /*
  * The keyboard's pure part: what each key means in each state, and the listener (on a fake target, as there is no
- * DOM environment). Spec: docs/milestones/02-tadaroll/09-keyboard.md.
+ * DOM environment). Specs: docs/milestones/02-tadaroll/09-keyboard.md, docs/milestones/03-menu-and-plainer-hints/
+ * 03-esc-for-the-menu.md (Esc for the menu; `?` means nothing).
  */
 
 const key = (k: string, mods: Partial<Key> = {}): Key =>
   ({ key: k, shiftKey: false, metaKey: false, ctrlKey: false, altKey: false, repeat: false, ...mods })
-const state = (s: Partial<KeyState> = {}): KeyState => ({ selected: 0, shown: true, sheet: false, onButton: false, ...s })
+const state = (s: Partial<KeyState> = {}): KeyState => ({ selected: 0, shown: true, menu: false, onButton: false, ...s })
 
 describe('moving the outline', () => {
   it('goes one cell each way on the 2×2, wrapping round the edge as the board does', () => {
@@ -93,34 +94,50 @@ describe('what a key means', () => {
     expect(keyAction(key('ArrowRight'), onButton)).toEqual({ type: 'select', cell: 1 })
     expect(keyAction(key('n'), onButton)).toEqual({ type: 'next' })
     expect(keyAction(key('z', { ctrlKey: true }), onButton)).toEqual({ type: 'back' })
-    expect(keyAction(key('?', { shiftKey: true }), onButton)).toEqual({ type: 'help' })
+    expect(keyAction(key('Escape'), onButton)).toEqual({ type: 'menu' })
   })
 
-  it('? opens the sheet, with or without Shift (it depends on the layout), but not when held down', () => {
-    expect(keyAction(key('?', { shiftKey: true }), state())).toEqual({ type: 'help' })
-    expect(keyAction(key('?'), state({ shown: false }))).toEqual({ type: 'help' })
-    expect(keyAction(key('?', { shiftKey: true, repeat: true }), state())).toBeNull()
+  it('Esc opens the menu and closes it, wherever focus is and whether or not the outline shows', () => {
+    expect(keyAction(key('Escape'), state())).toEqual({ type: 'menu' })
+    expect(keyAction(key('Escape'), state({ shown: false }))).toEqual({ type: 'menu' })
+    expect(keyAction(key('Escape'), state({ menu: true }))).toEqual({ type: 'menu' })
+    expect(keyAction(key('Escape'), state({ menu: true, onButton: true }))).toEqual({ type: 'menu' })
+    // Shift is no modifier here, as for `?` before it
+    expect(keyAction(key('Escape', { shiftKey: true }), state())).toEqual({ type: 'menu' })
   })
 
-  it('while the sheet is open only ? acts (it closes the sheet); Esc is the sheet\'s own', () => {
-    const open = state({ sheet: true })
-    expect(keyAction(key('?', { shiftKey: true }), open)).toEqual({ type: 'help' })
+  it('Esc held down acts once: the repeats mean nothing, so the menu doesn\'t flicker', () => {
+    expect(keyAction(key('Escape', { repeat: true }), state())).toBeNull()
+    expect(keyAction(key('Escape', { repeat: true }), state({ menu: true }))).toBeNull()
+  })
+
+  it('? means nothing now, with or without Shift, the menu open or closed', () => {
+    for (const s of [state(), state({ menu: true }), state({ onButton: true }), state({ shown: false })]) {
+      expect(keyAction(key('?'), s), JSON.stringify(s)).toBeNull()
+      expect(keyAction(key('?', { shiftKey: true }), s), JSON.stringify(s)).toBeNull()
+    }
+  })
+
+  it('while the menu is open only Esc acts (it closes the menu)', () => {
+    const open = state({ menu: true })
+    expect(keyAction(key('Escape'), open)).toEqual({ type: 'menu' })
     const others = [key('ArrowRight'), key('ArrowRight', { shiftKey: true }), key('z', { metaKey: true }), key('z', { ctrlKey: true }),
-      key('n'), key('Enter'), key('Escape'), key(' ')]
+      key('n'), key('N'), key('Enter'), key('?', { shiftKey: true }), key(' ')]
     for (const k of others) expect(keyAction(k, open), JSON.stringify(k)).toBeNull()
-    expect(keyAction(key('ArrowDown'), state({ sheet: true, shown: false }))).toBeNull()
+    expect(keyAction(key('ArrowDown'), state({ menu: true, shown: false }))).toBeNull()
   })
 
-  it('Esc, Space and other keys mean nothing, so the browser keeps them', () => {
-    for (const k of ['Escape', ' ', 'Tab', 'a', 'x', 'r', 'Backspace', '1']) expect(keyAction(key(k), state()), k).toBeNull()
+  it('Space and other keys mean nothing, so the browser keeps them', () => {
+    for (const k of [' ', 'Tab', 'a', 'x', 'r', 'Backspace', '1', '?']) expect(keyAction(key(k), state()), k).toBeNull()
   })
 
   it('leaves the browser\'s own shortcuts alone: ⌘, Ctrl or ⌥ with anything but Z', () => {
     for (const mods of [{ metaKey: true }, { ctrlKey: true }, { altKey: true }]) {
-      for (const k of ['ArrowRight', 'ArrowUp', 'n', 'Enter', '?', 'r']) {
+      for (const k of ['ArrowRight', 'ArrowUp', 'n', 'Enter', 'Escape', 'r']) {
         expect(keyAction(key(k, mods), state()), `${JSON.stringify(mods)} ${k}`).toBeNull()
         expect(keyAction(key(k, { ...mods, shiftKey: true }), state()), `${JSON.stringify(mods)} shift ${k}`).toBeNull()
       }
+      expect(keyAction(key('Escape', mods), state({ menu: true })), `${JSON.stringify(mods)} Escape, menu open`).toBeNull()
     }
   })
 })
@@ -163,16 +180,16 @@ describe('listening', () => {
     const t = fakeTarget()
     const actions: KeyAction[] = []
     const onPointer = vi.fn()
-    const st = { selected: 0, shown: true, sheet: false, ...s }
+    const st = { selected: 0, shown: true, menu: false, ...s }
     const detach = attachKeys({ target: t.target, state: () => st, onAction: a => actions.push(a), onPointer })
     return { ...t, actions, onPointer, st, detach }
   }
 
   it('reports what each key means and keeps it from the browser (no scrolling, no browser undo)', () => {
     const { fire, actions } = setup()
-    const events = [keydown('ArrowRight', { shiftKey: true }), keydown('z', { metaKey: true }), keydown('ArrowDown'), keydown('n'), keydown('Enter'), keydown('?', { shiftKey: true })]
+    const events = [keydown('ArrowRight', { shiftKey: true }), keydown('z', { metaKey: true }), keydown('ArrowDown'), keydown('n'), keydown('Enter'), keydown('Escape')]
     for (const e of events) fire('keydown', e)
-    expect(actions).toEqual([{ type: 'roll', id: 'r0+' }, { type: 'back' }, { type: 'select', cell: 2 }, { type: 'next' }, { type: 'scramble' }, { type: 'help' }])
+    expect(actions).toEqual([{ type: 'roll', id: 'r0+' }, { type: 'back' }, { type: 'select', cell: 2 }, { type: 'next' }, { type: 'scramble' }, { type: 'menu' }])
     for (const e of events) expect(e.preventDefault).toHaveBeenCalledOnce()
   })
 
@@ -181,18 +198,17 @@ describe('listening', () => {
     fire('keydown', keydown('ArrowRight'))
     st.selected = 1
     fire('keydown', keydown('ArrowRight'))
-    st.sheet = true
+    st.menu = true
     fire('keydown', keydown('ArrowRight'))
     expect(actions).toEqual([{ type: 'select', cell: 1 }, { type: 'select', cell: 0 }])
   })
 
   it('leaves keys that mean nothing to the browser', () => {
-    const { fire, actions } = setup({ sheet: true })
-    const e = keydown('ArrowRight')
-    fire('keydown', e)
-    fire('keydown', keydown('Escape'))
+    const { fire, actions } = setup({ menu: true })
+    const e = keydown('ArrowRight'), q = keydown('?', { shiftKey: true }), held = keydown('Escape', { repeat: true })
+    for (const ev of [e, q, held]) fire('keydown', ev)
     expect(actions).toEqual([])
-    expect(e.preventDefault).not.toHaveBeenCalled()
+    for (const ev of [e, q, held]) expect(ev.preventDefault).not.toHaveBeenCalled()
   })
 
   it('leaves Enter to a focused button, and every key to a field being typed in', () => {
@@ -201,7 +217,7 @@ describe('listening', () => {
     fire('keydown', enter)
     expect(enter.preventDefault).not.toHaveBeenCalled()
     fire('keydown', keydown('n', {}, { tagName: 'BUTTON' }))
-    for (const k of ['ArrowRight', 'n', 'Enter', '?']) fire('keydown', keydown(k, {}, { tagName: 'INPUT' }))
+    for (const k of ['ArrowRight', 'n', 'Enter', 'Escape']) fire('keydown', keydown(k, {}, { tagName: 'INPUT' }))
     expect(actions).toEqual([{ type: 'next' }])
   })
 
@@ -226,5 +242,11 @@ describe('listening', () => {
   it('is pure: no Vue, and the document only as the default target', () => {
     expect(source).not.toMatch(/from 'vue'/)
     expect(source).not.toMatch(/window\./)
+  })
+
+  it('names the menu as what it is: no help action and no sheet left', () => {
+    expect(source).not.toMatch(/\bhelp\b|\bsheet\b/i)
+    expect(source).toMatch(/\{ type: 'menu' \}/)
+    expect(source).toMatch(/\bmenu: boolean\b/)
   })
 })

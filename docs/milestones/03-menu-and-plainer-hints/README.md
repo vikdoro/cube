@@ -41,7 +41,7 @@ Depends on: none.
 
 ## 3. Esc for the menu
 
-Status: todo
+Status: done
 
 Esc opens the menu and closes it; the `?` key no longer does anything, and the other keys (arrows, Shift+arrow,
 ⌘Z / Ctrl+Z, N, Enter) do nothing while the menu is open.

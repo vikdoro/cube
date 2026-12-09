@@ -253,6 +253,12 @@ describe('the keyboard (feature 9)', () => {
     expect(appSource).toMatch(/<RollBoard\b[^>]*:selected="[^"]+"/)
   })
 
+  it('says in its keys list that Esc opens and closes the menu, and no longer `?` (milestone 3, feature 3)', () => {
+    const top = appSource.split('</script>')[0]
+    expect(top).toMatch(/Esc opens and closes the menu/)
+    expect(top).not.toMatch(/\? opens/)
+  })
+
   it('adds no Undo button: ⌘Z / Ctrl+Z is the only way to step back', async () => {
     const html = await render(roll(saved, 'r0+'))
     expect(html).not.toMatch(/Undo|Step back/i)

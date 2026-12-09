@@ -5,7 +5,7 @@
 // middle slot the two buttons take turns in. The arrow and the frame are drawn on the board itself. The two lines in the
 // bar open the menu, which lives in the bar and covers the stage (made inert behind it); whether it is open is the app's
 // (`menu`), as it is screen state, not game state. The keyboard (arrows move a thin white outline on a cell, Shift+arrow
-// rolls its line, ⌘Z / Ctrl+Z steps back, N, Enter, ? opens and closes the menu) listens on the document while the app is
+// rolls its line, ⌘Z / Ctrl+Z steps back, N, Enter, Esc opens and closes the menu) listens on the document while the app is
 // mounted; the outline shows once an arrow is used and hides on a touch or click.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import HintProgress from './components/HintProgress.vue'
