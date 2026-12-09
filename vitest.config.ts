@@ -6,5 +6,7 @@ export default defineConfig({
   plugins: [vue()],
   test: {
     include: ['src/**/*.test.ts'],
+    // let style.css through (Vitest empties CSS by default, `?raw` included) so `style.test.ts` can read its rules
+    css: { include: [/\/src\/style\.css/] },
   },
 })

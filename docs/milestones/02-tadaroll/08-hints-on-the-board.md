@@ -266,8 +266,7 @@ column (5): 14 Nexts in all. Step 1 shows two stage dots (it doesn't know yet ho
 
 - After a solve, rolling on with Hints on plans again (chosen, for the one simple rule); the prototype showed no hint
   until the next scramble. Easy to switch: only the "no hint" branch of the helper.
-- The Scramble pill's pressed shade has no effect (`.roundbtn.go` outranks `.roundbtn:active`). Left alone here;
-  Next doesn't have the problem. A one-line fix (`.roundbtn.go:active { … }`) could go with feature 9 or a finding.
+- The Scramble pill's pressed shade had no effect; fixed 2026-12-09 by `.roundbtn.go:active` (spec 06, "Changes").
 - `stepBack()` lands here, unused on screen, so feature 9 only wires ⌘Z / Ctrl+Z to it.
 
 ## Changes

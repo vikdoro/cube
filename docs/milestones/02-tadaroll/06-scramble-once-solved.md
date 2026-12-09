@@ -70,6 +70,10 @@ deals a new full random scramble, saves it, and the button goes. At any other ti
     its global `button { font: inherit; cursor: pointer }` gave it)
   - `.roundbtn:active { background: var(--fill-press); }`
   - `.roundbtn.go { background: var(--accent); color: #fff; }` (`--accent` is `#0a84ff`)
+  - `.roundbtn.go:active { background: color-mix(in srgb, var(--accent) 80%, #000); }`, right after `.go`: pressed,
+    the blue pill darkens (about `#0869cc`). Without it `.go` (same specificity, later) hides `.roundbtn:active`, so
+    the pill never looked pressed. Derived from `--accent`, no new token (the theme is dark only); it eases in with
+    the existing `background-color .2s`. Next (no `.go`) keeps `--fill-press`.
   - `.roundbtn.pill { position: relative; width: auto; height: 38px; align-self: center; border-radius: 19px;
     padding: 0 16px 0 13px; display: flex; align-items: center; gap: 7px; font-weight: 500; font-size: 15px;
     letter-spacing: .01em; }`
@@ -128,6 +132,8 @@ export interface RollPlayer {
   The `.row`, `.mid`, `.mid > *` and fade rules (with the reduced-motion one) in its scoped style; update the top
   comment.
 - `src/style.css`: the round button block above.
+- `vitest.config.ts`: `test.css.include` lets `src/style.css` through, so `src/style.test.ts` reads it as text (other
+  CSS stays emptied).
 - `src/text.ts`: `SCRAMBLE = 'Scramble'` (added, so the tests compile).
 - `docs/log.md`: one line at the top (date, what changed, PR link or "(PR to follow)").
 
@@ -142,6 +148,8 @@ Decisions:
   test, and the icon's markup stays out of the app shell.
 - **Round button styles global** in `style.css`: feature 8's Next is a `.roundbtn` too.
 - **44px hit area** with an invisible `::after`: the 38px pill is under Apple's 44pt; the look the user accepted stays.
+- **Pressed blue pill darkens** (`color-mix` of `--accent` with 20% black) rather than dimming its opacity: opacity is
+  the fade's, and a press that also faded would fight it.
 
 ## Test plan
 
@@ -161,8 +169,9 @@ Vitest, rendering to a string as the existing tests do (no DOM environment):
   render now re-imports `App.vue` after `vi.resetModules()`, so the shared game loads that render's save.
 - `src/text.ts`: `SCRAMBLE` is checked from the button test.
 
-CSS in `style.css` can't be read by the tests (Vitest empties CSS imports, `?raw` included), so the round button
-styles are checked by a grep in the acceptance criteria.
+- `src/style.test.ts`: reads `style.css` as text (let through in `vitest.config.ts`; Vitest empties other CSS) and
+  pins the `.roundbtn` rules in order, the `.go:active` rule exactly, and `:active`/`.go` unchanged. The rest of the
+  round button styles are checked by a grep in the acceptance criteria.
 
 The tests were checked against a throwaway build of this spec: all 169 tests pass, `npm run build` is clean. With the
 stubs, 12 fail (the scramble does nothing; the button is empty; the app has no row or button) and the rest pass;
@@ -170,12 +179,12 @@ stubs, 12 fail (the scramble does nothing; the button is empty; the app has no r
 
 ## Acceptance criteria
 
-- [ ] `npx vitest run src/composables/useRoll.test.ts src/components/ScrambleButton.test.ts src/App.test.ts` passes
+- [ ] `npx vitest run src/composables/useRoll.test.ts src/components/ScrambleButton.test.ts src/App.test.ts src/style.test.ts` passes
   without editing the tests.
 - [ ] `npm test` and `npm run build` pass.
 - [ ] No stub left in `useRoll.ts` or `ScrambleButton.vue`.
-- [ ] `grep -E '^\.roundbtn' src/style.css` shows the five rules above (`.roundbtn`, `:active`, `.go`, `.pill`,
-  `.pill::after`) with the values given.
+- [ ] `grep -E '^\.roundbtn' src/style.css` shows the six rules above (`.roundbtn`, `:active`, `.go`, `.go:active`,
+  `.pill`, `.pill::after`) with the values given.
 - [ ] `model.ts`, `hints.ts`, `save.ts`, `analytics.ts`, `main.ts`, `RollBoard.vue`, `package.json`,
   `wrangler.jsonc` are unchanged.
 - [ ] `docs/log.md` has its line.
@@ -189,9 +198,16 @@ By eye, with `npm run dev` and http://localhost:5173 (dev tools' device mode, iP
 - [ ] Solved: the blue pill with the shuffle icon and "Scramble" fades in, centred, about 60px under the board; the
   board doesn't move (compare its position before and after, e.g. with the element picker's box).
 - [ ] Rolling the solved board off solved: the button fades out; rolling back: it fades in.
+- [ ] Holding the pill down (mouse or touch): it turns a darker blue; let go and it scrambles. Next (Hints on, the
+  board unsolved) still goes grey (`--fill-press`) while held.
 - [ ] A press: the cubes glide to a new, unsolved board, the button fades out, nothing slides over the edges. A
   reload shows the same new board, no button.
 - [ ] The tap target is 44px tall (dev tools: hover the `::after`), the pill itself 38px; tapping just above or below
   the pill still scrambles.
 - [ ] Keyboard Tab reaches it only when shown; it gets the blue focus ring.
 - [ ] With "reduce motion" on (dev tools › Rendering › prefers-reduced-motion): it appears and goes without a fade.
+
+## Changes
+
+- 2026-12-09: The blue Scramble pill showed no pressed shade (`.roundbtn.go` hid `.roundbtn:active`); it now darkens
+  while held, through `.roundbtn.go:active`.
