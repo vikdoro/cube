@@ -4,9 +4,10 @@ A small puzzle on a 2×2 board of cubes, seen from above with their sides folded
 cube in it one place over; the one leaving an edge comes in at the other. The goal is every cube white side up and
 turned like the goal cube. It replaced the app's first version, a cube-solving teacher, whose last version is the git tag `tadacube-3x3`.
 
-Hints (on in the help sheet) show an arrow on the roll to make, a frame round the cubes it changes, a Next button that
-makes it, and the routine's progress. The keyboard works too: arrows move an outline, Shift+arrow rolls, ⌘Z / Ctrl+Z
-steps back.
+Hints (on in the help sheet) show an arrow on the roll to make, a Next button that makes it, and the routine's progress.
+A frame shows round the cubes a half or quarter spin changes, only in step 2; "Whites on top" has none. The keyboard
+works too: arrows move an outline, Shift+arrow rolls, ⌘Z / Ctrl+Z steps back, N makes the next hinted roll, Enter
+scrambles once solved, ? opens the help sheet and Esc closes it.
 
 Vue 3 (Composition API) + TypeScript + Vite + Vitest, deployed as static assets on Cloudflare Workers. No backend; the
 game and the Hints setting are saved in `localStorage`.

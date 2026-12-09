@@ -43,7 +43,8 @@ Plain words, terse, matching the house style. Sections, in this order:
 1. `# Tadaroll`, then a short paragraph: what it is (a small puzzle on a 2×2 board of cubes, seen from above with
    their sides folded out; dragging a row or column rolls every cube in it one place over, the one leaving an edge
    coming in at the other; the goal is every cube white side up and turned like the goal cube). Mention Hints (an
-   arrow, a frame, Next and the routine's progress) and the keyboard in a line each. One sentence of history: it
+   arrow, Next and the routine's progress, and a frame round the cubes a spin changes, with the words "only in step
+   2" and "Whites on top" has none) and the keyboard (arrows, Shift+arrow, ⌘Z / Ctrl+Z, N, Enter once solved, ?, Esc) in a line each. One sentence of history: it
    replaced the app's first version, a cube-solving teacher, whose last version is the git tag `tadacube-3x3`. Don't write "3×3" anywhere
    else, and don't write "Tadacube" (the test allows the 3×3 only inside the tag name).
 2. Stack line: Vue 3 (Composition API) + TypeScript + Vite + Vitest, static assets on Cloudflare Workers, no
@@ -101,17 +102,18 @@ when in doubt; the spec must match the code, not the prototype).
   - Analytics: Umami, cookieless, production builds with `VITE_UMAMI_WEBSITE_ID` only: `solved` (rolls bucket, Hints
     on), `scramble`, `hints` (on/off), and `visit-end` (rolls and visible time per visit, as buckets); see
     `docs/analytics.md`.
-  - Unit tests: the count of files and tests from the final `npm test` run (now 20 files with `src/docs.test.ts`;
+  - The Hints bullet words the frame as shown only in step 2 (while a half or quarter spin runs, round the cubes it
+    changes); step 1 ("Whites on top") has none. The words "only in step 2" appear in the bullet, as in the README.
+  - Unit tests: the count of files and tests from the final `npm test` run (21 files at the 2026-12-09 change;
     write the real numbers).
 - **Next up** (short, numbered; nothing here is approved work yet — say milestones come from `docs/plan.md`, which
   has none after milestone 2, and ideas from `docs/backlog.md`):
-  1. Make the hint's progress fit at 390×667 (see limits).
-  2. Keep a mouse pull up from closing the help sheet (see limits).
-  3. Move the Cloudflare project and domain to the Tadaroll name (backlog; ask first, it's deploy config).
-  4. Add a lint step.
+  1. Move the Cloudflare project and domain to the Tadaroll name (backlog; ask first, it's deploy config).
+  (No lint step: CLAUDE.md says not to invent one; "No lint step." stays as a known limit.)
 - **Known bugs and limits**:
-  - At 390×667 (iPhone SE) the hint's progress (the boxes under Next) can be cut off at the bottom of the screen.
-  - With a mouse, pulling the help sheet up (a drag upwards on its top) closes it; a pull up should do nothing.
+  - In real Safari on an iPhone SE the toolbars leave about 553px of height, so the hint's last boxes can still be cut
+    off by about 35px (the short-screen fix covers the 667px device-mode height only). Fixing it means letting the
+    board shrink on short screens, which needs Viktor's say (the board's look is out of scope).
   - Progress is per browser (`localStorage`); no accounts, no sync.
   - The `solved` event can be sent twice for one scramble: solve, roll off, reload, roll back on (accepted; see
     `docs/analytics.md`).
@@ -176,11 +178,20 @@ Docs only, plus `package.json` / `package-lock.json`. Decisions:
 - CLAUDE.md: the part before the first `##` says "Tadaroll is " and "2×2"; it names every module in `src/roll/` and
   `src/composables/`.
 - docs/spec.md: exactly the five sections in order; mentions Tadaroll, 2×2, roll, Scramble, Hints, Next, How to play,
-  Shift, localStorage, Umami, `docs/analytics.md`; the limits section names 390×667, the mouse and the help sheet; Out
-  of scope names `wrangler.jsonc`, dependencies, backend and `"Tadaroll"` (with the quotes).
+  Shift, localStorage, Umami, `docs/analytics.md`; neither the limits nor Next up names 390×667 or the mouse (both
+  fixed on this branch); Out of scope names `wrangler.jsonc`, dependencies, backend and `"Tadaroll"` (with the quotes).
 - docs/plan.md: milestone 2 `Status: done`; milestone 1 says "removed by milestone 2".
 
 Run before the change: 16 of 19 fail. The 3 that pass are the deploy config, no root engine docs, and the spec's section order (unchanged headings), which guard what must stay.
+
+Added 2026-12-09 (see Changes), in the same file: the README's Hints paragraph says "only in step 2" and "Whites on
+top" and no longer says "a frame round the cubes it changes"; its keyboard paragraph names Shift+arrow, ⌘Z, Ctrl+Z,
+N, Enter, ? and Esc; the spec's Hints bullet says "only in step 2"; Next up has no lint item and is numbered 1, 2, …
+from 1; the limits keep "No lint step." and add the Safari limit (Safari, iPhone SE, 553px, 35px, shrink, Viktor);
+the spec's unit-test line names the real number of test files (counted with `import.meta.glob`); the two component
+test headers no longer say tests can't read `style.css`; the log's top line keeps the PR #18 link and names the
+short screens, the help sheet, Scramble and the docs. The test count itself is the executor's to write, from the
+final `npm test` (an acceptance criterion, not a test).
 
 ## Acceptance criteria
 
@@ -194,3 +205,19 @@ Run before the change: 16 of 19 fail. The 3 that pass are the deploy config, no 
       fixed first scramble, drag rolls, ? opens "How to play", Hints on shows the arrow, frame, Next and progress,
       Shift+arrow rolls, ⌘Z steps back, solving shows Scramble.
 - [ ] Feature 11's status in `README.md` here and this spec's are `built`; a line is at the top of `docs/log.md`.
+- [ ] (2026-12-09 change) `docs/spec.md`'s "Unit tests: N files, M tests" matches the final `npm test` output exactly;
+      `git diff main -- src/components/ScrambleButton.test.ts src/components/NextButton.test.ts` shows only comment
+      lines; `docs/log.md` still has exactly one 2026-12-09 line for PR #18, now widened (not a second line).
+
+## Changes
+
+- 2026-12-09: Docs catch up with the `tadaroll-cleanup` branch (PR #18). `README.md`: the frame shows only in step 2
+  (round the cubes a half or quarter spin changes; "Whites on top" has none), and the keyboard line adds N (next
+  hinted roll), Enter (scramble once solved), ? (help sheet) and Esc (close it), as in `src/roll/keys.ts`.
+  `docs/spec.md`: the Hints bullet says the same about the frame; Next up drops "Add a lint step" (CLAUDE.md: don't
+  invent one) and is renumbered, "No lint step." stays a known limit; a new known limit: in real Safari on an iPhone
+  SE about 553px is left and the hint's last boxes can be cut off by about 35px, fixing it means letting the board
+  shrink (needs Viktor's say); the unit-test count is the final `npm test` run's. The header comments of
+  `src/components/ScrambleButton.test.ts` and `NextButton.test.ts` no longer say tests can't read `style.css`
+  (`src/style.test.ts` does, through `vitest.config.ts`'s `test.css.include`). `docs/log.md`'s top line covers the
+  whole branch. Tests: `src/docs.test.ts`.
