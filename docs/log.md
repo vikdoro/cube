@@ -2,6 +2,7 @@
 
 Newest first: date, what changed, link.
 
+- 2026-12-09: Added the keyboard: arrows move a thin white outline on the board (shown once an arrow is used, hidden on a touch or click), Shift+arrow rolls its row or column, ⌘Z / Ctrl+Z steps back, N makes the next hinted roll, Enter scrambles once solved, ? opens or closes the help sheet (PR to follow)
 - 2026-12-09: Added hints on the board: with Hints on, an arrow on the row or column to roll next, a thin blue frame round the cubes the current routine changes, a round Next button that makes the roll, and the stage dots, stage name and a box per roll under it; hand rolls and stepping back keep the plan in step (PR to follow)
 - 2026-12-09: Added the help sheet: a thin blue ? in the top bar opens "How to play" with the goal cube, one line and a Hints switch that saves the setting (closing the sheet when turned on); the sheet also closes on ✕, a tap outside, Esc or a pull down (PR to follow)
 - 2026-12-09: Added Scramble once solved: a small blue Scramble pill under the board when it is solved, which deals a new full scramble and saves it (PR to follow)

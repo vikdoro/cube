@@ -59,3 +59,10 @@ export const frameBox = (cell: number): { x: number; y: number; size: number; r:
   const { x, y } = centre(cell), round = (n: number) => Math.round(n * 1000) / 1000
   return { x: round(x - CUBE_WIDTH / 2), y: round(y - CUBE_WIDTH / 2), size: CUBE_WIDTH, r: round(CUBE_WIDTH * 0.12) }
 }
+
+/** The keyboard's outline round a cell (feature 9): the frame's box grown 0.6 each side. With its 0.8 stroke it reaches
+ *  1.0 outside the cube, exactly where the next cube's hint frame starts, so the two never overlap, and it stays on the board. */
+export const selBox = (cell: number): { x: number; y: number; size: number; r: number } => {
+  const f = frameBox(cell), round = (n: number) => Math.round(n * 1000) / 1000
+  return { x: round(f.x - 0.6), y: round(f.y - 0.6), size: round(f.size + 1.2), r: round(f.r + 0.6) }
+}

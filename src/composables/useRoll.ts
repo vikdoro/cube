@@ -10,9 +10,9 @@ import { loadRoll, saveRoll } from '../roll/save'
  * `scramble` deals a new full scramble and saves it; it guards itself, so the button and the keyboard can both call it.
  * `setHints` is the one place the Hints setting changes, and saves it. The hint lives here too, as every board change
  * passes through: with Hints on it exists exactly while the board is not solved, off it is null, and it is never saved
- * (a reload plans again). `next` makes the hinted roll; `stepBack` undoes the last roll (the keyboard is feature 9).
+ * (a reload plans again). `next` makes the hinted roll; `stepBack` undoes the last roll (only ⌘Z / Ctrl+Z reaches it, feature 9: no Undo button).
  * Specs: docs/milestones/02-tadaroll/04-roll-board-on-screen.md, 06-scramble-once-solved.md, 07-help-sheet.md,
- * 08-hints-on-the-board.md.
+ * 08-hints-on-the-board.md, 09-keyboard.md.
  */
 
 export interface RollPlayer {
@@ -25,7 +25,7 @@ export interface RollPlayer {
   roll: (id: MoveId) => void
   /** Makes the hinted roll (feature 8); does nothing without a hint. */
   next: () => void
-  /** Takes back the last roll since the scramble (feature 8; ⌘Z is feature 9); does nothing when there is none. */
+  /** Takes back the last roll since the scramble (feature 8; ⌘Z / Ctrl+Z is feature 9); does nothing when there is none. */
   stepBack: () => void
   /** Deals a new full scramble once the board is solved; does nothing before. */
   scramble: () => void

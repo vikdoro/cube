@@ -125,7 +125,7 @@ Depends on: 2, 6, 7.
 
 ## 9. Keyboard
 
-Status: todo
+Status: done
 
 A selected cube shown with an outline; arrow keys move it, Shift+arrow rolls its row or column, ⌘Z / Ctrl+Z steps
 back, N makes the next hinted roll, Enter scrambles once solved, ? opens the sheet and Esc closes it.

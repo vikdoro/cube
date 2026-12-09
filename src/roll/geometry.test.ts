@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import source from './geometry.ts?raw'
-import { arrowPath, centre, COLOUR_NAME, CUBE_WIDTH, frameBox, PITCH, sideColours, SIDES, slides } from './geometry'
+import { arrowPath, centre, COLOUR_NAME, CUBE_WIDTH, frameBox, PITCH, selBox, sideColours, SIDES, slides } from './geometry'
 import { firstGame, home, MOVE_IDS, MOVES, rolled, SOLVED, turned, type Board, type MoveId } from './model'
 
 const deepFreeze = <T>(o: T): T => {
@@ -101,6 +101,32 @@ describe('the hint on the board (feature 8)', () => {
       expect(box.size).toBeCloseTo(CUBE_WIDTH, 6)
       expect(box.r).toBeCloseTo(CUBE_WIDTH * 0.12, 6)
     }
+  })
+})
+
+describe('the keyboard\'s outline (feature 9)', () => {
+  it('sits round the cube, 0.6 outside its edge, with the frame\'s rounding grown to match', () => {
+    for (const cell of [0, 1, 2, 3]) {
+      const box = selBox(cell), frame = frameBox(cell), { x, y } = centre(cell)
+      expect(box.size).toBeCloseTo(CUBE_WIDTH + 1.2, 3)
+      expect(box.x + box.size / 2).toBeCloseTo(x, 3)
+      expect(box.y + box.size / 2).toBeCloseTo(y, 3)
+      expect(box.x).toBeCloseTo(frame.x - 0.6, 3)
+      expect(box.r).toBeCloseTo(frame.r + 0.6, 3)
+    }
+  })
+
+  it('drawn 0.8 wide, it stays on the board and clear of the hint\'s frame (1.4 wide) on the next cube', () => {
+    const half = 0.4, gap = PITCH - CUBE_WIDTH
+    for (const cell of [0, 1, 2, 3]) {
+      const box = selBox(cell)
+      expect(box.x - half).toBeGreaterThan(0)
+      expect(box.y - half).toBeGreaterThan(0)
+      expect(box.x + box.size + half).toBeLessThan(100)
+      expect(box.y + box.size + half).toBeLessThan(100)
+    }
+    // how far outside the cube the outline reaches, against where the next cube's frame starts
+    expect(0.6 + half).toBeLessThanOrEqual(gap - 0.7 + 1e-9)
   })
 })
 

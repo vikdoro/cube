@@ -3,7 +3,7 @@ import { renderToString } from 'vue/server-renderer'
 import { describe, expect, it } from 'vitest'
 import boardSource from './RollBoard.vue?raw'
 import cubeSource from './RollCube.vue?raw'
-import { arrowPath, centre, CUBE_WIDTH, frameBox, sideColours, SIDES, slides } from '../roll/geometry'
+import { arrowPath, centre, CUBE_WIDTH, frameBox, selBox, sideColours, SIDES, slides } from '../roll/geometry'
 import { firstGame, home, SOLVED, type Board } from '../roll/model'
 import { BOARD_LABEL } from '../text'
 import RollBoard from './RollBoard.vue'
@@ -157,5 +157,55 @@ describe('the hint on the board (feature 8)', () => {
     expect(cubes(hinted).map(c => c.tag)).toEqual(cubes(plain).map(c => c.tag))
     expect(hinted).not.toMatch(/\b(still|dim)\b|grayscale|opacity/)
     expect(boardSource).not.toMatch(/['".]still\b|\bdim\b|grayscale|opacity/)
+  })
+})
+
+describe('the keyboard\'s outline (feature 9)', () => {
+  const guideOf = (html: string) => html.match(/<svg[^>]*class="guide"[\s\S]*?<\/svg>/)?.[0] ?? ''
+  const num = (tag: string, k: string) => Number(tag.match(new RegExp(`\\s${k}="([-\\d.]+)"`))?.[1])
+  const selOf = (guide: string) => [...guide.matchAll(/<rect([^>]*class="sel"[^>]*)>/g)].map(m => m[1])
+
+  it('draws nothing while there is no selected cell (hidden)', async () => {
+    for (const extra of [{}, { selected: null }]) {
+      const html = await renderBoard(firstGame(), extra)
+      expect(html).not.toContain('<svg')
+      expect(html).not.toContain('class="sel"')
+    }
+  })
+
+  it('draws a thin white outline round the selected cell, over the board and out of the way of the finger', async () => {
+    for (const cell of [0, 1, 2, 3]) {
+      const html = await renderBoard(firstGame(), { selected: cell })
+      const guide = guideOf(html)
+      expect(guide, String(cell)).not.toBe('')
+      expect(html.indexOf(guide)).toBeGreaterThan(html.lastIndexOf('data-p="3"'))
+      const rects = selOf(guide)
+      expect(rects).toHaveLength(1)
+      const box = selBox(cell), r = rects[0]
+      expect(num(r, 'x')).toBeCloseTo(box.x, 3)
+      expect(num(r, 'y')).toBeCloseTo(box.y, 3)
+      expect(num(r, 'width')).toBeCloseTo(box.size, 3)
+      expect(num(r, 'height')).toBeCloseTo(box.size, 3)
+      expect(num(r, 'rx')).toBeCloseTo(box.r, 3)
+      expect(r).toContain('fill="none"')
+      expect(r).toContain('stroke="var(--fg)"')
+      expect(num(r, 'stroke-width')).toBe(0.8)
+      expect(guide).not.toContain('<path')
+    }
+  })
+
+  it('draws it with the hint: after the frame, under the arrow, both as before', async () => {
+    const withSel = guideOf(await renderBoard(firstGame(), { arrow: 'c1-', frame: [1, 3], selected: 3 }))
+    const without = guideOf(await renderBoard(firstGame(), { arrow: 'c1-', frame: [1, 3] }))
+    expect(withSel.replace(/<rect[^>]*class="sel"[^>]*>(<\/rect>)?/, '')).toBe(without)
+    const sel = withSel.indexOf('class="sel"')
+    expect(sel).toBeGreaterThan(withSel.lastIndexOf('stroke="var(--accent)" stroke-width="1.4"'))
+    expect(sel).toBeLessThan(withSel.indexOf('<path'))
+  })
+
+  it('leaves the cubes as they are', async () => {
+    const plain = await renderBoard(firstGame())
+    const sel = await renderBoard(firstGame(), { selected: 2 })
+    expect(cubes(sel).map(c => c.tag)).toEqual(cubes(plain).map(c => c.tag))
   })
 })

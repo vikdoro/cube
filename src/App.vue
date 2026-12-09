@@ -3,20 +3,27 @@
 // the board goes in `.under`, out of the flow so it never moves the board: the Scramble button once the board is solved,
 // or with Hints on and the board not solved Next (which makes the hinted roll) and the hint's progress, in a row whose
 // middle slot the two buttons take turns in. The arrow and the frame are drawn on the board itself. The ? in the bar opens the
-// help sheet; whether it is open is the app's (`help`), as it is screen state, not game state.
-import { computed, ref } from 'vue'
+// help sheet; whether it is open is the app's (`help`), as it is screen state, not game state. The keyboard (arrows move
+// a thin white outline on a cell, Shift+arrow rolls its line, ⌘Z / Ctrl+Z steps back, N, Enter, ?) listens on the document
+// while the app is mounted; the outline shows once an arrow is used and hides on a touch or click.
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import HelpSheet from './components/HelpSheet.vue'
 import HintProgress from './components/HintProgress.vue'
 import NextButton from './components/NextButton.vue'
 import RollBoard from './components/RollBoard.vue'
 import ScrambleButton from './components/ScrambleButton.vue'
 import TopBar from './components/TopBar.vue'
+import { createKeys } from './composables/useKeys'
 import { useRoll } from './composables/useRoll'
 import { framed, nextRoll, progress } from './roll/hints'
 import { solved } from './roll/model'
 
 const { game, hints, hint, slides, roll, next, scramble, setHints } = useRoll()
 const help = ref(false)
+const { selected, attach } = createKeys(useRoll(), help)
+let detach: (() => void) | undefined
+onMounted(() => { detach = attach() })
+onBeforeUnmount(() => detach?.())
 // the board itself, not `game.won`: a saved home board with no rolls counts too
 const done = computed(() => solved(game.value))
 // the hint's roll (the arrow), the cubes its routine changes (the frame) and how far along it is
@@ -29,7 +36,7 @@ const steps = computed(() => hint.value && progress(hint.value))
   <div class="app">
     <TopBar @help="help = true" />
     <main class="stage"><div class="boardwrap">
-      <RollBoard :board="game" :slides="slides" :arrow="arrow" :frame="frame" @roll="roll" />
+      <RollBoard :board="game" :slides="slides" :arrow="arrow" :frame="frame" :selected="selected" @roll="roll" />
       <div class="under">
         <div class="row"><span class="mid">
           <Transition name="fade"><ScrambleButton v-if="done" @click="scramble" /></Transition>

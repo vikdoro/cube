@@ -217,3 +217,24 @@ describe('the hint on the board (feature 8)', () => {
     expect(appSource).toMatch(/<Transition name="fade"><HintProgress v-if="\w+" :progress="\w+" \/><\/Transition>/)
   })
 })
+
+describe('the keyboard (feature 9)', () => {
+  it('shows no outline when the page loads: only once a key is used', async () => {
+    const html = await render(saved, true)
+    expect(html).not.toContain('class="sel"')
+  })
+
+  it('wires the keys to the shared game and the sheet, listening only while mounted', () => {
+    expect(appSource).toMatch(/import \{ createKeys \} from '\.\/composables\/useKeys'/)
+    expect(appSource).toMatch(/createKeys\([^\n]*\bhelp\)/)
+    expect(appSource).toMatch(/onMounted\([\s\S]*\.attach\(\)|onMounted\([\s\S]*\battach\(\)/)
+    expect(appSource).toMatch(/onBeforeUnmount\(/)
+    expect(appSource).toMatch(/<RollBoard\b[^>]*:selected="[^"]+"/)
+  })
+
+  it('adds no Undo button: ⌘Z / Ctrl+Z is the only way to step back', async () => {
+    const html = await render(roll(saved, 'r0+'))
+    expect(html).not.toMatch(/Undo|Step back/i)
+    expect(appSource).not.toMatch(/stepBack\(\)|@click="stepBack"/)
+  })
+})
