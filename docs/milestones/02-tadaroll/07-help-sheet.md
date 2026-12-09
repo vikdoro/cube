@@ -196,7 +196,7 @@ the wiring is read from the `?raw` source):
 
 The tests were checked against a throwaway build of this spec: all 196 tests pass and `npm run build` is clean. With
 the stubs, 23 fail (TopBar 5, HelpSheet 7, BottomSheet 2, useRoll 5, App 4) and the rest pass; `vue-tsc -b` is clean.
-`src/roll/save.test.ts` has a timing test ("answers quickly from a cold start", under 100 ms) that can fail when the
+`src/roll/save.test.ts` has a timing test ("answers quickly from a cold start", under 500 ms; changed 2026-12-09, Viktor: 100 ms → 500 ms, it tripped under the parallel test run) that can fail when the
 machine is busy; it is not this feature's; rerun it alone if it trips.
 
 ## Acceptance criteria

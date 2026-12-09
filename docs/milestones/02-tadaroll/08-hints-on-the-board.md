@@ -182,7 +182,7 @@ Earlier features' tests are unchanged apart from new imports at the top of `geom
 
 The tests were checked against a throwaway build of this spec: all 241 pass and `npm run build` is clean. With the
 stubs, 37 fail (geometry 2, text 1, useRoll 15, RollBoard 3, NextButton 2, HintProgress 8, App 6), 204 pass, and
-`vue-tsc -b` is clean. `src/roll/save.test.ts` has a timing test (under 100 ms) that can trip on a busy machine; it is
+`vue-tsc -b` is clean. `src/roll/save.test.ts` has a timing test (under 500 ms; changed 2026-12-09, Viktor: 100 ms → 500 ms, it tripped under the parallel test run) that can trip on a busy machine; it is
 not this feature's; rerun it alone if it does.
 
 ## Acceptance criteria

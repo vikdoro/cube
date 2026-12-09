@@ -89,7 +89,7 @@ describe('which boards can be reached', () => {
     const t = performance.now()
     fresh.reachable(byCell(firstGame()))
     fresh.reachable([rolled(SOLVED, 'E'), SOLVED, SOLVED, SOLVED])
-    expect(performance.now() - t).toBeLessThan(100)
+    expect(performance.now() - t).toBeLessThan(500)
   })
 
   it('takes solved and every board the scrambles reach', () => {

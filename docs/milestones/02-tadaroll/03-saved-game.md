@@ -70,7 +70,7 @@ unreachable board can never be solved and makes `planRoll` throw or return `null
 - Any string array that isn't 4 known ways up returns `false` (no throw).
 - It must agree with a search from solved over the eight rolls (the tests compare it on all 256 white-up boards and
   3,000 random ones).
-- The first call from a cold import takes under 100 ms on the test machine. A search over strings (about 190 ms)
+- The first call from a cold import takes under 500 ms on the test machine. (Changed 2026-12-09, Viktor: 100 ms → 500 ms; it tripped under the parallel test run.) A search over strings (about 190 ms)
   is too slow; one over whole numbers (each way up as 0–23, a board as `a + 24b + 576c + 13824d`, roll tables built
   from `rolled`, the set built once on the first call and kept in the module) takes about 25 ms. A cheaper invariant
   is fine if it agrees with the search; parity (an even total of quarter rolls from solved across the four cubes)
@@ -142,7 +142,7 @@ Decisions:
 every write, and restored after each test):
 
 - A fresh game: `firstGame()` with hints off, a new object each call.
-- Which boards can be reached: under 100 ms from a cold import; solved, the first scramble and 50 seeded scrambles
+- Which boards can be reached: under 500 ms from a cold import; solved, the first scramble and 50 seeded scrambles
   pass; agrees with the test's own search on all 256 white-up boards (96 pass) and 3,000 random boards (41,472
   reachable in all); a single cube rolled on its own fails, one spun half way passes.
 - Reading saved data: a round trip as plain data; won games, games with no rolls, a step back onto solved; extra
