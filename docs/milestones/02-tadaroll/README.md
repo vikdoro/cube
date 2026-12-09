@@ -68,7 +68,7 @@ Depends on: 1, 3.
 
 ## 5. Remove the 3×3
 
-Status: todo
+Status: done
 
 Delete what Tadaroll no longer uses: the 3×3 board and its controls, the drills and Practice sheet, the method hint
 and step labels, `?debug`, the opening and its tests, the drill analytics events, and the `flatcube` dependency.
