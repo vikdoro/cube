@@ -68,6 +68,22 @@ describe('the app', () => {
     expect(appSource).toMatch(/\.boardwrap\s*\{[^}]*position:\s*relative/)
     expect(appSource).toMatch(/\.under\s*\{[^}]*position:\s*absolute[^}]*top:\s*100%/)
   })
+
+  // At 390×667 (iPhone SE) the hint's boxes were cut off at the bottom; 390×844 and taller keep the spacing above.
+  it('tightens the space under the board on short screens only, never the board', () => {
+    expect(appSource).toMatch(/\.stage\s*\{[^}]*padding-bottom:\s*56px/)
+    expect(appSource).toMatch(/\.boardwrap :deep\(\.board\)\s*\{\s*width:\s*min\(96%,\s*100cqh\)/)
+    expect(appSource).toMatch(/\.under\s*\{[^}]*padding-top:\s*24px/)
+    expect(appSource).toMatch(/\.row\s*\{[^}]*min-height:\s*72px/)
+    const short = appSource.indexOf('@media (max-height: 700px)')
+    expect(short).toBeGreaterThan(appSource.indexOf('@media (prefers-reduced-motion'))
+    // the last rule in the style, so it outranks the rules above it
+    const block = appSource.slice(short, appSource.indexOf('</style>'))
+    expect(block).toMatch(/\.under\s*\{\s*padding-top:\s*12px;?\s*\}/)
+    expect(block).toMatch(/\.row\s*\{\s*min-height:\s*60px;?\s*\}/)
+    expect(block.match(/\{/g)).toHaveLength(3)
+    expect(block).not.toMatch(/board|stage|cq[hw]/)
+  })
 })
 
 describe('Scramble once solved (feature 6)', () => {

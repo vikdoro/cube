@@ -20,14 +20,12 @@ Tadaroll is a small public puzzle game, mobile first: a 2×2 board of cubes, see
 
 Nothing here is approved work yet. Milestones come from `docs/plan.md`, which has none after milestone 2; ideas wait in `docs/backlog.md`. Smaller tasks:
 
-1. Make the hint's progress fit at 390×667 (see limits).
-2. Keep a mouse pull up from closing the help sheet (see limits).
-3. Move the Cloudflare project and domain to the Tadaroll name (in the backlog; ask first, it's deploy config).
-4. Add a lint step.
+1. Keep a mouse pull up from closing the help sheet (see limits).
+2. Move the Cloudflare project and domain to the Tadaroll name (in the backlog; ask first, it's deploy config).
+3. Add a lint step.
 
 ## Known bugs and limits
 
-- At 390×667 (iPhone SE) the hint's progress (the boxes under Next) can be cut off at the bottom of the screen.
 - With a mouse, pulling the help sheet up (a drag upwards on its top) closes it; a pull up should do nothing.
 - Progress is per browser (`localStorage`); no accounts, no sync.
 - The `solved` event can be sent twice for one scramble: solve, roll off, reload, roll back on (accepted; see `docs/analytics.md`).

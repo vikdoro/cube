@@ -106,7 +106,10 @@ describe('docs/spec.md', () => {
 
   it('lists the known limits from the build', () => {
     const limits = spec.split(/^## /m).find(s => s.startsWith('Known bugs and limits')) ?? ''
-    expect(limits).toMatch(/390×667/)
+    // the 390×667 fit is fixed (feature 8's change of 2026-12-09), so it is neither a limit nor a task
+    expect(limits).not.toMatch(/390×667/)
+    const next = spec.split(/^## /m).find(s => s.startsWith('Next up')) ?? ''
+    expect(next).not.toMatch(/390×667/)
     expect(limits).toMatch(/mouse/i)
     expect(limits).toMatch(/help sheet/i)
   })

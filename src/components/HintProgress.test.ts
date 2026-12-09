@@ -86,4 +86,17 @@ describe('the hint\'s progress', () => {
     expect(source).toMatch(/\.segs span\.now\s*\{[^}]*background:\s*var\(--accent\)[^}]*color:\s*#fff/)
     expect(source).toMatch(/\.segs span\.undo\s*\{[^}]*background:\s*var\(--orange\)[^}]*color:\s*#000/)
   })
+
+  // At 390×667 (iPhone SE) the boxes were cut off at the bottom; 390×844 and taller keep the look above.
+  it('tightens on short screens only, so the boxes stay in view at 390×667', () => {
+    expect(source).toMatch(/\.label\s*\{[^}]*margin-top:\s*-4px/)
+    const short = source.indexOf('@media (max-height: 700px)')
+    expect(short).toBeGreaterThan(source.indexOf('.segs span.undo'))
+    // the last rule in the style, so it outranks the rules above it
+    const block = source.slice(short, source.indexOf('</style>'))
+    expect(block).toMatch(/\.quiet\s*\{\s*gap:\s*6px;?\s*\}/)
+    expect(block).toMatch(/\.label\s*\{\s*margin-top:\s*-2px;?\s*\}/)
+    expect(block).toMatch(/\.segs span\s*\{\s*height:\s*34px;?\s*\}/)
+    expect(block.match(/\{/g)).toHaveLength(4)
+  })
 })
