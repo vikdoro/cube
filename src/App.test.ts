@@ -190,7 +190,7 @@ describe('the hint on the board (feature 8)', () => {
     expect(guide).toContain(`d="${arrowPath(nextRoll(h)!)}"`)
   })
 
-  it('shows Next in the middle slot under the board, and the progress under its row', async () => {
+  it('shows Next in the middle slot under the board, and the progress (dots, no boxes) under its row', async () => {
     const below = under(await render(saved, true))
     expect(below).toMatch(new RegExp(`^class="under"[^>]*><div class="row"[^>]*><span class="mid"[^>]*>(?:<!---->)*<button[^>]*aria-label="${NEXT_LABEL}"`))
     expect(below.match(/<button/g)).toHaveLength(1)
@@ -198,7 +198,8 @@ describe('the hint on the board (feature 8)', () => {
     const quiet = below.slice(below.indexOf('class="quiet"'))
     expect(below.indexOf('class="quiet"')).toBeGreaterThan(below.indexOf('</span></div>'))
     expect(quiet).toContain(STAGE_NAMES[progress(planRoll(saved)!).kind])
-    expect([...quiet.matchAll(/<span\b/g)]).toHaveLength(progress(planRoll(saved)!).rolls.length)
+    expect([...quiet.matchAll(/<i\b/g)]).toHaveLength(progress(planRoll(saved)!).stages)
+    expect(quiet).not.toMatch(/<span\b|class="segs"/)
   })
 
   it('names the routine while one runs', async () => {

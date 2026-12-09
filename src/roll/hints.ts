@@ -24,7 +24,7 @@ export interface Hint {
   pieces: readonly number[]            // the cubes the current routine changes; [] in step 1
 }
 export interface Spins { cost: number; path: Routine[] }
-export interface Progress { stage: number; stages: number; kind: Stage; rolls: MoveId[]; done: number; back: boolean }
+export interface Progress { stage: number; stages: number; kind: Stage }
 
 export const HALF: readonly MoveId[] = ['r0+', 'c0+', 'r0+', 'c0-', 'r0-', 'c0-']   // the top left cube spins half way round
 const PAIRS: readonly (readonly [readonly number[], readonly MoveId[]])[] = [   // two cubes spin a quarter each
@@ -115,15 +115,11 @@ export const nextRoll = (h: Hint | null): MoveId | null => h ? h.steps[h.pos].mo
 // the cells the current routine's cubes are on now
 export const framed = (h: Hint, b: Board): number[] => h.pieces.map(p => b.at[p])
 
-// where the hint is in the method: the stage, and the current stage's rolls (a box each, take-backs not counted)
+// where the hint is in the method: the stage, how many there are, and the stage's kind (its name)
 export function progress(h: Hint): Progress {
-  const rolls = h.steps.filter(s => !s.back)
   return {
     stage: h.routines ? h.r + 1 : 0,
     stages: h.routines ? h.routines.length + 1 : 2,
     kind: h.routines ? h.routines[h.r].kind : 'white',
-    rolls: rolls.map(s => s.move),
-    done: h.steps.slice(0, h.pos).filter(s => !s.back).length,
-    back: h.steps[h.pos].back,
   }
 }

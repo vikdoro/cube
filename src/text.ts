@@ -20,8 +20,5 @@ export const CLOSE = 'Close'
 export const NEXT_LABEL = 'Make the next roll'
 /** The hint's stage names, under the stage dots (feature 8). */
 export const STAGE_NAMES: Readonly<Record<'white' | 'half' | 'quarter', string>> = { white: 'Whites on top', half: 'Half spin', quarter: 'Quarter spins' }
-/** The stage dots and the roll boxes, for a screen reader (feature 8). */
+/** The stage dots, for a screen reader (feature 8). */
 export const hintStage = (n: number, of: number): string => `Stage ${n} of ${of}`
-export const hintRoll = (n: number, of: number): string => `Roll ${n} of ${of}`
-/** The arrow drawn in a roll's box (feature 8), from its roll id ('r0+' is the top row right). */
-export const rollArrow = (id: string): string => id[0] === 'r' ? (id.endsWith('+') ? '→' : '←') : (id.endsWith('+') ? '↓' : '↑')

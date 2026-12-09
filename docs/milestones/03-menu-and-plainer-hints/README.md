@@ -9,7 +9,7 @@ from the ? and its sheet, the keyboard follows, and the sheet is deleted once no
 
 ## 1. Plainer hint progress
 
-Status: todo
+Status: done
 
 Under Next, the hint's progress is a dot per stage, all the same size (the current one blue, finished ones a dimmer
 blue, later ones grey), and the stage's name; the box per roll goes, with its words and arrows.

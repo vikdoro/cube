@@ -348,18 +348,14 @@ describe('what the board shows', () => {
     expect(framed(h!, g).sort()).toEqual([0, 3])
   })
 
-  it('gives the progress: stage dots, the stage, a box per roll', () => {
-    expect(progress(planRoll(firstGame())!)).toEqual({
-      stage: 0, stages: 2, kind: 'white', rolls: ['r0+', 'c1-', 'r1+', 'r1+'], done: 0, back: false,
-    })
+  it('gives the progress: the stage dots and the stage, nothing per roll', () => {
+    expect(progress(planRoll(firstGame())!)).toEqual({ stage: 0, stages: 2, kind: 'white' })
     let g = newGame([...FIRST_SCRAMBLE, 'r0+', 'c1-', 'r1+', 'r1+']), h = planRoll(g)
+    expect(progress(h!)).toEqual({ stage: 1, stages: 3, kind: 'quarter' })
     ;({ g, h } = play(g, h, 'r0+'))
-    ;({ g, h } = play(g, h, 'c1+'))
-    expect(progress(h!)).toEqual({
-      stage: 1, stages: 3, kind: 'quarter', rolls: ['r0+', 'r1+', 'c0+', 'r0-', 'r1-'], done: 1, back: true,
-    })
-    ;({ g, h } = play(g, h, 'c1-'))
-    expect(progress(h!)).toMatchObject({ done: 1, back: false })
+    ;({ g, h } = play(g, h, 'c1+'))   // off the plan: a take-back is next, the progress is the same
+    expect(h!.steps[h!.pos].back).toBe(true)
+    expect(progress(h!)).toEqual({ stage: 1, stages: 3, kind: 'quarter' })
   })
 })
 

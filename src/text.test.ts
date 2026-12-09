@@ -26,9 +26,11 @@ describe('the words', () => {
     expect(text.NEXT_LABEL).toBe('Make the next roll')
     expect(text.STAGE_NAMES).toEqual({ white: 'Whites on top', half: 'Half spin', quarter: 'Quarter spins' })
     expect(text.hintStage(2, 4)).toBe('Stage 2 of 4')
-    expect(text.hintRoll(3, 6)).toBe('Roll 3 of 6')
-    const arrows = { 'r0+': '→', 'r1+': '→', 'r0-': '←', 'r1-': '←', 'c0+': '↓', 'c1+': '↓', 'c0-': '↑', 'c1-': '↑' }
-    for (const [id, arrow] of Object.entries(arrows)) expect(text.rollArrow(id), id).toBe(arrow)
+  })
+
+  it('keep no words for the boxes per roll (milestone 3, feature 1)', () => {
+    for (const gone of ['hintRoll', 'rollArrow']) expect(text, gone).not.toHaveProperty(gone)
+    expect(source).not.toMatch(/Roll \$\{|[→←↑↓]/)
   })
 
   it('keep none of the 3×3\'s', () => {
