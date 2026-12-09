@@ -43,3 +43,55 @@ Decided (Viktor, 2026-12-07):
 - **Input**: the board, keyboard and buttons ignore input until the opening ends or is skipped.
 - **Analytics**: none of its own for now (a skip event is a backlog idea).
 - The opening shows the cube's current state, which at load is solved.
+
+## 2. Tadaroll
+
+Status: planned
+
+Tadacube becomes Tadaroll: the 3×3 cube and its drills go, and the app is one small puzzle, a 2×2 board of cubes
+where dragging a row or column rolls every cube in it one place over. The goal is to get every cube white side up,
+in the same position as the goal cube. The last 3×3 version is tagged `tadacube-3x3` (pushed 2026-12-09) and is not
+kept anywhere else.
+
+**Proof of concept**: `prototypes/roll/index.html` (vanilla, single file; open it directly or serve `prototypes/`). It
+is the reference for the look, the feel and the rules; the data model is described in its top comment. It was
+picked from eight flat puzzles in `prototypes/flat-puzzles/`.
+
+What the player sees:
+1. The title "Tadaroll" top left and a thin blue ? top right (drawn as a line with round ends, its right edge
+   lined up with the screen edge the way the title's left edge is). Nothing else on screen but the board.
+2. The board: four cubes, seen from above with their four sides folded out (the bevel look), centred vertically,
+   96% of the width. A drag on a row or column rolls it one place each time the finger has gone a cube further, and
+   back if it comes back; the cube that leaves one edge slides in from the other.
+3. Once the board is solved: a Scramble button (a small blue pill, shuffle icon and the word) under the board.
+4. The ? opens a bottom sheet: "How to play", the goal cube, "Drag a row or column to roll it. Get every cube like
+   this one." and a Hints switch ("Shows each roll, one routine at a time"). Turning Hints on closes the sheet.
+5. With Hints on: an arrow on the row or column to roll next and a frame round the cubes the current routine
+   changes, a Next button that makes that roll, and under it the hint's progress (stage dots, the routine's name,
+   one box per roll). Rolling by hand follows the hint; a wrong roll mid-routine adds the roll that takes it back.
+
+Decided (Viktor, 2026-12-09):
+- **Name**: Tadaroll, in the title, the page title and the deploy. (The spec's out-of-scope list asks first before
+  the displayed title changes; this is that ask.) The Cloudflare project name and domain are to be confirmed before
+  the deploy feature is built.
+- **2×2 only**, always a full random scramble. The first load opens on a fixed full scramble that needs both kinds
+  of spin. No 3×3, no levels, no move counter, no Undo button (⌘Z / Ctrl+Z still steps back).
+- **Hints**: two steps. Step 1 gets every white on top in as few rolls as possible (choosing, among the nearest
+  white-up positions, the one that leaves the least spinning). Step 2 turns the cubes with two kinds of routine that
+  keep white on top: a half spin of one cube (6 rolls) and quarter spins of two cubes in a row or column (5 rolls),
+  the cheapest series of them by roll count. A new scramble comes planned while Hints is on.
+- **No opening**: the 3×3 unfolding is removed with its code; the board shows at once. A new opening for Roll may
+  come later (backlog).
+- **Saved locally**: the game in progress (where each cube is and its way up, the rolls since the scramble) and
+  the Hints setting are kept in `localStorage`, so a reload carries on where it was.
+- **Keyboard**: a selected cube shown with an outline; arrow keys move the selection, Shift+arrow rolls its row
+  (left, right) or column (up, down). ⌘Z / Ctrl+Z steps back, N makes the next hinted roll, Enter scrambles once
+  solved, ? opens the sheet, Esc closes it. (The exact keys can change when the feature is specced.)
+- **Analytics** (Umami as now): `solved` (with the number of rolls as a bucket and whether hints were on),
+  `scramble`, and `hints` (on or off). The 3×3 drill events go. Visit time stays.
+- **Removed**: the 3×3 board and its controls, the drills and Practice sheet, the method hint and step labels,
+  `?debug`, the opening, and the `flatcube` dependency. Tests for them go too.
+- **Look**: dark only, as now; the board's colours and the system font from the prototype.
+
+Open:
+- The Cloudflare project name and domain for Tadaroll.

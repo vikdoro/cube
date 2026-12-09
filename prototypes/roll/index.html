@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Roll – prototype</title>
+<!--
+  UI preview prototype: static, hardcoded, no build step. Open the file directly.
+  Hidden switcher:  .  opens the list of alternatives,  1–9  jumps straight to one.
+  Three parts: 1. shared data + state, 2. the variants, 3. the switcher harness (leave part 3 as is).
+
+  Roll won the flat-puzzle round (the other seven are in ../flat-puzzles), the Menu layout won the next.
+  Now: 2×2 only, always a full scramble, nothing on screen but the board, Scramble once solved and, while hints
+  are on, Next and the hint's progress. One icon in the corner opens a sheet with how to play and the Hints switch.
+  The ? is drawn here as a line with round ends (shaped after Bootstrap Icons' question-lg) and lines up with the screen edge like the title.
+
+  Data model this prototype assumes (keep this current; it is what the spec will be written from):
+    state = { variant, hints, game }
+      hints  hint mode is on: every new scramble comes planned, and the plan follows each roll
+    game  = { at, rot, hist, moves, from, won, hint }
+      at[piece]   the cell the cube is on (the cubes are alike, so only their way up matters)
+      rot[piece]  the cube's six colours as a string, in the order top, bottom, far, near, left, right ("WYBGOR" solved)
+      hist        the player's own rolls since the scramble, as move ids (r0+ is the top row right, c1- the right column up) (Undo is gone from the screen; ⌘Z still steps back)
+      moves       how many of those there are; from: the scramble's depth, 0 full, null none; won: solved by the last roll
+      hint        while hints are on and the board isn't solved: { steps, pos, routines, r, pieces }
+                  steps     the rolls of the current routine ({ move, name, cells, routine, back }); pos how far along
+                  routines  step 2's whole plan ({ name, cells, moves }), r the one being done; none in step 1
+                  pieces    the cubes the current routine changes (the rest are dimmed while it runs)
+-->
+<style>
+  :root {
+    --bg: #000; --card: #1c1c1e; --fg: #f2f2f7; --muted: #8e8e93; --fill: #2c2c2e; --fill-press: #3a3a3c;
+    --accent: #0a84ff; --hair: rgba(84,84,88,.5);
+    --mute: var(--muted); --line: var(--hair); --hover: var(--fill); --accent-soft: rgba(10,132,255,.2);
+    --red: #ea3a30; --orange: #ff8f1f; --yellow: #ffd60a; --green: #2fb357; --blue: #1f6fe5; --white: #f4f4f6;
+    --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable', 'Segoe UI', Roboto, system-ui, sans-serif;
+    --round: ui-rounded, 'SF Pro Rounded', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--fg); font: 15px/1.45 var(--sans); -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  /* ---- the shell: a phone-wide column; "wide" ones give the board almost the whole width ---- */
+  .app { max-width: 480px; margin: 0 auto; padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .app.wide { padding-inline: 8px; }
+  .nav { display: flex; align-items: center; gap: 8px; padding: 8px 0 4px; min-height: 56px; }
+  .wide .nav { padding-inline: 8px; }
+  .nav .iconbtn { margin-right: -16px; }   /* the ? itself lines up with the screen edge the way the title does, not its 44px button */
+  .nav h1 { flex: 1; margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+  .text { appearance: none; border: 0; background: none; color: var(--accent); font: 500 16px var(--sans); padding: 8px 6px; min-height: 40px; }
+  .mid { display: grid; } .mid > * { grid-area: 1 / 1; justify-self: center; }
+  .row { min-height: 72px; display: grid; justify-content: center; align-items: center; padding-inline: 8px; }
+  .row > :first-child { justify-self: start; } .row > :last-child { justify-self: end; }
+
+  .roundbtn { appearance: none; border: 0; width: 52px; height: 52px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: var(--accent); background: var(--card); transition: opacity .2s, background-color .2s, color .2s; }
+  .roundbtn:active { background: var(--fill-press); }
+  .roundbtn[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .iconbtn { appearance: none; border: 0; width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: var(--accent); background: none; }
+  .iconbtn:active { background: var(--fill); }
+  .bsheet .grab, .bsheet .head { touch-action: none; }
+  .bsheet { transition: transform .2s ease-out; }
+  .roundbtn.go { background: var(--accent); color: #fff; }
+  .roundbtn.pill { width: auto; height: 38px; align-self: center; border-radius: 19px; padding: 0 16px 0 13px; display: flex; gap: 7px; font-weight: 500; font-size: 15px; letter-spacing: .01em; }
+  .switchrow { appearance: none; border: 0; width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--bg); text-align: left; }
+  .switchrow span { flex: 1; display: grid; } .switchrow small { color: var(--muted); font-size: 13px; }
+  .switch { width: 51px; height: 31px; border-radius: 16px; background: var(--fill-press); position: relative; transition: background-color .2s; flex: none; }
+  .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.3); transition: transform .2s; }
+  [aria-checked="true"] .switch { background: var(--green); } [aria-checked="true"] .switch::after { transform: translateX(20px); }
+  .off { opacity: 0; pointer-events: none; }
+  .dim { opacity: .3; }
+
+
+  /* ---- the hint's progress: a dot per stage, the stage's name, a box per roll ---- */
+  .quiet { display: grid; gap: 10px; justify-items: center; padding-inline: 8px; }
+  .pips { display: flex; gap: 6px; align-items: center; }
+  .pips i { width: 8px; height: 8px; border-radius: 4px; background: var(--fill-press); transition: width .2s, background-color .2s; }
+  .pips i.done { background: rgba(10,132,255,.45); }
+  .pips i.now { width: 22px; background: var(--accent); }
+  .label { color: var(--muted); font: 600 13px var(--round); margin-top: -4px; }
+  .segs { display: flex; gap: 6px; width: 100%; }
+  .segs span { flex: 1; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--fill); color: var(--muted); font: 700 20px/1 var(--round); }
+  .segs span.done { background: rgba(10,132,255,.22); color: var(--accent); }
+  .segs span.now { background: var(--accent); color: #fff; }
+  .segs span.undo { background: var(--orange); color: #000; }
+
+  /* ---- the board: a square; every cube is one element that glides to its cell ---- */
+  .board { position: relative; width: 96%; margin: 0 auto; aspect-ratio: 1; overflow: hidden; container-type: inline-size; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .board svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .pc { position: absolute; transform: translate(-50%, -50%); transition: left .17s ease-out, top .17s ease-out, opacity .25s, filter .25s; }
+  .pc.still { filter: grayscale(1); opacity: .28; }
+  .box { border-radius: 12%; background: var(--card); cursor: grab; }
+  .box i { position: absolute; border-radius: 1.6cqw; transition: background-color .17s; }
+  /* classic: a big top face, the four sides as thin bars round it */
+  .box .u { inset: 26%; border-radius: 2.2cqw; }
+  .box .f { top: 6%; left: 26%; right: 26%; height: 16%; } .box .n { bottom: 6%; left: 26%; right: 26%; height: 16%; }
+  .box .l { left: 6%; top: 26%; bottom: 26%; width: 16%; } .box .r { right: 6%; top: 26%; bottom: 26%; width: 16%; }
+  /* bevel: the sides are a frame round the top, as a box looks from straight above */
+  .look-bevel .box { background: #111113; border-radius: 9%; }
+  .look-bevel .box i { inset: 0; width: auto; height: auto; border-radius: 0; }
+  .look-bevel .box .u { inset: 27%; border-radius: 1.4cqw; }
+  .look-bevel .box .f { clip-path: polygon(6% 4%, 94% 4%, 72% 25%, 28% 25%); filter: brightness(.86); }
+  .look-bevel .box .n { clip-path: polygon(28% 75%, 72% 75%, 94% 96%, 6% 96%); filter: brightness(.86); }
+  .look-bevel .box .l { clip-path: polygon(4% 6%, 25% 28%, 25% 72%, 4% 94%); filter: brightness(.86); }
+  .look-bevel .box .r { clip-path: polygon(96% 6%, 96% 94%, 75% 72%, 75% 28%); filter: brightness(.86); }
+  @media (prefers-reduced-motion: reduce) { .pc { transition: none; } }
+
+  /* ---- the sheet with the rest: scramble depth, size, start over ---- */
+  .notes { display: grid; gap: 14px; }
+  .notes h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+  .notes p { margin: 0; color: var(--muted); }
+  .goal { display: flex; gap: 12px; align-items: center; }
+  .goal .pc { position: relative; transform: none; width: 52px; height: 52px; flex: none; }
+  .pick { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--bg); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .btn { appearance: none; border: 0; border-radius: 10px; min-height: 40px; min-width: 44px; padding: 0 14px; background: var(--fill); color: var(--fg); font: 600 15px var(--round); }
+  .btn:active { background: var(--fill-press); }
+  .btn[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .btn.plain { background: none; color: var(--accent); font: 500 15px var(--sans); }
+  .veil.low { place-items: end center; padding: 0; z-index: 20; }
+  .bsheet { width: 100%; max-width: 480px; max-height: 88%; overflow: auto; background: var(--card); border-radius: 20px 20px 0 0; padding: 8px 20px calc(20px + env(safe-area-inset-bottom, 0px)); animation: sheet-in .24s ease-out; }
+  @keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } }
+  .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--fill-press); margin: 0 auto 10px; }
+  .head { display: flex; align-items: center; }
+  .head h2 { flex: 1; }
+  .close { appearance: none; border: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--fill); color: var(--muted); font: 600 17px var(--sans); display: grid; place-items: center; padding: 0; }
+
+  /* ---- harness chrome (switcher sheet, toast) ---- */
+  .veil { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: grid; place-items: center; z-index: 30; padding: 16px; }
+  .sheet { background: var(--card); border-radius: 14px; padding: 18px; width: min(420px, 100%); box-shadow: 0 20px 50px rgba(0,0,0,.5); }
+  .sheet h2 { margin: 0 0 4px; font-size: 17px; }
+  .sheet p { margin: 0 0 12px; font-size: 13px; color: var(--mute); }
+  .var-item { display: flex; gap: 12px; align-items: flex-start; width: 100%; border: 1px solid transparent; background: none; border-radius: 10px; padding: 9px 10px; text-align: left; }
+  .var-item:hover { background: var(--hover); }
+  .var-item.on { background: var(--accent-soft); border-color: var(--accent); }
+  .var-item small { display: block; color: var(--mute); }
+  .link { border: 0; background: none; color: var(--mute); text-decoration: underline; padding: 0; font-size: 13px; }
+  kbd { font: 12px ui-monospace, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; background: var(--fill); }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--fill-press); color: #fff; border-radius: 999px; padding: 8px 16px; font-size: 13px; z-index: 40; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: calc(100% - 24px); }
+  .toast.show { opacity: 1; }
+  /* the board sits in the middle of the space under the title; the buttons and the hint hang below it, so they
+     come and go without moving it */
+  .app.wide { min-height: 100dvh; display: flex; flex-direction: column; }
+  .stage { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-bottom: 56px; }
+  .boardwrap { position: relative; }
+  .under { position: absolute; left: 0; right: 0; top: 100%; padding-top: 24px; }
+</style>
+</head>
+<body>
+
+<main id="view"></main>
+
+<div class="veil low" id="notesVeil" hidden><div class="bsheet" id="notesSheet"></div></div>
+<div class="veil" id="switcher" hidden><div class="sheet" id="switcherSheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   1. SHARED DATA + STATE  (hardcoded; every variant reads and writes the same state,
+      so what you do in one alternative is still there when you switch to another)
+   ===================================================================== */
+const STORE_KEY = 'proto-roll-v3';   // bump the version whenever the shape of state changes
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = (s, r = document) => r.querySelector(s);
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const range = n => Array.from({ length: n }, (_, i) => i);
+
+/* ---- the board: n×n cubes seen from above with their four sides folded out. Sliding a row or column rolls each cube
+   in it a quarter turn, and the one pushed off one side comes back on the other ---- */
+const CUBE = { W: 'white', Y: 'yellow', B: 'blue', G: 'green', O: 'orange', R: 'red' };
+const ROLL = { E: [4, 5, 2, 3, 1, 0], W: [5, 4, 2, 3, 0, 1], S: [2, 3, 1, 0, 4, 5], N: [3, 2, 0, 1, 4, 5] };   // new top, bottom, far, near, left, right
+const SOLVED = 'WYBGOR';
+const rolled = (o, way) => ROLL[way].map(i => o[i]).join('');
+function addTurn(geo, id, cycle, wrap, wrapBack, rolls) {   // a roll and its opposite; `cycle` maps a cell to where its cube goes
+  const to = range(geo.cells.length), back = range(geo.cells.length);
+  for (const [a, b] of cycle) { to[a] = b; back[b] = a; }
+  geo.moves[id + '+'] = { to, roll: rolls[0], inv: id + '-', wrap };
+  geo.moves[id + '-'] = { to: back, roll: rolls[1], inv: id + '+', wrap: wrapBack };
+}
+function makeRoll(n) {
+  const pitch = 98 / n, geo = { cells: [], moves: {}, w: pitch - 1.7, pitch, n };
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) geo.cells.push({ x: 1 + (c + .5) * pitch, y: 1 + (r + .5) * pitch });
+  for (let i = 0; i < n; i++) {   // `wrap` says which way the cube at the end left the board
+    addTurn(geo, 'r' + i, range(n).map(k => [i * n + k, i * n + (k + 1) % n]), { [i * n + n - 1]: [1, 0] }, { [i * n]: [-1, 0] }, 'EW');
+    addTurn(geo, 'c' + i, range(n).map(k => [k * n + i, ((k + 1) % n) * n + i]), { [(n - 1) * n + i]: [0, 1] }, { [i]: [0, -1] }, 'SN');
+  }
+  return geo;
+}
+const shapes = {};
+const geoOf = (n = 2) => shapes[n] ||= makeRoll(n);
+const home = geo => ({ at: range(geo.cells.length), rot: geo.cells.map(() => SOLVED) });
+const turned = (s, mv) => ({ at: s.at.map(c => mv.to[c]), rot: s.rot.map((r, p) => mv.to[s.at[p]] === s.at[p] ? r : rolled(r, mv.roll)) });
+const solved = s => s.rot.every(r => r === SOLVED);
+const within = (s, geo, k) => solved(s) || (k > 0 && Object.values(geo.moves).some(mv => within(turned(s, mv), geo, k - 1)));
+
+const FULL = 40;
+function newGame(geo, seq, from) {
+  return { ...seq.reduce((s, id) => turned(s, geo.moves[id]), home(geo)), hist: [], moves: 0, from, won: false, hint: null };
+}
+// random rolls that never undo the one before, and (for the counted levels) can't be undone in fewer
+function scrambled(geo, depth) {
+  const ids = Object.keys(geo.moves);
+  for (let tries = 0; ; tries++) {
+    const seq = [];
+    while (seq.length < (depth || FULL)) { const id = ids[Math.floor(Math.random() * ids.length)]; if (geo.moves[id].inv !== seq[seq.length - 1]) seq.push(id); }
+    const g = newGame(geo, seq, depth);
+    if (depth ? !within(g, geo, Math.min(depth - 1, 3)) || tries > 30 : !solved(g)) return g;
+  }
+}
+
+/* ---- 2×2: the solving method as hints ----
+   Step 1 gets every white on top with as few rolls as possible. Step 2 spins the cubes with two routines, which
+   keep white on top. Cells: 0 top left, 1 top right, 2 bottom left, 3 bottom right. */
+// the two full scrambles at 2×2, dealt in turn so a solve can be tried again: one ends in quarter spins, one in half spins
+const ROLL_FULL = [
+  ['r0+', 'r1-', 'c0+', 'r1-', 'c1-', 'r1-', 'r1-', 'r0-', 'c1-', 'r1-', 'c1+', 'r1-'],
+  ['r1-', 'r0+', 'r1-', 'r0-', 'c0+', 'r1-', 'r0-', 'c0-', 'c0-', 'r1+', 'r0-', 'c1+'],
+];
+const HALF = ['r0+', 'c0+', 'r0+', 'c0-', 'r0-', 'c0-'];   // the top-left cube spins half way round
+const PAIRS = [   // two cubes spin a quarter each
+  ['right column', [1, 3], ['r0+', 'r1+', 'c0+', 'r0-', 'r1-']], ['left column', [0, 2], ['r0+', 'r1+', 'c1+', 'r0-', 'r1-']],
+  ['bottom row', [2, 3], ['c0+', 'c1+', 'r0+', 'c0-', 'c1-']], ['top row', [0, 1], ['c0+', 'c1+', 'r1+', 'c0-', 'c1-']],
+];
+const flipMove = m => m.slice(0, -1) + (m.endsWith('+') ? '-' : '+');
+const ROUTINES = [
+  ...['top left', 'top right', 'bottom left', 'bottom right'].map((where, c) => ({
+    name: `Half spin: ${where} cube`, cells: [c], moves: HALF.map(m => m[0] + (+m[1] + (m[0] === 'r' ? c >> 1 : c % 2)) % 2 + m[2]),
+  })),
+  ...PAIRS.flatMap(([where, cells, moves]) => [moves, [...moves].reverse().map(flipMove)].map(w => ({ name: `Quarter spins: ${where}`, cells, moves: w }))),
+];
+const byCell = g => g.at.reduce((a, cell, p) => { a[cell] = g.rot[p]; return a; }, []);
+const rollCells = (cells, mv) => cells.reduce((a, o, c) => { a[mv.to[c]] = mv.to[c] === c ? o : rolled(o, mv.roll); return a; }, []);
+const allWhite = cells => cells.every(o => o[0] === 'W');
+// the cheapest routines (fewest rolls) from a white-up position to solved
+function spins(geo, from) {
+  const best = new Map([[from.join(), { cells: from, cost: 0, path: [] }]]), open = new Set(best.keys());
+  while (open.size) {
+    const key = [...open].reduce((a, b) => best.get(a).cost <= best.get(b).cost ? a : b), at = best.get(key);
+    open.delete(key);
+    if (at.cells.every(o => o === SOLVED)) return at;
+    for (const r of ROUTINES) {
+      const cells = r.moves.reduce((c, m) => rollCells(c, geo.moves[m]), at.cells), k = cells.join(), cost = at.cost + r.moves.length;
+      if (!best.has(k) || cost < best.get(k).cost) { best.set(k, { cells, cost, path: [...at.path, r] }); open.add(k); }
+    }
+  }
+}
+// the next stage to show: the rolls to white-up, or the next routine
+function planRoll(geo, g) {
+  const start = byCell(g);
+  if (allWhite(start)) return startRoutine(g, { routines: spins(geo, start).path.map(({ name, cells, moves }) => ({ name, cells, moves })), r: 0 });
+  const seen = new Set([start.join()]);
+  for (let layer = [{ cells: start, moves: [] }]; ;) {
+    const next = [];
+    for (const n of layer) for (const [id, mv] of Object.entries(geo.moves)) {
+      const cells = rollCells(n.cells, mv), k = cells.join();
+      if (!seen.has(k)) { seen.add(k); next.push({ cells, moves: [...n.moves, id] }); }
+    }
+    const white = next.filter(n => allWhite(n.cells));
+    if (white.length) {   // of the nearest white-up positions, the one that leaves the least spinning
+      const { moves } = white.map(n => ({ ...n, cost: spins(geo, n.cells).cost })).sort((a, b) => a.cost - b.cost)[0];
+      return { pos: 0, pieces: [], steps: moves.map(move => ({ move, name: 'Whites on top', cells: [] })) };
+    }
+    layer = next;
+  }
+}
+function startRoutine(g, h) {   // begin routine h.r: its rolls, and the cubes now on the cells it changes
+  const rt = h.routines[h.r];
+  return { ...h, pos: 0, pieces: rt.cells.map(c => g.at.indexOf(c)), steps: rt.moves.map(move => ({ move, name: rt.name, cells: rt.cells, routine: true })) };
+}
+// keep the hint in step with a roll just made, by hand, by Undo or by Next
+function follow(geo, g, id) {
+  const h = g.hint;
+  if (!h) return;
+  if (g.won) { g.hint = null; return; }
+  if (id === h.steps[h.pos].move) h.pos++;
+  else if (h.pos && id === geo.moves[h.steps[h.pos - 1].move].inv) h.pos--;
+  else if (h.steps[h.pos].routine) h.steps.splice(h.pos, 0, { ...h.steps[h.pos], move: geo.moves[id].inv, back: true });   // mid-routine: take it back
+  else { g.hint = planRoll(geo, g); return; }
+  if (h.pos === h.steps.length) g.hint = h.routines && h.r + 1 < h.routines.length ? startRoutine(g, { ...h, r: h.r + 1 }) : planRoll(geo, g);
+}
+// a new full scramble, already planned if hints are on
+function deal() { const g = scrambled(geoOf(), 0); if (state.hints) g.hint = planRoll(geoOf(), g); return g; }
+
+function freshState() {   // opens on a fixed full scramble (one that uses both kinds of spin), hints off
+  return { variant: VARIANT_IDS[0], hints: false, game: newGame(makeRoll(2), ROLL_FULL[0], 0) };
+}
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(STORE_KEY)); if (s?.game?.at?.length === 4) return { ...freshState(), ...s }; } catch (e) {}
+  return freshState();
+}
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} }
+function commit() { save(); render(); }   // call after every state change
+
+let leaving = {};   // cubes the last roll pushed off the board's edge, and which way: drawn once, never saved
+function roll(id, back) {   // one roll by the player (back: Undo taking one off the list)
+  const geo = geoOf(), g = state.game, mv = geo.moves[id];
+  if (g.won && !back) Object.assign(g, { hist: [], moves: 0, from: null, won: false });   // playing on after a solve starts a new count
+  leaving = {}; g.at.forEach((c, p) => { if (mv.wrap[c]) leaving[p] = mv.wrap[c]; });
+  Object.assign(g, turned(g, mv));
+  if (back) { g.hist.pop(); g.moves--; } else { g.hist.push(id); g.moves++; }
+  g.won = !back && solved(g);
+  follow(geo, g, id);
+  commit();
+}
+function act(name) {   // everything a button does
+  const g = state.game;
+  if (name === 'undo') { if (g.hist.length) roll(geoOf().moves[g.hist[g.hist.length - 1]].inv, true); return; }
+  if (name === 'menu') return openNotes(true);
+  if (name === 'close') return openNotes(false);
+  if (name === 'next') return g.hint && roll(g.hint.steps[g.hint.pos].move);
+  if (name === 'scramble') state.game = deal();
+  else if (name === 'hints') {   // hint mode: on, the sheet steps aside so the first roll shows at once
+    state.hints = !state.hints;
+    g.hint = state.hints && !solved(g) ? planRoll(geoOf(), g) : null;
+    if (state.hints) setTimeout(() => openNotes(false), 260);
+  }
+  else return;
+  commit();
+}
+
+/* =====================================================================
+   2. VARIANTS  (each: { id, name, note, shell() })
+      They share one painter: the shell is built once per variant and size, after that only the cubes move.
+   ===================================================================== */
+const ICONS = {
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  bulb: '<path d="M9 18h6M10 21.5h4"/><path d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.7.5 1.1 1.3 1.1 2.2h5.4c0-.9.4-1.7 1.1-2.2A6.5 6.5 0 0 0 12 2.5z"/>',
+  next: '<path d="M6 5.5 15 12l-9 6.5z" fill="currentColor"/><path d="M18.5 5.5v13"/>',
+  shuffle: '<path d="M16 3.5h4.5V8"/><path d="M3.5 20 20.5 3.5"/><path d="M20.5 16v4.5H16"/><path d="m14.5 14.5 6 6"/><path d="M3.5 4 9 9.5"/>',
+  sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
+  more: '<circle cx="5" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.8" fill="currentColor" stroke="none"/>',
+};
+const icon = (name, size = 24) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+const ARROW = { 'r+': '→', 'r-': '←', 'c+': '↓', 'c-': '↑' };
+const arrowOf = m => ARROW[m[0] + m[2]];
+const lineName = m => (m[0] === 'r' ? ['Top', 'Bottom'] : ['Left', 'Right'])[+m[1]];
+const cubeHTML = (p, style = '') => `<div class="pc box" data-p="${p}" style="${style}"><i class="u"></i><i class="f"></i><i class="n"></i><i class="l"></i><i class="r"></i></div>`;
+const paintCube = (el, o) => [0, 2, 3, 4, 5].forEach((face, i) => { el.children[i].style.backgroundColor = `var(--${CUBE[o[face]]})`; });   // top, far, near, left, right
+const boardHTML = look => `<div class="board look-${look}" id="board">${geoOf().cells.map((_, p) => cubeHTML(p, `width:${geoOf().w}%;height:${geoOf().w}%`)).join('')}</div>`;
+
+// the hint's position in the method: how many routines, which one, and the current one's rolls
+function progress(h) {
+  const rolls = h.steps.filter(st => !st.back), done = h.steps.slice(0, h.pos).filter(st => !st.back).length, back = h.steps[h.pos].back;
+  return { rolls, done, back, at: h.routines ? h.r + 1 : 0, total: h.routines ? h.routines.length + 1 : 2, cls: i => i < done ? 'done' : i === done ? (back ? 'undo' : 'now') : '' };
+}
+// a dot per stage of the method (the current one long), its name, then a box per roll showing only its arrow
+function plan(h) {
+  const p = progress(h), name = h.steps[h.pos].name.split(':')[0];
+  return `<div class="quiet"><div class="pips" aria-label="Stage ${p.at + 1} of ${p.total}">${range(p.total).map(i => `<i class="${i < p.at ? 'done' : i === p.at ? 'now' : ''}"></i>`).join('')}</div>
+    <div class="label">${esc(name)}</div>
+    <div class="segs" aria-label="Roll ${p.done + 1} of ${p.rolls.length}">${p.rolls.map((st, i) => `<span class="${p.cls(i)}">${arrowOf(st.move)}</span>`).join('')}</div></div>`;
+}
+// everything but the ? is the same in every variant. Below the board: Scramble once the board is solved, and Next
+// while hints are on. No Undo: a roll is undone by rolling the line back. Nothing for hints on screen until they are switched on.
+const shell = corner => `<div class="app wide">
+  <header class="nav"><h1>Tadaroll</h1>${corner}</header>
+  <div class="stage"><div class="boardwrap">${boardHTML('bevel')}<div class="under">
+  <div class="row">
+    <span class="mid"><button class="roundbtn go pill" data-act="scramble">${icon('shuffle', 17)}<span>Scramble</span></button>
+      <button class="roundbtn" data-act="next" aria-label="Make the next roll">${icon('next')}</button></span></div>
+  <div id="plan"></div></div></div></div></div>`;
+// the ?: Bootstrap's open hook, drawn as a line with round ends
+const STROKE_Q = (size, d, w, dot) => `<svg viewBox="0 0 16 16" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/><circle cx="${dot[0]}" cy="${dot[1]}" r="${dot[2]}" fill="currentColor" stroke="none"/></svg>`;
+const Q_PATH = 'M4.9 5.2C5.1 3.6 6.3 2.6 7.9 2.6c1.8 0 3 1.1 3 2.6 0 1.1-.6 1.8-1.5 2.4-1 .6-1.45 1.2-1.45 2.3v.3';
+const MID_Q = size => STROKE_Q(size, Q_PATH, 1.55, [7.95, 13.08, 1.03]);   // the line chosen between thin (1.35) and heavier (1.75)
+const corner = (inner, cls = '') => `<button class="iconbtn ${cls}" data-act="menu" aria-label="How to play and hints" aria-haspopup="dialog">${inner}</button>`;
+
+const VARIANTS = [
+  { id: 'mid', name: 'Roll', note: 'The chosen layout.', shell: () => shell(corner(MID_Q(24))) },
+].map(v => ({ ...v, render: root => paint(root, v) }));
+
+function sheetHTML() {
+  return `<div class="notes">
+    <div class="grab"></div>
+    <div class="head"><h2>How to play</h2><button class="close" data-act="close" aria-label="Close">✕</button></div>
+    <div class="goal">${cubeHTML('goal', 'width:52px;height:52px')}<p>Drag a row or column to roll it. Get every cube like this one.</p></div>
+    <button class="switchrow" data-act="hints" role="switch" aria-checked="${state.hints}">
+      <span><b>Hints</b><small>Shows each roll, one routine at a time</small></span><i class="switch"></i></button>
+  </div>`;
+}
+function openNotes(open) {
+  if (open) { $('#notesSheet').innerHTML = sheetHTML(); $('#notesSheet .goal').classList.add('look-bevel'); paintCube($('#notesSheet .box'), SOLVED); }
+  $('#notesVeil').hidden = !open;
+}
+$('#notesVeil').onclick = e => {
+  const b = e.target.closest('[data-act]');
+  if (b) act(b.dataset.act);
+  else if (e.target === e.currentTarget) openNotes(false);
+};
+
+// the arrow on the row or column to roll, and a frame round the cubes the routine changes, wherever they are now
+function guideSVG(geo, step, framed) {
+  const m = step.move, i = +m[1], row = m[0] === 'r', fwd = m[2] === '+';
+  const mid = geo.cells[row ? i * geo.n : i][row ? 'y' : 'x'], a = fwd ? 30 : 70, b = fwd ? 70 : 30, tip = fwd ? -6 : 6;
+  const pt = (u, v) => row ? `${u} ${v}` : `${v} ${u}`;
+  const d = `M${pt(a, mid)}L${pt(b, mid)}M${pt(b + tip, mid - 5)}L${pt(b, mid)}L${pt(b + tip, mid + 5)}`;
+  return framed.map(c => `<rect x="${geo.cells[c].x - geo.w / 2}" y="${geo.cells[c].y - geo.w / 2}" width="${geo.w}" height="${geo.w}" rx="${geo.w * .12}" fill="none" stroke="var(--accent)" stroke-width="1.4"/>`).join('')
+    + [['#000', 5.5], ['var(--accent)', 2.6]].map(([stroke, w]) => `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+}
+
+let drag = null;
+function paint(root, v) {
+  const geo = geoOf(), g = state.game, key = v.id + geo.n;
+  if (root.dataset.shape !== key) { root.dataset.shape = key; drag = null; leaving = {}; root.innerHTML = v.shell(); }
+  const board = $('#board', root);
+  g.at.forEach((cell, p) => {
+    const el = $(`[data-p="${p}"]`, board), { x, y } = geo.cells[cell], out = leaving[p];
+    if (out) {   // off one side and back on the other: a copy slides out while the cube itself slides in from beyond the far edge
+      const ghost = el.cloneNode(true); ghost.removeAttribute('data-p'); board.appendChild(ghost);
+      const [ox, oy] = [parseFloat(el.style.left), parseFloat(el.style.top)];
+      el.style.transition = 'none'; el.style.left = x - out[0] * geo.pitch + '%'; el.style.top = y - out[1] * geo.pitch + '%';
+      void el.offsetWidth; el.style.transition = '';
+      ghost.style.left = ox + out[0] * geo.pitch + '%'; ghost.style.top = oy + out[1] * geo.pitch + '%';
+      setTimeout(() => ghost.remove(), 220);
+    }
+    el.style.left = x + '%'; el.style.top = y + '%';
+    paintCube(el, g.rot[p]);
+  });
+  leaving = {};
+  const h = g.hint, now = h?.steps[h.pos];
+  $('#guide', board)?.remove();
+  if (now) board.insertAdjacentHTML('beforeend', `<svg id="guide" viewBox="0 0 100 100" aria-hidden="true">${guideSVG(geo, now, now.routine ? h.pieces.map(p => g.at[p]) : [])}</svg>`);
+  g.at.forEach((_, p) => $(`[data-p="${p}"]`, board).classList.toggle('still', !!now?.routine && !h.pieces.includes(p)));
+  $('#plan', root).innerHTML = now ? plan(h) : '';
+  const done = solved(g);
+  $('[data-act="next"]', root).classList.toggle('off', !h);
+  $('[data-act="scramble"]', root).classList.toggle('off', !done);
+  if (!$('#notesVeil').hidden) openNotes(true);
+
+  root.onclick = e => { const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act); };
+  // a drag rolls a line one place each time the finger has gone a cube further, and back if it comes back
+  board.onpointerdown = e => {
+    const el = e.target.closest('[data-p]');
+    if (!el) return;
+    drag = { p: +el.dataset.p, x: e.clientX, y: e.clientY, done: 0, box: board.getBoundingClientRect() };
+    try { el.setPointerCapture(e.pointerId); } catch (err) {}
+  };
+  board.onpointermove = e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.line) { if (Math.hypot(dx, dy) < 10) return; const cell = state.game.at[drag.p]; drag.line = Math.abs(dx) > Math.abs(dy) ? 'r' + Math.floor(cell / geo.n) : 'c' + cell % geo.n; }
+    const want = Math.round((drag.line[0] === 'r' ? dx : dy) / (drag.box.width * geo.pitch / 100));
+    while (drag && drag.done !== want) { const way = want > drag.done ? 1 : -1; drag.done += way; roll(drag.line + (way > 0 ? '+' : '-')); }
+  };
+  board.onpointerup = board.onpointercancel = () => { drag = null; };
+}
+// the sheet closes when pulled down by its top
+let pull = null;
+document.addEventListener('pointerdown', e => { if (e.target.closest('.bsheet .grab, .bsheet .head')) pull = { y: e.clientY }; });
+document.addEventListener('pointermove', e => { if (pull && e.clientY > pull.y) $('#notesSheet').style.transform = `translateY(${e.clientY - pull.y}px)`; });
+document.addEventListener('pointerup', e => {
+  if (pull) { const far = e.clientY - pull.y > 80; $('#notesSheet').style.transform = ''; if (far) openNotes(false); }
+  pull = null;
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('#switcher').hidden) openNotes(false);
+  else if (e.key === 'z' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); act('undo'); }
+});
+
+/* =====================================================================
+   3. HARNESS  (hidden switcher: "." opens the list, 1–9 jumps; generic, leave as is)
+   ===================================================================== */
+var VARIANT_IDS = VARIANTS.map(v => v.id);
+let state = load();
+const view = $('#view');
+function render() {
+  const v = VARIANTS.find(x => x.id === state.variant) || VARIANTS[0];
+  view.onclick = null;
+  v.render(view);
+}
+let toastTimer;
+function toast(msg) {
+  const el = $('#toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+}
+function setVariant(id) {
+  if (!VARIANT_IDS.includes(id)) return;
+  state.variant = id; save();
+  try { history.replaceState(null, '', '#' + id); } catch (e) {}
+  render();
+  const i = VARIANT_IDS.indexOf(id);
+  toast(`${i + 1} · ${VARIANTS[i].name}`);
+  if (!$('#switcher').hidden) drawSwitcher();
+}
+function drawSwitcher() {
+  $('#switcherSheet').innerHTML = `<h2>Alternative UIs</h2>
+    <p><kbd>.</kbd> opens / closes this list · number keys jump straight to one</p>
+    ${VARIANTS.map((v, i) => `<button class="var-item ${v.id === state.variant ? 'on' : ''}" data-v="${v.id}"><kbd>${i + 1}</kbd><span><b>${esc(v.name)}</b><small>${esc(v.note)}</small></span></button>`).join('')}
+    <p style="margin:12px 0 0"><button class="link" data-resetdemo>Reset demo data</button></p>`;
+}
+function toggleSwitcher(open = $('#switcher').hidden) {
+  if (open) drawSwitcher();
+  $('#switcher').hidden = !open;
+}
+$('#switcher').onclick = e => {
+  const b = e.target.closest('[data-v]');
+  if (b) { setVariant(b.dataset.v); toggleSwitcher(false); }
+  else if (e.target.closest('[data-resetdemo]')) {
+    const variant = state.variant; state = freshState(); state.variant = variant;
+    commit(); toggleSwitcher(false); toast('Demo data reset');
+  } else if (e.target === e.currentTarget) toggleSwitcher(false);
+};
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (!$('#switcher').hidden) toggleSwitcher(false); return; }   // close your own popovers here first
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === '.') { e.preventDefault(); toggleSwitcher(); }
+  else if (/^[1-9]$/.test(e.key) && VARIANTS[+e.key - 1]) setVariant(VARIANT_IDS[+e.key - 1]);
+});
+window.addEventListener('hashchange', () => setVariant(location.hash.slice(1)));
+if (VARIANT_IDS.includes(location.hash.slice(1))) state.variant = location.hash.slice(1);
+render();
+</script>
+</body>
+</html>
