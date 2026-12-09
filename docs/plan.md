@@ -71,9 +71,9 @@ What the player sees:
    one box per roll). Rolling by hand follows the hint; a wrong roll mid-routine adds the roll that takes it back.
 
 Decided (Viktor, 2026-12-09):
-- **Name**: Tadaroll, in the title, the page title and the deploy. (The spec's out-of-scope list asks first before
-  the displayed title changes; this is that ask.) The Cloudflare project name and domain are to be confirmed before
-  the deploy feature is built.
+- **Name**: Tadaroll, in the title, the page title and the package. (The spec's out-of-scope list asks first before
+  the displayed title changes; this is that ask.) The Cloudflare project and domain stay as they are for now
+  (Viktor, 2026-12-09: "we take care of the change later").
 - **2×2 only**, always a full random scramble. The first load opens on a fixed full scramble that needs both kinds
   of spin. No 3×3, no levels, no move counter, no Undo button (⌘Z / Ctrl+Z still steps back).
 - **Hints**: two steps. Step 1 gets every white on top in as few rolls as possible (choosing, among the nearest
@@ -92,6 +92,7 @@ Decided (Viktor, 2026-12-09):
 - **Removed**: the 3×3 board and its controls, the drills and Practice sheet, the method hint and step labels,
   `?debug`, the opening, and the `flatcube` dependency. Tests for them go too.
 - **Look**: dark only, as now; the board's colours and the system font from the prototype.
+- **No dimming** (2026-12-09): while a routine runs, only the frame marks the cubes it changes; the prototype's
+  dimming of the others is left out.
 
-Open:
-- The Cloudflare project name and domain for Tadaroll.
+Features: `docs/milestones/02-tadaroll/README.md`.
