@@ -6,6 +6,9 @@ import readme from '../README.md?raw'
 import claude from '../CLAUDE.md?raw'
 import spec from '../docs/spec.md?raw'
 import plan from '../docs/plan.md?raw'
+import log from '../docs/log.md?raw'
+import scrambleTest from './components/ScrambleButton.test.ts?raw'
+import nextTest from './components/NextButton.test.ts?raw'
 
 /*
  * The rename finished outside the screen (milestone 2, feature 11): the package is `tadaroll`, the deploy config is
@@ -24,6 +27,13 @@ const base = (path: string) => path.split('/').pop()!.replace(/\.(ts|vue)$/, '')
 const planSection = (n: number) => plan.split(/^## /m).find(s => s.startsWith(`${n}. `)) ?? ''
 
 const current = { 'README.md': readme, 'CLAUDE.md': claude, 'docs/spec.md': spec }
+
+/** A section of docs/spec.md, from its heading to the next one. */
+const specSection = (name: string) => spec.split(/^## /m).find(s => s.startsWith(name)) ?? ''
+/** The README paragraph (blank-line separated) that mentions `word`. */
+const readmePara = (word: string) => readme.split(/\n\s*\n/).find(p => p.includes(word)) ?? ''
+/** How many test files there are, to check the spec's count: the glob leaves out the file importing it, so add this one. */
+const testFileCount = Object.keys(import.meta.glob('./**/*.test.ts')).length + 1
 
 describe('the package', () => {
   it('is named tadaroll, in package.json and the lockfile', () => {
@@ -78,6 +88,21 @@ describe('README.md', () => {
   })
 })
 
+describe('README.md, as of the cleanup (2026-12-09)', () => {
+  it('shows the frame only in step 2: "Whites on top" has none', () => {
+    const hints = readmePara('frame')
+    expect(hints).toMatch(/only in step 2/i)
+    expect(hints).toContain('Whites on top')
+    expect(hints).not.toMatch(/frame round the cubes it changes/)
+  })
+
+  it('lists every key: Shift+arrow, ⌘Z / Ctrl+Z, N, Enter, ? and Esc', () => {
+    const keys = readmePara('Shift+arrow')
+    for (const key of ['Shift+arrow', '⌘Z', 'Ctrl+Z', 'Enter', '?', 'Esc']) expect(keys, key).toContain(key)
+    expect(keys).toMatch(/\bN\b/)
+  })
+})
+
 describe('CLAUDE.md', () => {
   it('opens on Tadaroll', () => {
     const opening = claude.split(/^## /m)[0]
@@ -106,14 +131,59 @@ describe('docs/spec.md', () => {
 
   it('lists the known limits from the build', () => {
     const limits = spec.split(/^## /m).find(s => s.startsWith('Known bugs and limits')) ?? ''
-    expect(limits).toMatch(/390×667/)
-    expect(limits).toMatch(/mouse/i)
-    expect(limits).toMatch(/help sheet/i)
+    // the 390×667 fit is fixed (feature 8's change of 2026-12-09), so it is neither a limit nor a task
+    expect(limits).not.toMatch(/390×667/)
+    const next = spec.split(/^## /m).find(s => s.startsWith('Next up')) ?? ''
+    expect(next).not.toMatch(/390×667/)
+    // a mouse pull up no longer closes the help sheet (feature 7's change of 2026-12-09), so it is neither a limit nor a task
+    expect(limits).not.toMatch(/mouse/i)
+    expect(next).not.toMatch(/mouse/i)
   })
 
   it('keeps the ask-first items that still apply, with the title now Tadaroll', () => {
     const out = spec.split(/^## /m).find(s => s.startsWith('Out of scope')) ?? ''
     for (const item of ['wrangler.jsonc', 'dependencies', 'backend', '"Tadaroll"']) expect(out, item).toContain(item)
+  })
+})
+
+describe('docs/spec.md, as of the cleanup (2026-12-09)', () => {
+  it('says the frame shows only in step 2', () => {
+    const hints = specSection('Current features').split('\n').find(line => line.startsWith('- Hints')) ?? ''
+    expect(hints).toMatch(/only in step 2/i)
+  })
+
+  it('has no lint task in Next up (CLAUDE.md: don\'t invent one), numbered from 1, and keeps it a known limit', () => {
+    const next = specSection('Next up')
+    expect(next).not.toMatch(/lint/i)
+    const numbers = [...next.matchAll(/^(\d+)\. /gm)].map(m => Number(m[1]))
+    expect(numbers.length).toBeGreaterThan(0)
+    expect(numbers).toEqual(numbers.map((_, i) => i + 1))
+    expect(specSection('Known bugs and limits')).toContain('No lint step.')
+  })
+
+  it('names the Safari limit on an iPhone SE, and that fixing it is Viktor\'s call', () => {
+    const safari = specSection('Known bugs and limits').split(/^- /m).find(item => /Safari/.test(item)) ?? ''
+    for (const word of [/iPhone SE/, /553\s*px/, /35\s*px/, /shrink/, /Viktor/]) expect(safari, String(word)).toMatch(word)
+  })
+
+  it('counts the test files there are', () => {
+    const line = specSection('Current features').split('\n').find(l => l.startsWith('- Unit tests')) ?? ''
+    expect(line).toMatch(new RegExp(`\\b${testFileCount} files, \\d+ tests`))
+  })
+})
+
+describe('the cleanup branch (2026-12-09)', () => {
+  it('no longer says tests can\'t read style.css (style.test.ts does)', () => {
+    for (const [name, text] of Object.entries({ 'ScrambleButton.test.ts': scrambleTest, 'NextButton.test.ts': nextTest })) {
+      expect(text.replace(/\s+/g, ' '), name).not.toMatch(/tests can't read/)
+    }
+  })
+
+  it('logs the whole branch in one line, PR #18', () => {
+    const top = log.split('\n').find(line => line.startsWith('- ')) ?? ''
+    expect(top).toContain('https://github.com/vikdoro/cube/pull/18')
+    for (const word of [/short screens/i, /help sheet/i, /Scramble/, /README|docs/]) expect(top, String(word)).toMatch(word)
+    expect(log.split('\n').filter(line => line.includes('/pull/18')).length).toBe(1)
   })
 })
 

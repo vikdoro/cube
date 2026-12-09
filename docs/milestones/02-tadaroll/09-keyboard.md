@@ -140,7 +140,12 @@ doesn't clip it. White, not blue, so it doesn't read as part of the hint.
 - **`src/components/RollBoard.vue`**: the `selected` prop, the `v-if`, the `<rect class="sel">` between the frame
   and the arrow; extend the guide's comment. The board test compares the guide's markup with and without `selected`,
   so the absent outline must leave nothing behind: a plain `v-if` on the rect leaves a `<!---->` placeholder and fails
-  it (a `v-for` over a zero-or-one-item list doesn't); say why in a comment.
+  it (a `v-for` over a zero-or-one-item list doesn't); say why in a comment. Keep the `v-for`. The comment is an HTML
+  comment on its own line inside the `<svg>`, directly above the `<rect` whose `v-for` is over
+  `selected == null ? [] : [selected]` (nothing else between the frame rect's `/>` and it), and it names `v-if` and
+  the word `placeholder` (e.g. `<!-- a v-for over zero or one cell, not a v-if: a false v-if leaves an empty comment
+  placeholder in the markup -->`). Don't write a literal `<!---->` in it: the first `-->` would end the comment. The
+  comment is static, so it renders the same with and without `selected` and the markup tests still hold.
 - **`src/roll/geometry.ts`**: replace the `selBox` stub (keep it next to `frameBox`).
 - **`src/composables/useRoll.ts`**: header comment only (`stepBack` is now reached by ⌘Z / Ctrl+Z, feature 9; list
   this spec). No behaviour change.
@@ -166,7 +171,8 @@ and the wiring end to end on a real `createRoll` with a fake event target.
 - `src/roll/geometry.test.ts` (added a describe): `selBox` position and size, on the board and clear of the
   neighbour's frame.
 - `src/components/RollBoard.test.ts` (added a describe): no outline without `selected`; the white `rect.sel` for each
-  cell; with the hint, after the frame and before the arrow, the rest unchanged; cubes unchanged.
+  cell; with the hint, after the frame and before the arrow, the rest unchanged; cubes unchanged. A second describe
+  reads the source (`?raw`) and pins the comment right before the outline's rect, naming `v-if` and `placeholder`.
 - `src/App.test.ts` (added a describe): no outline on load; the wiring (`createKeys` with `help`, attached in
   `onMounted`, detached, `:selected` bound); no Undo button. The last one passes already and guards the plan
   decision.
@@ -180,6 +186,8 @@ No earlier test was changed; the new tests are only added (one import line exten
 - [ ] `npm run build` passes (vue-tsc and Vite).
 - [ ] No file in Non-goals changed beyond what Design names.
 - [ ] `docs/log.md` has one new line at the top.
+- [ ] `RollBoard.vue` keeps the one-item `v-for` on `rect.sel`, with the comment above it saying why (not a `v-if`);
+  the rendered board is otherwise unchanged.
 
 By eye (`npm run dev`, http://localhost:5173, desktop browser with a keyboard; to start from the first scramble,
 clear the `tadaroll` key in localStorage):
@@ -201,3 +209,7 @@ clear the `tadaroll` key in localStorage):
 - **Discoverability**: nothing on screen tells a desktop player the keys exist. Chosen: leave it out of this feature
   (the README asks for none); a line in the help sheet for fine-pointer devices could go in `docs/backlog.md`.
 - **Plain Z as step back** (the 3×3 app had it): left out; the plan names ⌘Z / Ctrl+Z only.
+
+## Changes
+
+- 2026-12-09: The outline's one-item `v-for` in `RollBoard.vue` had no comment saying why it isn't a `v-if`; it now must have one right above the rect (pinned by a source test).

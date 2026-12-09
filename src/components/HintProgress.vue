@@ -35,4 +35,6 @@ defineProps<{ progress: Progress }>()
 .segs span.done { background: rgba(10, 132, 255, .22); color: var(--accent); }
 .segs span.now { background: var(--accent); color: #fff; }
 .segs span.undo { background: var(--orange); color: #000; }
+/* iPhone SE (390×667): tighter, so the boxes aren't cut off at the bottom */
+@media (max-height: 700px) { .quiet { gap: 6px; } .label { margin-top: -2px; } .segs span { height: 34px; } }
 </style>

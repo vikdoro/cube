@@ -2,6 +2,7 @@ import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { describe, expect, it } from 'vitest'
 import source from './TopBar.vue?raw'
+import appSource from '../App.vue?raw'
 import { HELP_LABEL, TITLE } from '../text'
 import TopBar from './TopBar.vue'
 
@@ -15,6 +16,25 @@ const render = () => renderToString(createSSRApp(TopBar))
 
 // the prototype's Q_PATH
 const Q_PATH = 'M4.9 5.2C5.1 3.6 6.3 2.6 7.9 2.6c1.8 0 3 1.1 3 2.6 0 1.1-.6 1.8-1.5 2.4-1 .6-1.45 1.2-1.45 2.3v.3'
+
+// The path's rightmost x in its viewBox. A cubic stays inside its control points, so the largest x among the absolute
+// end and control points bounds it; for this path it is reached at an end point (10.9), so it is exact.
+function rightmost(d: string): number {
+  let x = 0, y = 0, max = -Infinity
+  for (const [, cmd, args] of d.matchAll(/([MCcv])([^MCcv]*)/g)) {
+    const n = (args.match(/-?(?:\d*\.)?\d+/g) ?? []).map(Number)
+    const step = cmd === 'v' ? 1 : cmd === 'M' ? 2 : 6
+    for (let i = 0; i < n.length; i += step) {
+      if (cmd === 'v') { y += n[i]; continue }
+      const rel = cmd === 'c'
+      const pts = []
+      for (let j = 0; j < step; j += 2) pts.push([n[i + j] + (rel ? x : 0), n[i + j + 1] + (rel ? y : 0)])
+      for (const [px] of pts) max = Math.max(max, px)
+      ;[x, y] = pts[pts.length - 1]
+    }
+  }
+  return max
+}
 
 describe('the top bar', () => {
   it('is the title "Tadaroll", from the text module', async () => {
@@ -69,7 +89,18 @@ describe('the top bar', () => {
     expect(source).toMatch(/\.iconbtn\s*\{[^}]*border:\s*0[^}]*border-radius:\s*50%/)
     expect(source).toMatch(/\.iconbtn\s*\{[^}]*color:\s*var\(--accent\)[^}]*background:\s*none/)
     expect(source).toMatch(/\.iconbtn:active\s*\{[^}]*background:\s*var\(--fill\)/)
-    expect(source).toMatch(/\.nav \.iconbtn\s*\{[^}]*margin-right:\s*-16px/)
+  })
+
+  // The ?'s ink (its stroke included) ends as far from the screen's right edge as the title starts from the left: the
+  // app's 8px padding plus the bar's 8px. Worked out from the path, the stroke, the 24px icon centred in the 44px
+  // button and the button's negative right margin.
+  it('lines the ?\'s right edge up with the screen edge as the title\'s left edge is, within a quarter pixel', () => {
+    expect(appSource).toMatch(/\.app\s*\{[^}]*padding-inline:\s*8px/)
+    expect(source).toMatch(/\.nav\s*\{[^}]*padding:\s*8px 8px 4px/)
+    const margin = Number(source.match(/\.nav \.iconbtn\s*\{[^}]*margin-right:\s*(-?[\d.]+)px/)?.[1])
+    const ink = (rightmost(Q_PATH) + 1.55 / 2) * 24 / 16 + (44 - 24) / 2 // from the button's left edge
+    const fromScreenEdge = (44 - ink) + 8 + 8 + margin
+    expect(Math.abs(fromScreenEdge - 16)).toBeLessThanOrEqual(0.25)
   })
 
   it('knows nothing of the 3×3 or the opening', () => {

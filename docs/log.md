@@ -2,6 +2,7 @@
 
 Newest first: date, what changed, link.
 
+- 2026-12-09: Cleanup: the hint's progress fits on short screens (iPhone SE, 390×667), a pull up no longer closes the help sheet and the ? is lined up, the Scramble pill darkens while pressed, the RollBoard comment says why the outline is a one-item v-for, and the README and spec say the frame shows only in step 2 and list every key; the Roll prototype tries what comes next (a two-line menu button whose menu takes over the view, Esc for the menu, stage dots of one size with no box per roll) ([PR #18](https://github.com/vikdoro/cube/pull/18))
 - 2026-12-09: Renamed the package to tadaroll and rewrote the README, docs/spec.md and CLAUDE.md's opening for Tadaroll; milestone 2 marked done in the plan ([PR #17](https://github.com/vikdoro/cube/pull/17))
 - 2026-12-09: Added Tadaroll's own Umami events: `solved` (rolls since the scramble as a bucket, and whether Hints was on, once per scramble), `scramble` and `hints`; every roll counts as a visit turn; `docs/analytics.md` rewritten for Tadaroll ([PR #17](https://github.com/vikdoro/cube/pull/17))
 - 2026-12-09: Added the keyboard: arrows move a thin white outline on the board (shown once an arrow is used, hidden on a touch or click), Shift+arrow rolls its row or column, ⌘Z / Ctrl+Z steps back, N makes the next hinted roll, Enter scrambles once solved, ? opens or closes the help sheet ([PR #17](https://github.com/vikdoro/cube/pull/17))

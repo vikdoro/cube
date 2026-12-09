@@ -8,7 +8,7 @@ import ScrambleButton from './ScrambleButton.vue'
 /*
  * The Scramble button rendered to a string (there is no DOM test environment): the prototype's small blue pill, a
  * shuffle icon then the word. When it shows and what a press does are `App.test.ts` and `useRoll.test.ts`; its look
- * is in `style.css`, which tests can't read (Vitest empties CSS), so the spec's acceptance criteria grep it.
+ * is in `style.css`, checked in `style.test.ts` (which reads it) or in the spec's acceptance criteria.
  * Spec: docs/milestones/02-tadaroll/06-scramble-once-solved.md.
  */
 

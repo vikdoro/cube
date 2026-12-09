@@ -28,6 +28,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .roundbtn { appearance: none; border: 0; width: 52px; height: 52px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: var(--accent); background: var(--card); font-family: var(--sans); cursor: pointer; transition: opacity .2s, background-color .2s, color .2s; }
 .roundbtn:active { background: var(--fill-press); }
 .roundbtn.go { background: var(--accent); color: #fff; }
+.roundbtn.go:active { background: color-mix(in srgb, var(--accent) 80%, #000); }
 .roundbtn.pill { position: relative; width: auto; height: 38px; align-self: center; border-radius: 19px; padding: 0 16px 0 13px; display: flex; align-items: center; gap: 7px; font-weight: 500; font-size: 15px; letter-spacing: .01em; }
 /* stretches the tap target to 44px tall without changing the look */
 .roundbtn.pill::after { content: ''; position: absolute; inset: -3px 0; }

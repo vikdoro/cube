@@ -12,12 +12,16 @@
 
   Roll won the flat-puzzle round (the other seven are in ../flat-puzzles), the Menu layout won the next.
   Now: 2×2 only, always a full scramble, nothing on screen but the board, Scramble once solved and, while hints
-  are on, Next and the hint's progress. One icon in the corner opens a sheet with how to play and the Hints switch.
-  The ? is drawn here as a line with round ends (shaped after Bootstrap Icons' question-lg) and lines up with the screen edge like the title.
+  are on, Next and the hint's progress (a dot per stage, all the same size, and the stage's name; no box per roll).
+  The menu won the last round: two lines top right; a tap and the menu (the goal cube, how to play in one line, the
+  Hints switch) takes over the whole view under the title, while the lines turn into a ✕ in the same spot to close
+  it. Esc opens and closes it too (the usual menu key in games), and switching Hints on closes it so the first roll
+  shows. No ?, no sheet. The title can't be selected.
 
   Data model this prototype assumes (keep this current; it is what the spec will be written from):
     state = { variant, hints, game }
       hints  hint mode is on: every new scramble comes planned, and the plan follows each roll
+    menuOpen (not saved)  the menu is covering the view
     game  = { at, rot, hist, moves, from, won, hint }
       at[piece]   the cell the cube is on (the cubes are alike, so only their way up matters)
       rot[piece]  the cube's six colours as a string, in the order top, bottom, far, near, left, right ("WYBGOR" solved)
@@ -48,10 +52,27 @@
   /* ---- the shell: a phone-wide column; "wide" ones give the board almost the whole width ---- */
   .app { max-width: 480px; margin: 0 auto; padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
   .app.wide { padding-inline: 8px; }
-  .nav { display: flex; align-items: center; gap: 8px; padding: 8px 0 4px; min-height: 56px; }
+  .nav { display: flex; align-items: center; gap: 8px; padding: 8px 0 4px; min-height: 56px; position: relative; z-index: 16; }
   .wide .nav { padding-inline: 8px; }
-  .nav .iconbtn { margin-right: -16px; }   /* the ? itself lines up with the screen edge the way the title does, not its 44px button */
-  .nav h1 { flex: 1; margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+  .nav h1 { flex: 1; margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.02em; user-select: none; -webkit-user-select: none; cursor: default; }
+
+  /* ---- the menu button: two lines that turn into a ✕ while the menu is open ---- */
+  .burger { position: relative; margin-right: -11px; flex: none; }   /* the lines, not the 44px button, end level with the board's edge */
+  .burger span { position: absolute; left: 11px; top: 21px; width: 22px; height: 2px; border-radius: 1px; background: currentColor; transition: transform .28s cubic-bezier(.4, 0, .2, 1); }
+  .burger span:first-child { transform: translateY(-4px); } .burger span:last-child { transform: translateY(4px); }
+  .burger[aria-expanded="true"] span:first-child { transform: rotate(45deg); }
+  .burger[aria-expanded="true"] span:last-child { transform: rotate(-45deg); }
+  /* the menu taking over the whole view under the title */
+  .takeover { position: fixed; inset: 0; z-index: 15; background: var(--bg); display: grid; place-items: center; padding: 72px 24px calc(40px + env(safe-area-inset-bottom, 0px)); animation: fade-in .22s ease-out; }
+  .takeover .menubody { width: min(360px, 100%); display: grid; gap: 28px; animation: rise-in .3s ease-out; }
+  .takeover .goal { flex-direction: column; gap: 22px; text-align: center; }
+  .takeover .goal .pc { width: 120px; height: 120px; }
+  .takeover .box .u { border-radius: 7px; }   /* the board's cubes size this from the board's width; here it is a fixed size */
+  .takeover .goal p { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.45; }
+  .takeover .switchrow { background: var(--card); padding: 14px 16px; }
+  @keyframes fade-in { from { opacity: 0; } }
+  @keyframes rise-in { from { opacity: 0; transform: translateY(12px); } }
+  @media (prefers-reduced-motion: reduce) { .takeover, .takeover .menubody { animation: none; } .burger span { transition: none; } }
   .text { appearance: none; border: 0; background: none; color: var(--accent); font: 500 16px var(--sans); padding: 8px 6px; min-height: 40px; }
   .mid { display: grid; } .mid > * { grid-area: 1 / 1; justify-self: center; }
   .row { min-height: 72px; display: grid; justify-content: center; align-items: center; padding-inline: 8px; }
@@ -62,8 +83,6 @@
   .roundbtn[aria-pressed="true"] { background: var(--accent); color: #fff; }
   .iconbtn { appearance: none; border: 0; width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: var(--accent); background: none; }
   .iconbtn:active { background: var(--fill); }
-  .bsheet .grab, .bsheet .head { touch-action: none; }
-  .bsheet { transition: transform .2s ease-out; }
   .roundbtn.go { background: var(--accent); color: #fff; }
   .roundbtn.pill { width: auto; height: 38px; align-self: center; border-radius: 19px; padding: 0 16px 0 13px; display: flex; gap: 7px; font-weight: 500; font-size: 15px; letter-spacing: .01em; }
   .switchrow { appearance: none; border: 0; width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--bg); text-align: left; }
@@ -75,18 +94,13 @@
   .dim { opacity: .3; }
 
 
-  /* ---- the hint's progress: a dot per stage, the stage's name, a box per roll ---- */
+  /* ---- the hint's progress: a dot per stage, all the same size, and the stage's name ---- */
   .quiet { display: grid; gap: 10px; justify-items: center; padding-inline: 8px; }
-  .pips { display: flex; gap: 6px; align-items: center; }
-  .pips i { width: 8px; height: 8px; border-radius: 4px; background: var(--fill-press); transition: width .2s, background-color .2s; }
+  .pips { display: flex; gap: 7px; align-items: center; }
+  .pips i { width: 8px; height: 8px; border-radius: 50%; background: var(--fill-press); transition: background-color .2s; }
   .pips i.done { background: rgba(10,132,255,.45); }
-  .pips i.now { width: 22px; background: var(--accent); }
+  .pips i.now { background: var(--accent); }
   .label { color: var(--muted); font: 600 13px var(--round); margin-top: -4px; }
-  .segs { display: flex; gap: 6px; width: 100%; }
-  .segs span { flex: 1; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--fill); color: var(--muted); font: 700 20px/1 var(--round); }
-  .segs span.done { background: rgba(10,132,255,.22); color: var(--accent); }
-  .segs span.now { background: var(--accent); color: #fff; }
-  .segs span.undo { background: var(--orange); color: #000; }
 
   /* ---- the board: a square; every cube is one element that glides to its cell ---- */
   .board { position: relative; width: 96%; margin: 0 auto; aspect-ratio: 1; overflow: hidden; container-type: inline-size; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -109,25 +123,9 @@
   .look-bevel .box .r { clip-path: polygon(96% 6%, 96% 94%, 75% 72%, 75% 28%); filter: brightness(.86); }
   @media (prefers-reduced-motion: reduce) { .pc { transition: none; } }
 
-  /* ---- the sheet with the rest: scramble depth, size, start over ---- */
-  .notes { display: grid; gap: 14px; }
-  .notes h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
-  .notes p { margin: 0; color: var(--muted); }
+  /* ---- the goal cube and its line, the Hints switch's row ---- */
   .goal { display: flex; gap: 12px; align-items: center; }
   .goal .pc { position: relative; transform: none; width: 52px; height: 52px; flex: none; }
-  .pick { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--bg); }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .btn { appearance: none; border: 0; border-radius: 10px; min-height: 40px; min-width: 44px; padding: 0 14px; background: var(--fill); color: var(--fg); font: 600 15px var(--round); }
-  .btn:active { background: var(--fill-press); }
-  .btn[aria-pressed="true"] { background: var(--accent); color: #fff; }
-  .btn.plain { background: none; color: var(--accent); font: 500 15px var(--sans); }
-  .veil.low { place-items: end center; padding: 0; z-index: 20; }
-  .bsheet { width: 100%; max-width: 480px; max-height: 88%; overflow: auto; background: var(--card); border-radius: 20px 20px 0 0; padding: 8px 20px calc(20px + env(safe-area-inset-bottom, 0px)); animation: sheet-in .24s ease-out; }
-  @keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } }
-  .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--fill-press); margin: 0 auto 10px; }
-  .head { display: flex; align-items: center; }
-  .head h2 { flex: 1; }
-  .close { appearance: none; border: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--fill); color: var(--muted); font: 600 17px var(--sans); display: grid; place-items: center; padding: 0; }
 
   /* ---- harness chrome (switcher sheet, toast) ---- */
   .veil { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: grid; place-items: center; z-index: 30; padding: 16px; }
@@ -154,7 +152,6 @@
 
 <main id="view"></main>
 
-<div class="veil low" id="notesVeil" hidden><div class="bsheet" id="notesSheet"></div></div>
 <div class="veil" id="switcher" hidden><div class="sheet" id="switcherSheet"></div></div>
 <div class="toast" id="toast"></div>
 
@@ -163,9 +160,10 @@
    1. SHARED DATA + STATE  (hardcoded; every variant reads and writes the same state,
       so what you do in one alternative is still there when you switch to another)
    ===================================================================== */
-const STORE_KEY = 'proto-roll-v3';   // bump the version whenever the shape of state changes
+const STORE_KEY = 'proto-roll-v6';   // bump the version whenever the shape of state changes
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const range = n => Array.from({ length: n }, (_, i) => i);
 
@@ -306,17 +304,18 @@ function roll(id, back) {   // one roll by the player (back: Undo taking one off
   follow(geo, g, id);
   commit();
 }
+let menuOpen = false;   // the takeover or the dropdown is showing (never saved)
 function act(name) {   // everything a button does
   const g = state.game;
   if (name === 'undo') { if (g.hist.length) roll(geoOf().moves[g.hist[g.hist.length - 1]].inv, true); return; }
-  if (name === 'menu') return openNotes(true);
-  if (name === 'close') return openNotes(false);
+  if (name === 'menu') { menuOpen = !menuOpen; return render(); }   // the same button opens and closes
+  if (name === 'close') { if (menuOpen) { menuOpen = false; render(); } return; }
   if (name === 'next') return g.hint && roll(g.hint.steps[g.hint.pos].move);
   if (name === 'scramble') state.game = deal();
-  else if (name === 'hints') {   // hint mode: on, the sheet steps aside so the first roll shows at once
+  else if (name === 'hints') {   // hint mode: on, the menu steps aside so the first roll shows at once
     state.hints = !state.hints;
     g.hint = state.hints && !solved(g) ? planRoll(geoOf(), g) : null;
-    if (state.hints) setTimeout(() => openNotes(false), 260);
+    if (state.hints) setTimeout(() => act('close'), 260);
   }
   else return;
   commit();
@@ -343,55 +342,31 @@ const cubeHTML = (p, style = '') => `<div class="pc box" data-p="${p}" style="${
 const paintCube = (el, o) => [0, 2, 3, 4, 5].forEach((face, i) => { el.children[i].style.backgroundColor = `var(--${CUBE[o[face]]})`; });   // top, far, near, left, right
 const boardHTML = look => `<div class="board look-${look}" id="board">${geoOf().cells.map((_, p) => cubeHTML(p, `width:${geoOf().w}%;height:${geoOf().w}%`)).join('')}</div>`;
 
-// the hint's position in the method: how many routines, which one, and the current one's rolls
-function progress(h) {
-  const rolls = h.steps.filter(st => !st.back), done = h.steps.slice(0, h.pos).filter(st => !st.back).length, back = h.steps[h.pos].back;
-  return { rolls, done, back, at: h.routines ? h.r + 1 : 0, total: h.routines ? h.routines.length + 1 : 2, cls: i => i < done ? 'done' : i === done ? (back ? 'undo' : 'now') : '' };
-}
-// a dot per stage of the method (the current one long), its name, then a box per roll showing only its arrow
+// a dot per stage of the method (step 1, then one per routine; before step 1 is done, two), and the current stage's name
 function plan(h) {
-  const p = progress(h), name = h.steps[h.pos].name.split(':')[0];
-  return `<div class="quiet"><div class="pips" aria-label="Stage ${p.at + 1} of ${p.total}">${range(p.total).map(i => `<i class="${i < p.at ? 'done' : i === p.at ? 'now' : ''}"></i>`).join('')}</div>
-    <div class="label">${esc(name)}</div>
-    <div class="segs" aria-label="Roll ${p.done + 1} of ${p.rolls.length}">${p.rolls.map((st, i) => `<span class="${p.cls(i)}">${arrowOf(st.move)}</span>`).join('')}</div></div>`;
+  const at = h.routines ? h.r + 1 : 0, total = h.routines ? h.routines.length + 1 : 2, name = h.steps[h.pos].name.split(':')[0];
+  return `<div class="quiet"><div class="pips" aria-label="Stage ${at + 1} of ${total}">${range(total).map(i => `<i class="${i < at ? 'done' : i === at ? 'now' : ''}"></i>`).join('')}</div>
+    <div class="label">${esc(name)}</div></div>`;
 }
-// everything but the ? is the same in every variant. Below the board: Scramble once the board is solved, and Next
+// Below the board: Scramble once the board is solved, and Next
 // while hints are on. No Undo: a roll is undone by rolling the line back. Nothing for hints on screen until they are switched on.
-const shell = corner => `<div class="app wide">
-  <header class="nav"><h1>Tadaroll</h1>${corner}</header>
+const shell = (foot = '', corner = '', title = 'Tadaroll') => `<div class="app wide">
+  <header class="nav"><h1>${title}</h1>${corner}</header>
   <div class="stage"><div class="boardwrap">${boardHTML('bevel')}<div class="under">
   <div class="row">
     <span class="mid"><button class="roundbtn go pill" data-act="scramble">${icon('shuffle', 17)}<span>Scramble</span></button>
       <button class="roundbtn" data-act="next" aria-label="Make the next roll">${icon('next')}</button></span></div>
-  <div id="plan"></div></div></div></div></div>`;
-// the ?: Bootstrap's open hook, drawn as a line with round ends
-const STROKE_Q = (size, d, w, dot) => `<svg viewBox="0 0 16 16" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/><circle cx="${dot[0]}" cy="${dot[1]}" r="${dot[2]}" fill="currentColor" stroke="none"/></svg>`;
-const Q_PATH = 'M4.9 5.2C5.1 3.6 6.3 2.6 7.9 2.6c1.8 0 3 1.1 3 2.6 0 1.1-.6 1.8-1.5 2.4-1 .6-1.45 1.2-1.45 2.3v.3';
-const MID_Q = size => STROKE_Q(size, Q_PATH, 1.55, [7.95, 13.08, 1.03]);   // the line chosen between thin (1.35) and heavier (1.75)
-const corner = (inner, cls = '') => `<button class="iconbtn ${cls}" data-act="menu" aria-label="How to play and hints" aria-haspopup="dialog">${inner}</button>`;
+  <div id="plan"></div></div></div></div>${foot}</div>`;
+const BURGER = '<button class="iconbtn burger" data-act="menu" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>';
+// what the menu holds: the goal, the one line, the Hints switch
+const menuBody = () => `<div class="menubody">
+  <div class="goal look-bevel">${cubeHTML('goal')}<p>Drag a row or column to roll it.<br>Get every cube like this one.</p></div>
+  <button class="switchrow" data-act="hints" role="switch" aria-checked="${state.hints}"><span><b>Hints</b><small>Shows each roll, one routine at a time</small></span><i class="switch"></i></button></div>`;
 
 const VARIANTS = [
-  { id: 'mid', name: 'Roll', note: 'The chosen layout.', shell: () => shell(corner(MID_Q(24))) },
+  { id: 'takeover', name: 'Roll', note: 'The chosen layout: two lines top right; the menu takes over the whole view and the lines turn into a ✕.',
+    shell: () => shell('<div class="takeover" id="menuView" hidden></div>', BURGER) },
 ].map(v => ({ ...v, render: root => paint(root, v) }));
-
-function sheetHTML() {
-  return `<div class="notes">
-    <div class="grab"></div>
-    <div class="head"><h2>How to play</h2><button class="close" data-act="close" aria-label="Close">✕</button></div>
-    <div class="goal">${cubeHTML('goal', 'width:52px;height:52px')}<p>Drag a row or column to roll it. Get every cube like this one.</p></div>
-    <button class="switchrow" data-act="hints" role="switch" aria-checked="${state.hints}">
-      <span><b>Hints</b><small>Shows each roll, one routine at a time</small></span><i class="switch"></i></button>
-  </div>`;
-}
-function openNotes(open) {
-  if (open) { $('#notesSheet').innerHTML = sheetHTML(); $('#notesSheet .goal').classList.add('look-bevel'); paintCube($('#notesSheet .box'), SOLVED); }
-  $('#notesVeil').hidden = !open;
-}
-$('#notesVeil').onclick = e => {
-  const b = e.target.closest('[data-act]');
-  if (b) act(b.dataset.act);
-  else if (e.target === e.currentTarget) openNotes(false);
-};
 
 // the arrow on the row or column to roll, and a frame round the cubes the routine changes, wherever they are now
 function guideSVG(geo, step, framed) {
@@ -406,7 +381,7 @@ function guideSVG(geo, step, framed) {
 let drag = null;
 function paint(root, v) {
   const geo = geoOf(), g = state.game, key = v.id + geo.n;
-  if (root.dataset.shape !== key) { root.dataset.shape = key; drag = null; leaving = {}; root.innerHTML = v.shell(); }
+  if (root.dataset.shape !== key) { root.dataset.shape = key; drag = null; leaving = {}; menuOpen = false; root.innerHTML = v.shell(); }
   const board = $('#board', root);
   g.at.forEach((cell, p) => {
     const el = $(`[data-p="${p}"]`, board), { x, y } = geo.cells[cell], out = leaving[p];
@@ -426,11 +401,17 @@ function paint(root, v) {
   $('#guide', board)?.remove();
   if (now) board.insertAdjacentHTML('beforeend', `<svg id="guide" viewBox="0 0 100 100" aria-hidden="true">${guideSVG(geo, now, now.routine ? h.pieces.map(p => g.at[p]) : [])}</svg>`);
   g.at.forEach((_, p) => $(`[data-p="${p}"]`, board).classList.toggle('still', !!now?.routine && !h.pieces.includes(p)));
-  $('#plan', root).innerHTML = now ? plan(h) : '';
   const done = solved(g);
+  $('#plan', root).innerHTML = now ? plan(h) : '';
+  const mv = $('#menuView', root), bb = $('.burger', root);
+  if (bb) { bb.setAttribute('aria-expanded', menuOpen); bb.setAttribute('aria-label', menuOpen ? 'Close the menu' : 'Menu'); }
+  if (mv) {
+    if (menuOpen && mv.hidden) { mv.innerHTML = menuBody(); paintCube($('.box', mv), SOLVED); }
+    mv.hidden = !menuOpen;
+    $('.switchrow', mv)?.setAttribute('aria-checked', state.hints);
+  }
   $('[data-act="next"]', root).classList.toggle('off', !h);
   $('[data-act="scramble"]', root).classList.toggle('off', !done);
-  if (!$('#notesVeil').hidden) openNotes(true);
 
   root.onclick = e => { const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act); };
   // a drag rolls a line one place each time the finger has gone a cube further, and back if it comes back
@@ -449,16 +430,8 @@ function paint(root, v) {
   };
   board.onpointerup = board.onpointercancel = () => { drag = null; };
 }
-// the sheet closes when pulled down by its top
-let pull = null;
-document.addEventListener('pointerdown', e => { if (e.target.closest('.bsheet .grab, .bsheet .head')) pull = { y: e.clientY }; });
-document.addEventListener('pointermove', e => { if (pull && e.clientY > pull.y) $('#notesSheet').style.transform = `translateY(${e.clientY - pull.y}px)`; });
-document.addEventListener('pointerup', e => {
-  if (pull) { const far = e.clientY - pull.y > 80; $('#notesSheet').style.transform = ''; if (far) openNotes(false); }
-  pull = null;
-});
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && $('#switcher').hidden) openNotes(false);
+  if (e.key === 'Escape' && $('#switcher').hidden) act('menu');   // Esc opens and closes the menu, as a game's menu key does
   else if (e.key === 'z' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); act('undo'); }
 });
 

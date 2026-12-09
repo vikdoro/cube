@@ -90,6 +90,7 @@ watch(() => props.slides, async list => {
         v-for="c in frame" :key="c" :x="frameBox(c).x" :y="frameBox(c).y" :width="frameBox(c).size" :height="frameBox(c).size"
         :rx="frameBox(c).r" fill="none" stroke="var(--accent)" stroke-width="1.4"
       />
+      <!-- a v-for over zero or one cell, not a v-if: a false v-if leaves an empty comment placeholder in the markup -->
       <rect
         v-for="c in selected == null ? [] : [selected]" :key="c" class="sel" :x="selBox(c).x" :y="selBox(c).y" :width="selBox(c).size" :height="selBox(c).size"
         :rx="selBox(c).r" fill="none" stroke="var(--fg)" stroke-width="0.8"

@@ -8,8 +8,8 @@ import NextButton from './NextButton.vue'
 /*
  * The Next button rendered to a string (there is no DOM test environment): the prototype's round button, a blue
  * "next" icon on the card colour. When it shows and what a press does are `App.test.ts` and `useRoll.test.ts`; its
- * look is `.roundbtn` in `style.css`, which tests can't read (Vitest empties CSS), so the spec's acceptance criteria
- * grep it. Spec: docs/milestones/02-tadaroll/08-hints-on-the-board.md.
+ * look is `.roundbtn` in `style.css`, checked in `style.test.ts` (which reads it) or in the spec's acceptance
+ * criteria. Spec: docs/milestones/02-tadaroll/08-hints-on-the-board.md.
  */
 
 const render = () => renderToString(createSSRApp(NextButton))

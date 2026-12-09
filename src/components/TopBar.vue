@@ -22,6 +22,6 @@ const emit = defineEmits<{ help: [] }>()
 h1 { flex: 1; margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
 .iconbtn { appearance: none; border: 0; width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: var(--accent); background: none; cursor: pointer; }
 .iconbtn:active { background: var(--fill); }
-/* the glyph's right edge sits about 16px in, as the title's left edge does; the button's empty right part goes past */
-.nav .iconbtn { margin-right: -16px; }
+/* the glyph's ink (stroke included) ends 16px from the screen edge, as the title's left edge does; the button's empty right part goes past */
+.nav .iconbtn { margin-right: -16.5px; }
 </style>

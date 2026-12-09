@@ -26,7 +26,8 @@ the plan mid-routine shows the roll that takes it back. On solve it all goes and
 - **No dimming or greying** of the cubes outside the frame (README decision, 2026-12-09).
 - The hint is **never saved** (feature 3's shape stays `{ v, game, hints }`); a reload plans again.
 - No change to `src/roll/hints.ts`, `model.ts`, `save.ts`, `drag.ts`, `RollCube.vue`, `TopBar.vue`,
-  `HelpSheet.vue`, `BottomSheet.vue`, `ScrambleButton.vue`, `docs/spec.md`, `package.json`, `wrangler.jsonc`.
+  `HelpSheet.vue`, `BottomSheet.vue`, `ScrambleButton.vue`, `package.json`, `wrangler.jsonc`; `docs/spec.md` only as
+  the 2026-12-09 change says (see Design).
 - No fix to the Scramble pill's pressed shade (see Open questions); no transition for the arrow or frame (they jump
   to the new roll while the cubes glide, as in the prototype).
 
@@ -120,6 +121,20 @@ grid; place-items: center; background: var(--fill); color: var(--muted); font: 7
 `.segs span.done { background: rgba(10,132,255,.22); color: var(--accent) }`, `.segs span.now { background:
 var(--accent); color: #fff }`, `.segs span.undo { background: var(--orange); color: #000 }`.
 
+### Short screens (390×667)
+
+At 390×667 (iPhone SE, dev tools' device mode) the progress was cut off by about 15px: the stage is 595px tall
+(667 less the 56px bar and the 16px bottom padding), the board 359px (96% of 374), centred 28px high, so it ends 449px
+down and what hangs under it (24 + 72 + about 81) ends at about 626, past the 611 in view. On screens no taller than
+700px only the space under the board tightens; the board's size and place don't change, and nothing changes above
+700px (390×844 is as before):
+
+- `App.vue`: `.under` padding-top 24px → 12px; `.row` min-height 72px → 60px (Next is 52px).
+- `HintProgress.vue`: `.quiet` gap 10px → 6px; `.label` margin-top -4px → -2px (keeps 4px between the dots and the
+  name); `.segs span` height 40px → 34px.
+
+That is 36px less, leaving about 21px under the boxes at 390×667. Nothing scrolls, up/down or sideways.
+
 ### Words (`src/text.ts`, no imports)
 
 - `NEXT_LABEL = 'Make the next roll'`
@@ -131,6 +146,15 @@ var(--accent); color: #fff }`, `.segs span.undo { background: var(--orange); col
 Don't name anything `stageLabel` (the text test forbids that 3×3 name).
 
 ## Design
+
+Short screens (the 2026-12-09 change): one rule at the end of each `<style>`, after everything else (so it outranks
+the rules above it; in `App.vue` after the `prefers-reduced-motion` one), each one line, with a one-line comment above
+it saying why (the iPhone SE fit):
+`@media (max-height: 700px) { .under { padding-top: 12px; } .row { min-height: 60px; } }` in `App.vue`, and
+`@media (max-height: 700px) { .quiet { gap: 6px; } .label { margin-top: -2px; } .segs span { height: 34px; } }` in
+`HintProgress.vue`. No other CSS changes: not `.stage`, `.boardwrap`, the board or `style.css`. In `docs/spec.md`
+remove Next up item 1 (renumber the rest 1–3) and the 390×667 line under Known bugs and limits; nothing else there.
+`docs/log.md`: one line at the top.
 
 - `src/roll/geometry.ts`: replace the two stubs with `arrowPath(id: MoveId): string` and `frameBox(cell: number):
   { x; y; size; r }` (pure; use `centre`, `SIZE`, `CUBE_WIDTH`). Rounding `frameBox`'s numbers to 3 decimals is
@@ -177,6 +201,13 @@ Vitest, rendering to a string (no DOM environment; clicks can't run, so wiring i
   step 2 where `framed` says, Next in `.mid`, progress after the row with the stage name and a box per roll; solved
   with Hints on → Scramble only; Hints off → none; the wiring in `App.vue`.
 
+Short screens (the 2026-12-09 change), read from the `?raw` sources since no test can lay out a page:
+`App.test.ts` › "the app" › "tightens the space under the board on short screens only, never the board" (the rules
+above stay; the `max-height: 700px` rule is last, holds only `.under` and `.row` with the new values, and names no
+board, stage or container unit); `HintProgress.test.ts` › "tightens on short screens only…" (the same for `.quiet`,
+`.label`, `.segs span`); `docs.test.ts` › "lists the known limits from the build" (390×667 is gone from Known bugs and
+limits and from Next up).
+
 Earlier features' tests are unchanged apart from new imports at the top of `geometry.test.ts`, `RollBoard.test.ts`,
 `useRoll.test.ts`, `App.test.ts` and `text.test.ts`.
 
@@ -191,6 +222,9 @@ not this feature's; rerun it alone if it does.
   src/components/RollBoard.test.ts src/components/NextButton.test.ts src/components/HintProgress.test.ts
   src/App.test.ts` passes without editing the tests.
 - [ ] `npm test` and `npm run build` pass.
+- [ ] Short screens (2026-12-09): `npx vitest run src/App.test.ts src/components/HintProgress.test.ts
+  src/docs.test.ts` passes without editing the tests; `git diff --stat` touches only `App.vue`, `HintProgress.vue`,
+  `docs/spec.md`, `docs/log.md`, this milestone's docs and those three tests.
 - [ ] No `STUB` left: `grep -rn "STUB" src` prints nothing.
 - [ ] `grep -n "roundbtn" src/style.css` shows the same rules as before (only the comment above them changed).
 - [ ] `git diff --stat` touches only `geometry.ts`, `text.ts`, `useRoll.ts`, `RollBoard.vue`, `NextButton.vue`,
@@ -222,13 +256,20 @@ column (5): 14 Nexts in all. Step 1 shows two stage dots (it doesn't know yet ho
   again: they come back for the board as it is.
 - [ ] Press and hold Next: it shades a lighter grey. With a keyboard, Tab reaches Next and Enter makes the roll;
   VoiceOver reads it as "Make the next roll, button", the dots as "Stage 1 of 2", the boxes as "Roll 1 of 4".
-- [ ] At 390×844 the progress fits under Next with room to spare and nothing scrolls sideways; at 390×667 (iPhone
-  SE) note whether the boxes reach the bottom edge (report, don't fix).
+- [ ] At 390×844 the progress fits under Next with room to spare and nothing scrolls sideways, spaced as before (the
+  boxes 40px tall, 24px from the board to the top of Next's row).
+- [ ] At 390×667 (iPhone SE in device mode), mid-plan on the fixture (step 1, four boxes) and on a half spin (six
+  boxes): the whole progress shows with room under the boxes, the board is the same size as at 390×844, and the page
+  doesn't scroll up/down or sideways (a swipe on the progress moves nothing).
 
 ## Open questions (with what this spec chose)
 
 - After a solve, rolling on with Hints on plans again (chosen, for the one simple rule); the prototype showed no hint
   until the next scramble. Easy to switch: only the "no hint" branch of the helper.
-- The Scramble pill's pressed shade has no effect (`.roundbtn.go` outranks `.roundbtn:active`). Left alone here;
-  Next doesn't have the problem. A one-line fix (`.roundbtn.go:active { … }`) could go with feature 9 or a finding.
+- The Scramble pill's pressed shade had no effect; fixed 2026-12-09 by `.roundbtn.go:active` (spec 06, "Changes").
 - `stepBack()` lands here, unused on screen, so feature 9 only wires ⌘Z / Ctrl+Z to it.
+
+## Changes
+
+- 2026-12-09: At 390×667 (iPhone SE) the hint's progress was cut off at the bottom of the screen; screens up to 700px
+  tall now tighten the space under the board (not the board) so it all fits.

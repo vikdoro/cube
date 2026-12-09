@@ -209,3 +209,12 @@ describe('the keyboard\'s outline (feature 9)', () => {
     expect(cubes(sel).map(c => c.tag)).toEqual(cubes(plain).map(c => c.tag))
   })
 })
+
+describe('the outline\'s one-item v-for says why (feature 9)', () => {
+  it('has a comment right before the rect saying a v-if would leave a placeholder', () => {
+    const m = boardSource.match(/\/>\s*<!--((?:(?!-->)[^])*)-->\s*<rect\s+v-for="c in selected == null \? \[\] : \[selected\]"/)
+    expect(m, 'no comment right before the outline\'s rect').not.toBeNull()
+    expect(m![1]).toContain('v-if')
+    expect(m![1]).toContain('placeholder')
+  })
+})
