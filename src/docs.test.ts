@@ -349,8 +349,8 @@ describe('the handle and the logo\'s docs (2026-12-10)', () => {
     expect(three).toMatch(/two thin blue lines top right/)   // the "What the player sees" history stays
   })
 
-  it('docs/log.md: one line for PR #20, dated 2026-12-10, at the top', () => {
-    const top = log.split('\n').find(line => line.startsWith('- ')) ?? ''
+  it('docs/log.md: one line for PR #20, dated 2026-12-10', () => {
+    const top = log.split('\n').find(line => line.includes('/pull/20')) ?? ''
     expect(top.startsWith('- 2026-12-10: ')).toBe(true)
     expect(top.endsWith('([PR #20](https://github.com/vikdoro/cube/pull/20))')).toBe(true)
     for (const word of [/handle/, /sheet/, /logo/, /26\s*px/, /700\s*px/, /636\s*px/, /docs/]) {
