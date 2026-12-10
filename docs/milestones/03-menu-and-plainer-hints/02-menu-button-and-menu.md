@@ -14,12 +14,19 @@ Built first (2026-12-10) as two thin blue lines top right and a menu that took o
 prototype's "Logo cube" variant as the main screen: the menu button is a handle near the bottom edge with a ? in it,
 and the menu is a sheet from the bottom. This spec now describes that; the lines and the takeover are removed.
 
+Changed 2026-12-10 (Viktor: "turn off hints for now. make the example cube horizontally centered in the how to play
+section"): hints are off for now behind one flag, so the menu shows no Hints switch and the focus goes to the ✕; and
+the goal cube is centred across the sheet. Everything this spec says about the switch, the 260ms close and Hints on is
+**dormant**: kept in the code behind the flag and still true when the flag is turned back on. See "Hints off for now"
+under Behavior.
+
 ## Goal
 
 The top bar holds only a small solved cube as a logo and the title "Tadaroll" (26px). Near the bottom edge, centred,
 a handle (two short grey bars with a small grey ? between them) opens the menu, by a tap or a pull up. The menu is a
-sheet from the bottom over a dimming veil: a grab bar, "How to play" with a round ✕, the goal cube beside the two
-how-to lines, and the Hints switch. It closes by its ✕, a tap on the veil, a pull down by its top, and Esc.
+sheet from the bottom over a dimming veil: a grab bar, "How to play" with a round ✕, the two how-to lines with the goal
+cube centred under them, and the Hints switch (hidden while hints are off for now). It closes by its ✕, a tap on the
+veil, a pull down by its top, and Esc.
 
 ## Non-goals
 
@@ -84,14 +91,14 @@ the menu:
     <div class="grab" aria-hidden="true" @pointerdown="start"></div>
     <div class="head" @pointerdown="start">
       <h2 id="{headId}">{MENU_TITLE}</h2>
-      <button type="button" class="close" aria-label="{CLOSE_MENU}" @click="emit('close')">✕</button>
+      <button ref="closer" type="button" class="close" aria-label="{CLOSE_MENU}" @click="emit('close')">✕</button>
     </div>
     <div class="menubody">
       <div class="goal">
-        <RollCube :way="SOLVED" class="goalcube" aria-hidden="true" />   <!-- div.box with five <i> -->
         <p>{MENU_LINES[0]}<br>{MENU_LINES[1]}</p>
+        <RollCube :way="SOLVED" class="goalcube" aria-hidden="true" />   <!-- div.box with five <i> -->
       </div>
-      <button ref="switchrow" type="button" class="switchrow" role="switch" aria-checked="{hints}"
+      <button v-if="HINTS_ENABLED" ref="switchrow" type="button" class="switchrow" role="switch" aria-checked="{hints}"
         aria-labelledby="{nameId}" aria-describedby="{noteId}" @click="toggle">
         <span><b id="{nameId}">{HINTS}</b><small id="{noteId}">{HINTS_NOTE}</small></span>
         <i class="switch" aria-hidden="true"></i>
@@ -118,9 +125,10 @@ the menu:
   sets `pull` to `max(0, clientY - startY)` as the pointer moves, the sheet follows it (`translateY`, no transition
   while pulling), and on `pointerup` more than 80px down it emits `close`, otherwise (or on `pointercancel`) it springs
   back (`pull = null`). Esc is the keys' (`createKeys` toggles `menu`).
-- **The switch** (as now): emit `hints` with the new setting; if on, `setTimeout` 260ms then emit `close`; off leaves it
+- **The switch** (dormant while hints are off for now: not rendered, see below): emit `hints` with the new setting; if on, `setTimeout` 260ms then emit `close`; off leaves it
   open. A second tap, closing and `onBeforeUnmount` clear a pending timer (`clearTimeout`).
-- **Focus**: `watch(() => props.open, open => …, { flush: 'post' })`: on open `switchrow.value?.focus()`; on close
+- **Focus**: `watch(() => props.open, open => …, { flush: 'post' })`: on open `(switchrow.value ?? closer.value)?.focus()`
+  (the switch when it is there, else the ✕; so the ✕ while hints are off for now); on close
   clear the timer, end any pull (remove the `window` listeners, `pull = null`), clear `swallow`, then
   `handle.value?.focus()`, whichever way it closed. Nothing on mount. `onBeforeUnmount` removes every `window`
   listener and the timer.
@@ -151,7 +159,10 @@ CSS (scoped; the prototype's values):
 - `.close { appearance: none; border: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--fill);
   color: var(--muted); font: 600 15px var(--sans); display: grid; place-items: center; padding: 0; cursor: pointer; }`
 - `.menubody { display: grid; gap: 16px; padding-top: 14px; }`
-- `.goal { display: flex; gap: 12px; align-items: center; }`, `.goalcube { width: 52px; height: 52px; flex: none; }`,
+- `.goal { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }` (the lines first, full width,
+  left-aligned, as now), `.goalcube { width: 52px; height: 52px; flex: none; align-self: center; }` (2026-12-10: the
+  cube sat at the left edge because `.goal` lines its items up at the start; `align-self: center` centres it across the
+  sheet's content box, whose padding is 20px both sides, so it is centred in the sheet; no margin),
   `.goalcube :deep(.u) { border-radius: 8%; }` (the board sizes that corner from its width; this cube is fixed),
   `.goal p { margin: 0; color: var(--muted); }`
 - `.switchrow { appearance: none; border: 0; width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px
@@ -162,6 +173,26 @@ CSS (scoped; the prototype's values):
   } }`
 - last: `@media (prefers-reduced-motion: reduce) { .veil, .bsheet { animation: none; } .bar, .switch, .switch::after {
   transition: none; } }`
+
+### Hints off for now (2026-12-10)
+
+- **The flag**: a new file `src/flags.ts`, one export: `export const HINTS_ENABLED = false`, with a comment saying hints
+  are off for now (2026-12-10) and that `true` turns them back on. Nothing else in the file. Turning hints back on is
+  that one line.
+- **`useRoll.ts`** imports `{ HINTS_ENABLED } from '../flags'`. `const hints = ref(HINTS_ENABLED && saved.hints)`: a
+  saved `hints: true` loads as off (the save is read as before; `readSaved`/`save.ts` don't change). `setHints` returns
+  at once while the flag is off (`if (!HINTS_ENABLED || hints.value === on) return`): no change, no write, no `hints`
+  event. Everything else stays: with `hints` false the hint is always null, so no arrow, frame, Next or progress shows,
+  N does nothing, and each save writes `hints: false` (so a saved on becomes off at the next save; accepted, see Open
+  questions). `solved` is sent with `hints: false`. The comment at the top says hints are off for now by the flag.
+- **`GameMenu.vue`** imports `{ HINTS_ENABLED } from '../flags'` and renders the switch row only with it
+  (`v-if="HINTS_ENABLED"`); the goal is then the last thing in `.menubody`. The ✕ gets `ref="closer"` (`const closer =
+  ref<HTMLButtonElement>()`) and the focus goes to it on opening. The `hints` prop, the `hints` emit, `toggle` and the
+  timer stay (dormant). The header comment says the switch shows only while hints are on (`HINTS_ENABLED`).
+- **`App.vue`**, `keys.ts`, `useKeys.ts`, `hints.ts`, `save.ts`, `HintProgress.vue`, `NextButton.vue`, `RollBoard.vue`:
+  unchanged. `text.ts` keeps `HINTS` and `HINTS_NOTE`.
+- **The accessibility rules hold**: while the menu is open the stage is inert and the handle inert, so the board, Next
+  and Scramble can't be reached; Tab and Shift+Tab reach only the ✕; the focus goes back to the handle on close.
 
 ### Where it shows (`App.vue`)
 
@@ -200,6 +231,22 @@ can be reached while it is open.
 **Why the handle is inert while open**: it is under the veil; without `inert`, Shift+Tab from the ✕ would land on an
 invisible button. `aria-expanded` stays for the moment it closes and as the disclosure state.
 
+**Why the flag is its own file (2026-12-10)**: not `text.ts` (that is player-facing words) and not a constant inside
+`useRoll.ts` (tests couldn't turn it on). As a module, the tests that cover the dormant hint code mock it on with a
+mutable object (`const flags = vi.hoisted(() => ({ HINTS_ENABLED: true })); vi.mock('../flags', () => flags)`), and the
+hints-off tests set `flags.HINTS_ENABLED = false`; Vitest's import rewriting reads the flag at use, so it works per
+test and across `vi.resetModules`. Two places read it (`useRoll`, `GameMenu`); `useRoll` alone would leave a dead
+switch in the menu.
+
+**Docs for hints off (2026-12-10)**: `docs/spec.md` already says so (Hints, menu, Keyboard, Saving, Analytics, the
+636px limit, Out of scope; done with this spec). The executor changes `README.md`: the paragraph starting "Hints (on
+in the menu)" becomes "Hints (off for now: one flag, `HINTS_ENABLED` in `src/flags.ts`, turns them back on with their
+switch in the menu) show …" (rest unchanged), and the row `` `src/text.ts`, `src/analytics.ts` `` becomes
+`` | `src/text.ts`, `src/analytics.ts`, `src/flags.ts` | Player-facing wording, Umami events, the hints flag (off for
+now) | ``; `CLAUDE.md` line 12 likewise: `` - `src/text.ts`, `src/analytics.ts`, `src/flags.ts`: player-facing
+wording, Umami events, the hints flag (off for now). `` `docs/backlog.md` gets "Turn hints back on (`HINTS_ENABLED`
+in `src/flags.ts`, off since 2026-12-10)" (done with this spec). And the `- Unit tests:` count in `docs/spec.md`.
+
 **Docs (forced by `src/docs.test.ts`)**: a new component must be named in the README's code layout and in
 `CLAUDE.md`'s component list, and a new test file changes the count `docs/spec.md` must state. So, and only this:
 - `README.md`, Code layout: the TopBar row becomes `| `src/components/TopBar.vue` | The logo cube and the title |`;
@@ -235,6 +282,23 @@ the timer can't run without a DOM: they are pinned in the source and checked by 
 - `src/docs.test.ts`, milestone 3's docs: the README's TopBar row names the title and no menu; a `GameMenu.vue` row
   names the handle and the menu.
 
+Added 2026-12-10 (hints off for now, the goal cube centred). The test files that cover the dormant hint code
+(`App.test.ts`, `GameMenu.test.ts`, `useRoll.test.ts`, `useKeys.test.ts`) mock `src/flags.ts` on (see Design) and turn
+it off per test:
+- `src/composables/useRoll.test.ts`, "hints off for now": the import of the flag; a saved Hints on loads off with no
+  hint; `setHints(true)` changes nothing, writes nothing and sends no event; a roll makes no hint and saves
+  `hints: false`, and Next does nothing.
+- `src/composables/useKeys.test.ts`: N does nothing with the flag off and Hints saved on.
+- `src/components/GameMenu.test.ts`, "hints off for now": the flag import and `v-if="HINTS_ENABLED"` on the switch;
+  with it off the open menu has no switch, no Hints words, and ends with the goal (Vue's SSR leaves a `<!---->` where the switch would be, so the end allows it); `ref="closer"` on the ✕ and
+  `(switchrow.value ?? closer.value)?.focus()` (also in the existing focus test). "lays out the body": `.goalcube` has
+  `align-self: center` and no margin, `.goal` keeps `align-items: flex-start`, `.goal p` no `align-self`/`text-align`.
+- `src/App.test.ts`, "hints off for now": `src/flags.ts` is the one line `export const HINTS_ENABLED = false`; with it
+  off and Hints saved on, no arrow, frame, Next or progress.
+- `src/docs.test.ts`: the spec's menu line (off for now, focus to the ✕, cube centred), the Hints and Saving lines;
+  the README paragraph says off for now with `HINTS_ENABLED`; README and `CLAUDE.md` name `src/flags.ts`.
+- `src/roll/hints.test.ts` and every other hint test: untouched, run with the flag on.
+
 Unchanged and still passing: `keys.test.ts`, `useKeys.test.ts`, `useRoll.test.ts`, `analytics.test.ts`, the rest of
 `docs.test.ts` (it fails only on the count and the README/CLAUDE.md names until the Docs lines above are done).
 
@@ -260,14 +324,28 @@ Fixture: `localStorage.removeItem('tadaroll')` in the console, reload (Hints off
 - [ ] Close it by the ✕, by a tap on the dim area above it, by Esc, and by dragging the grab bar or the title down past
   about 80px (a shorter drag springs back). A drag that ends over the dim area doesn't close it by a click.
 - [ ] Press the handle and pull up about 30px: the menu opens and stays open when the finger lifts.
-- [ ] Turn Hints on: the switch goes green and about a quarter second later the sheet closes with the arrow and Next
+- [ ] (Dormant while hints are off for now; check with `HINTS_ENABLED = true`.) Turn Hints on: the switch goes green and about a quarter second later the sheet closes with the arrow and Next
   showing; off leaves it open; reload keeps the setting; one Umami `hints` event per change as before.
-- [ ] Keyboard: Tab to the handle, Enter: the sheet opens with the focus ring on the switch; Tab and Shift+Tab reach
-  only the switch and the ✕; Esc closes it and the ring is on the handle; arrows, N, Enter do nothing while open.
+- [ ] Keyboard: Tab to the handle, Enter: the sheet opens with the focus ring on the switch (on the ✕ while hints are
+  off for now); Tab and Shift+Tab reach only the switch and the ✕; Esc closes it and the ring is on the handle; arrows, N, Enter do nothing while open.
 - [ ] VoiceOver: the handle reads "Menu, collapsed"; open, the dialog "How to play" and the switch are read, the board
   is not reachable.
 - [ ] Reduced motion: the veil and the sheet show at once.
 - [ ] 390×667 with Hints on: the stage name clears the handle (feature 5).
+
+Hints off for now and the centred cube (2026-12-10):
+
+- [ ] `npx vitest run src/App.test.ts src/components/GameMenu.test.ts src/composables src/docs.test.ts` passes without
+  editing the tests; `npm test` and `npm run build` pass.
+- [ ] Turning it back on is one line: with `HINTS_ENABLED = true` in `src/flags.ts`, `npm test` still passes (try it,
+  then set it back to `false`). The one test that fails then is `App.test.ts`'s "set to false", which pins the file as
+  shipped and is updated with the flag when hints come back.
+- [ ] By eye, `npm run dev` at 390×844: in the console `localStorage.removeItem('tadaroll')`, reload; make one roll and in the console set Hints on in the save
+  (`s = JSON.parse(localStorage.tadaroll); s.hints = true; localStorage.tadaroll = JSON.stringify(s)`), reload: no arrow,
+  Next or dots under the board; N does nothing.
+- [ ] Open the menu: "How to play", the two lines, the goal cube centred left to right in the sheet (same gap to both
+  sheet edges, by eye or dev tools), no Hints switch; the focus ring is on the ✕; Tab stays on the ✕; Esc closes it with
+  the ring back on the handle.
 
 ## Open questions (with what this spec chose)
 
@@ -277,7 +355,12 @@ Fixture: `localStorage.removeItem('tadaroll')` in the console, reload (Hints off
 - **The heading**: "How to play" (`MENU_TITLE`), as the prototype; the menu stays named by it.
 - **The handle while open**: inert, with no ✕ glyph (the prototype's ✕ glyph is for its takeover variant only).
 - **The veil** fades in over .24s with the sheet (the prototype's veil shows at once; the old sheet's backdrop faded).
-- **Focus on open**: the switch, as before.
+- **Focus on open**: the switch, as before; the ✕ while hints are off for now (2026-12-10).
+- **A saved Hints on while hints are off** (2026-12-10): loads off and is saved back off at the next save, so turning
+  the flag back on later starts everyone with Hints off. Keeping the saved setting untouched would need `useRoll` to
+  carry it separately; not worth it for now.
+- **Where the flag lives** (2026-12-10): `src/flags.ts`, its own module so the tests can turn it on (see Design).
+- **The `hints` prop and emit** stay on `GameMenu` while off (dormant), so turning back on is one line.
 
 ## Changes
 
@@ -291,3 +374,4 @@ Fixture: `localStorage.removeItem('tadaroll')` in the console, reload (Hints off
 - 2026-12-10: "How to play" now reads "Swipe either a row or column to make the cubes roll." and "Goal: get all cubes to look like this one." (simpler words).
 - 2026-12-10: The two lines take the full width of the menu, with the goal cube under them (`.goal` is a column, its text balanced so the first sentence breaks at "to make the cubes roll.").
 - 2026-12-10: Back to a 26px title with the 32px logo cube, after trying 24px on the preview.
+- 2026-12-10: Hints are off for now behind one flag (`HINTS_ENABLED` in `src/flags.ts`): no Hints switch in the menu (focus goes to the ✕), a saved Hints on loads off, and no hint shows; the goal cube is centred across the menu sheet.

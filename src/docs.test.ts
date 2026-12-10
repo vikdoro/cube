@@ -231,7 +231,9 @@ describe('milestone 3\'s docs (2026-12-10)', () => {
     const menu = feature(line => line.startsWith('- The menu'))
     for (const word of [/handle/, /bottom edge/, /\?/, /a tap/, /pull up/, /sheet/, /veil/, /✕/, /pull down/, /Esc/,
       /goal cube/, /a moment later/, /first visit/, /isn't saved/, /focus/, /switch/, /can't be reached/,
-      /back to the handle/, /reduced motion/]) expect(menu, String(word)).toMatch(word)
+      /back to the handle/, /reduced motion/,
+      // 2026-12-10: hints are off for now, so the switch is hidden and the focus goes to the ✕; the goal cube is centred
+      /off for now/, /focus moves to the ✕/, /goal cube centred under them/]) expect(menu, String(word)).toMatch(word)
     for (const text of [`"${MENU_TITLE}"`, MENU_LINES[0], MENU_LINES[1], HINTS_NOTE]) expect(menu, text).toContain(text)
   })
 
@@ -284,8 +286,11 @@ describe('milestone 3\'s docs (2026-12-10)', () => {
   })
 
   // 2026-12-10: the menu moved from the bar to the handle at the bottom (GameMenu.vue)
-  it('README.md: Hints are turned on in the menu, TopBar is the logo and the title, GameMenu the handle and the menu', () => {
-    expect(readmePara('frame')).toMatch(/\(on in the menu\)/)
+  it('README.md: Hints are off for now, TopBar is the logo and the title, GameMenu the handle and the menu', () => {
+    // 2026-12-10: hints are off for now, behind one flag
+    expect(readmePara('frame')).toMatch(/off for now/)
+    expect(readmePara('frame')).toContain('`HINTS_ENABLED`')
+    expect(readmePara('frame')).not.toMatch(/\(on in the menu\)/)
     const row = readme.split('\n').find(line => line.includes('`src/components/TopBar.vue`')) ?? ''
     expect(row).toMatch(/title/)
     expect(row).not.toMatch(/menu|\?/i)
@@ -344,8 +349,8 @@ describe('the handle and the logo\'s docs (2026-12-10)', () => {
     expect(three).toMatch(/two thin blue lines top right/)   // the "What the player sees" history stays
   })
 
-  it('docs/log.md: one line for PR #20, dated 2026-12-10, at the top', () => {
-    const top = log.split('\n').find(line => line.startsWith('- ')) ?? ''
+  it('docs/log.md: one line for PR #20, dated 2026-12-10', () => {
+    const top = log.split('\n').find(line => line.includes('/pull/20')) ?? ''
     expect(top.startsWith('- 2026-12-10: ')).toBe(true)
     expect(top.endsWith('([PR #20](https://github.com/vikdoro/cube/pull/20))')).toBe(true)
     for (const word of [/handle/, /sheet/, /logo/, /26\s*px/, /700\s*px/, /636\s*px/, /docs/]) {
@@ -361,5 +366,29 @@ describe('the handle and the logo\'s docs (2026-12-10)', () => {
     expect(doc).toMatch(/^\/\*\*.*\*\/$/)
     expect(doc).toMatch(/handle/)
     expect(doc).not.toMatch(/button/)
+  })
+})
+
+/*
+ * Hints are off for now (2026-12-10): one flag, `HINTS_ENABLED` in src/flags.ts. The docs say so where they describe
+ * hints, the menu and the save, and name the flag's file. Spec: docs/milestones/03-menu-and-plainer-hints/02-menu-button-and-menu.md.
+ */
+describe('hints off for now in the docs (2026-12-10)', () => {
+  const feature = (start: string) => specSection('Current features').split('\n').find(line => line.startsWith(start)) ?? ''
+
+  it('docs/spec.md: the Hints line says they are off for now, by which flag, and how to turn them back on', () => {
+    const hints = feature('- Hints')
+    for (const word of [/off for now/, /`HINTS_ENABLED`/, /`src\/flags\.ts`/, /`true`/, /saved Hints on loads off/]) {
+      expect(hints, String(word)).toMatch(word)
+    }
+  })
+
+  it('docs/spec.md: the save loads a saved Hints on as off while hints are off', () => {
+    expect(feature('- Saving')).toMatch(/saved Hints on loads off/)
+  })
+
+  it('README.md and CLAUDE.md name src/flags.ts', () => {
+    expect(readme).toMatch(/`src\/flags\.ts`/)
+    expect(claude).toMatch(/`src\/flags\.ts`/)
   })
 })

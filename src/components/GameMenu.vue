@@ -3,11 +3,12 @@
 // up, and the menu: a sheet from the bottom over a dimming veil (spec 02-menu-button-and-menu.md in milestone 3). The
 // app owns whether it is open; this reports the handle, the close and the new Hints setting. The menu closes by its ✕,
 // a tap on the veil, a pull down by its top and Esc (the keys' job). Turning Hints on closes it after a moment, so the
-// board shows. It is not a modal dialog element: the keys already toggle the menu on Esc, which a modal dialog would race, so the app
+// board shows (the switch shows only while hints are on, `HINTS_ENABLED`; they are off for now, so the focus goes to the ✕). It is not a modal dialog element: the keys already toggle the menu on Esc, which a modal dialog would race, so the app
 // makes the stage inert instead, the handle is inert while the menu is open, and focus is moved here by hand.
 import { onBeforeUnmount, ref, useId, watch } from 'vue'
 import RollCube from './RollCube.vue'
 import { SOLVED } from '../roll/model'
+import { HINTS_ENABLED } from '../flags'
 import { CLOSE_MENU, HINTS, HINTS_NOTE, MENU, MENU_LINES, MENU_TITLE } from '../text'
 
 const props = defineProps<{ open: boolean; hints: boolean }>()
@@ -15,6 +16,7 @@ const emit = defineEmits<{ menu: []; close: []; hints: [on: boolean] }>()
 
 const handle = ref<HTMLButtonElement>()
 const switchrow = ref<HTMLButtonElement>()
+const closer = ref<HTMLButtonElement>()
 const headId = useId()
 const nameId = useId()
 const noteId = useId()
@@ -113,7 +115,7 @@ function toggle() {
 // the focus goes into the menu, and back to the handle however it closed; a pending close, a pull and a swallowed
 // click die with it
 watch(() => props.open, open => {
-  if (open) switchrow.value?.focus()
+  if (open) (switchrow.value ?? closer.value)?.focus()
   else { stop(); endPull(); pressedOutside = false; swallow = false; handle.value?.focus() }
 }, { flush: 'post' })
 
@@ -139,14 +141,14 @@ onBeforeUnmount(() => { stop(); endLift(); endPull() })
       <div class="grab" aria-hidden="true" @pointerdown="start"></div>
       <div class="head" @pointerdown="start">
         <h2 :id="headId">{{ MENU_TITLE }}</h2>
-        <button type="button" class="close" :aria-label="CLOSE_MENU" @click="emit('close')">✕</button>
+        <button ref="closer" type="button" class="close" :aria-label="CLOSE_MENU" @click="emit('close')">✕</button>
       </div>
       <div class="menubody">
         <div class="goal">
           <p>{{ MENU_LINES[0] }}<br>{{ MENU_LINES[1] }}</p>
           <RollCube :way="SOLVED" class="goalcube" aria-hidden="true" />
         </div>
-        <button ref="switchrow" type="button" class="switchrow" role="switch" :aria-checked="hints"
+        <button v-if="HINTS_ENABLED" ref="switchrow" type="button" class="switchrow" role="switch" :aria-checked="hints"
           :aria-labelledby="nameId" :aria-describedby="noteId" @click="toggle">
           <span><b :id="nameId">{{ HINTS }}</b><small :id="noteId">{{ HINTS_NOTE }}</small></span>
           <i class="switch" aria-hidden="true"></i>
@@ -175,7 +177,7 @@ h2 { flex: 1; margin: 0; font-size: 20px; font-weight: 700; }
 .close { appearance: none; border: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--fill); color: var(--muted); font: 600 15px var(--sans); display: grid; place-items: center; padding: 0; cursor: pointer; }
 .menubody { display: grid; gap: 16px; padding-top: 14px; }
 .goal { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
-.goalcube { width: 52px; height: 52px; flex: none; }
+.goalcube { width: 52px; height: 52px; flex: none; align-self: center; }
 .goalcube :deep(.u) { border-radius: 8%; }
 .goal p { margin: 0; color: var(--muted); text-wrap: balance; }
 .switchrow { appearance: none; border: 0; width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--bg); color: inherit; font: inherit; text-align: left; cursor: pointer; }

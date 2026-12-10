@@ -1,6 +1,6 @@
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { sideColours, SIDES } from '../roll/geometry'
 import { SOLVED } from '../roll/model'
 import { CLOSE_MENU, HINTS, HINTS_NOTE, MENU, MENU_LINES } from '../text'
@@ -15,6 +15,12 @@ import { CLOSE_MENU, HINTS, HINTS_NOTE, MENU, MENU_LINES } from '../text'
  * The component is loaded with `import.meta.glob`, so this file loads (and its tests fail one by one) while
  * GameMenu.vue doesn't exist yet.
  */
+
+// Hints are off for now (`HINTS_ENABLED` in src/flags.ts, 2026-12-10). The switch stays in the code, so it is tested with
+// the flag on; "hints off for now" at the end turns it off.
+const flags = vi.hoisted(() => ({ HINTS_ENABLED: true }))
+vi.mock('../flags', () => flags)
+afterEach(() => { flags.HINTS_ENABLED = true })
 
 const sources = import.meta.glob<string>('./GameMenu.vue', { query: '?raw', import: 'default', eager: true })
 const components = import.meta.glob<{ default: object }>('./GameMenu.vue', { eager: true })
@@ -225,7 +231,7 @@ describe('the menu', () => {
   it('moves the focus to the switch when it opens, and back to the handle when it closes', () => {
     expect(source).toMatch(/ref="switchrow"/)
     expect(source).toMatch(/watch\(\s*\(\)\s*=>\s*props\.open/)
-    expect(source).toMatch(/switchrow\.value\??\.focus\(\)/)
+    expect(source).toMatch(/\(switchrow\.value \?\? closer\.value\)\?\.focus\(\)/) // the switch, or the ✕ while hints are off
     expect(source).toMatch(/handle\.value\??\.focus\(\)/)
     expect(source).toMatch(/flush:\s*'post'/)
     // closed any way: the timer, a pull and a swallowed click don't outlive it
@@ -284,6 +290,10 @@ describe('the menu\'s look', () => {
     expect(rule('.menubody')).toMatch(/display:\s*grid[\s\S]*gap:\s*16px[\s\S]*padding-top:\s*14px/)
     expect(rule('.goal')).toMatch(/display:\s*flex[\s\S]*flex-direction:\s*column[\s\S]*gap:\s*12px[\s\S]*align-items:\s*flex-start/)
     expect(rule('.goalcube')).toMatch(/width:\s*52px[\s\S]*height:\s*52px[\s\S]*flex:\s*none/)
+    // 2026-12-10: the goal cube is centred across the sheet; the lines stay full width, as they were
+    expect(rule('.goalcube')).toMatch(/align-self:\s*center/)
+    expect(rule('.goal p')).not.toMatch(/align-self|text-align/)
+    expect(rule('.goalcube')).not.toMatch(/margin/)
     expect(rule('.goalcube :deep(.u)')).toMatch(/border-radius:\s*8%/)
     expect(rule('.goal p')).toMatch(/margin:\s*0[\s\S]*color:\s*var\(--muted\)[\s\S]*text-wrap:\s*balance/)
     expect(rule('.switchrow')).toMatch(/width:\s*100%[\s\S]*display:\s*flex[\s\S]*padding:\s*12px 14px[\s\S]*border-radius:\s*14px[\s\S]*background:\s*var\(--bg\)/)
@@ -297,5 +307,34 @@ describe('the menu\'s look', () => {
     expect(source).toContain('prefers-reduced-motion')
     expect(reduced).toMatch(/\.veil,\s*\.bsheet\s*\{[^}]*animation:\s*none/)
     expect(reduced).toMatch(/\.switch,\s*\.switch::after\s*\{[^}]*transition:\s*none|\.bar,\s*\.switch,\s*\.switch::after\s*\{[^}]*transition:\s*none/)
+  })
+})
+
+/*
+ * Hints are off for now (2026-12-10): with `HINTS_ENABLED` false the menu has no Hints switch, the goal (the two lines
+ * and the cube) is the last thing in it, and the focus goes to the ✕ on opening. The switch's code stays, behind the flag.
+ * Spec: docs/milestones/03-menu-and-plainer-hints/02-menu-button-and-menu.md (its 2026-12-10 change).
+ */
+describe('hints off for now (2026-12-10)', () => {
+  it('reads the one flag from src/flags.ts and shows the switch only when it is on', () => {
+    expect(source.match(/import \{([^}]*)\}\s*from '\.\.\/flags'/)?.[1].split(',').map(x => x.trim())).toContain('HINTS_ENABLED')
+    expect(source).toMatch(/<button v-if="HINTS_ENABLED" ref="switchrow"/)
+  })
+
+  it('has no Hints switch: the goal ends the menu', async () => {
+    flags.HINTS_ENABLED = false
+    const menu = menuOf(await render(true, true))
+    expect(menu).toMatch(/<div class="menubody"[^>]*><div class="goal"/)
+    expect(menu).not.toMatch(/role="switch"|class="switchrow"/)
+    expect(menu).not.toContain(HINTS_NOTE)
+    expect(menu).not.toMatch(/>Hints</)
+    // the goal's cube, then the goal, the body, the sheet and the veil close (`<!---->` is the empty v-if's placeholder)
+    expect(menu).toMatch(/<\/i><\/div><\/div>(<!---->)?<\/div><\/section><\/div>$/)
+  })
+
+  it('moves the focus to the ✕ on opening when there is no switch', () => {
+    expect(source).toMatch(/ref="closer"/)
+    expect(source).toMatch(/<button ref="closer" type="button" class="close"/)
+    expect(source).toMatch(/\(switchrow\.value \?\? closer\.value\)\?\.focus\(\)/)
   })
 })
