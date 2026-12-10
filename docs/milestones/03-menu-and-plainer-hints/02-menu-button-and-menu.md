@@ -16,7 +16,7 @@ and the menu is a sheet from the bottom. This spec now describes that; the lines
 
 ## Goal
 
-The top bar holds only a small solved cube as a logo and the title "Tadaroll" (26px). Near the bottom edge, centred,
+The top bar holds only a small solved cube as a logo and the title "Tadaroll" (24px). Near the bottom edge, centred,
 a handle (two short grey bars with a small grey ? between them) opens the menu, by a tap or a pull up. The menu is a
 sheet from the bottom over a dimming veil: a grab bar, "How to play" with a round ✕, the goal cube beside the two
 how-to lines, and the Hints switch. It closes by its ✕, a tap on the veil, a pull down by its top, and Esc.
@@ -53,7 +53,7 @@ No props, no emits. Markup:
 - No button, no `<section>`, no menu: the bar has no control.
 - CSS (scoped): `.nav { display: flex; align-items: center; gap: 10px; padding: 8px 8px 4px; min-height: 56px;
   position: relative; z-index: 16; }` (as now); `.logo { width: 32px; height: 32px; flex: none; cursor: default; }`,
-  `.logo :deep(.u) { border-radius: 8%; }`; `h1 { flex: 1; margin: 0; font-size: 26px; font-weight: 700;
+  `.logo :deep(.u) { border-radius: 8%; }`; `h1 { flex: 1; margin: 0; font-size: 24px; font-weight: 700;
   letter-spacing: -0.02em; user-select: none; -webkit-user-select: none; cursor: default; }`. Everything for the lines
   (`.iconbtn`, `.burger`), the takeover, the menu, the switch, the keyframes, the reduced-motion rule and the
   `.logo, h1, .burger` stacking rule goes.
@@ -224,7 +224,7 @@ the timer can't run without a DOM: they are pinned in the source and checked by 
   the template; the handle's, veil's, sheet's, grab's, head's, ✕'s, goal's and switch's CSS; the keyframes and
   reduced motion; no `<dialog>`, `showModal`, `::backdrop`.
 - `src/components/TopBar.test.ts` (rewritten): the bar is the logo and the title, no button, no menu, no props or
-  emits; the logo tests as before; the title 26px; nothing of the lines or the takeover left.
+  emits; the logo tests as before; the title 24px; nothing of the lines or the takeover left.
 - `src/App.test.ts`, "the menu (milestone 3, feature 2)": no button in the bar; the handle after `</main>` named "Menu",
   not expanded; no veil, `<dialog` or `inert` on load (Hints off and on); the wiring (`<TopBar />`, `GameMenu` after
   `</main>` with its props and events, `:inert="menu"`).
@@ -252,7 +252,7 @@ By eye, `npm run dev` (if port 5173 is taken, Vite picks the next; stop the serv
 at 390×844, next to `file:///Users/viktordorozsmai/dev/cube/prototypes/roll/index.html#logo` at the same size.
 Fixture: `localStorage.removeItem('tadaroll')` in the console, reload (Hints off, the fixed first scramble).
 
-- [ ] Top: the 32px solved cube, then "Tadaroll" in 26px bold; nothing at the top right.
+- [ ] Top: the 32px solved cube, then "Tadaroll" in 24px bold; nothing at the top right.
 - [ ] Bottom centre, 14px above the edge: two short grey bars with a small grey ? between them, 7px apart, no
   background, as in the prototype. Pressing it: the bars go lighter and a little wider.
 - [ ] Tap it: the veil dims the screen and the sheet slides up from the bottom (card colour, round top corners): grab
@@ -287,4 +287,4 @@ Fixture: `localStorage.removeItem('tadaroll')` in the console, reload (Hints off
 - 2026-12-10: The two lines top right and the menu that took over the view are replaced by a handle near the bottom
   edge (bars and a ?) that opens the menu by a tap or a pull up, and the menu is a sheet from the bottom over a veil,
   closed by its ✕, the veil, a pull down and Esc (new `GameMenu.vue`; the bar keeps the logo and the title).
-- 2026-12-10: After comparing six title and cube sizes on a phone, Viktor chose a 26px title and a 32px logo cube.
+- 2026-12-10: After comparing six title and cube sizes on a phone, Viktor chose a 24px title and a 32px logo cube.

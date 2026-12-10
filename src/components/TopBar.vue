@@ -18,5 +18,5 @@ import { TITLE } from '../text'
 /* the logo is fixed in size: the board sizes its cubes' corners from its width, this one can't */
 .logo { width: 32px; height: 32px; flex: none; cursor: default; }
 .logo :deep(.u) { border-radius: 8%; }
-h1 { flex: 1; margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; user-select: none; -webkit-user-select: none; cursor: default; }
+h1 { flex: 1; margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; user-select: none; -webkit-user-select: none; cursor: default; }
 </style>

@@ -33,9 +33,9 @@ describe('the top bar', () => {
     expect(source).not.toMatch(/flatcube|useOpening|usePlayer|usePractice|useSheets|board'/)
   })
 
-  it('keeps the title at 26px bold', () => {
-    expect(source).toMatch(/h1\s*\{[^}]*font-size:\s*26px[^}]*font-weight:\s*700[^}]*letter-spacing:\s*-0?\.02em/)
-    expect(source).not.toMatch(/font-size:\s*24px/)
+  it('keeps the title at 24px bold', () => {
+    expect(source).toMatch(/h1\s*\{[^}]*font-size:\s*24px[^}]*font-weight:\s*700[^}]*letter-spacing:\s*-0?\.02em/)
+    expect(source).not.toMatch(/font-size:\s*26px/)
   })
 
   // The logo: a small solved cube before the title, so the solved state is always quietly on screen (2026-12-10).
