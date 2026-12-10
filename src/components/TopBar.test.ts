@@ -119,9 +119,9 @@ describe('the top bar', () => {
     expect((44 - (left + width)) + 8 + 8 + margin).toBe(16)
   })
 
-  it('keeps the title and the button on screen above the menu, and the title can\'t be selected', () => {
+  it('keeps the logo, the title and the button on screen above the menu, and the title can\'t be selected', () => {
     expect(source).toMatch(/\.nav\s*\{[^}]*position:\s*relative[^}]*z-index:\s*16/)
-    expect(source).toMatch(/h1,\s*\.burger\s*\{[^}]*position:\s*relative[^}]*z-index:\s*1\b/)
+    expect(source).toMatch(/\.logo,\s*h1,\s*\.burger\s*\{[^}]*position:\s*relative[^}]*z-index:\s*1\b/)
     expect(source).toMatch(/\.takeover\s*\{[^}]*z-index:\s*0\b/)
     expect(source).toMatch(/h1\s*\{[^}]*user-select:\s*none[^}]*-webkit-user-select:\s*none/)
     expect(source).toMatch(/h1\s*\{[^}]*cursor:\s*default/)
@@ -131,9 +131,29 @@ describe('the top bar', () => {
     expect(source).not.toMatch(/flatcube|useOpening|usePlayer|usePractice|useSheets|board'/)
   })
 
-  it('keeps the prototype\'s title: 26px bold', () => {
-    expect(source).toMatch(/font-size:\s*26px/)
-    expect(source).toMatch(/font-weight:\s*700/)
+  it('keeps the prototype\'s title: 24px bold', () => {
+    expect(source).toMatch(/h1\s*\{[^}]*font-size:\s*24px[^}]*font-weight:\s*700[^}]*letter-spacing:\s*-0?\.02em/)
+    expect(source).not.toMatch(/font-size:\s*26px/)
+  })
+
+  // The logo: a small solved cube before the title, so the solved state is always quietly on screen (2026-12-10).
+  it('has a small solved cube before the title as its logo, hidden from a screen reader and not a control', async () => {
+    const html = await render()
+    const lead = html.slice(html.indexOf('>') + 1, html.indexOf('<h1'))
+    expect(lead).toMatch(/^<div[^>]*class="[^"]*\bbox\b[^"]*\blogo\b|^<div[^>]*class="[^"]*\blogo\b[^"]*\bbox\b/)
+    expect(lead.match(/^<div[^>]*>/)?.[0]).toContain('aria-hidden="true"')
+    expect(lead).not.toMatch(/<button|tabindex|role=|@click|href/)
+    expect(sidesOf(lead)).toEqual(SIDES.map(s => [s, sideColours(SOLVED)[s]]))
+    expect(lead).toMatch(/<\/div>$/)
+    expect(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1].trim()).toBe(TITLE)
+    expect(source).toMatch(/<RollCube\b[^>]*:way="SOLVED"[^>]*class="logo"[^>]*aria-hidden="true"[^>]*\/>\s*<h1>/)
+  })
+
+  it('draws the logo 28px square with the top\'s corner at 8%, 10px from the title, never moving', () => {
+    expect(source).toMatch(/\.logo\s*\{[^}]*width:\s*28px[^}]*height:\s*28px[^}]*flex:\s*none[^}]*cursor:\s*default/)
+    expect(source).toMatch(/\.logo :deep\(\.u\)\s*\{[^}]*border-radius:\s*8%/)
+    expect(source).toMatch(/\.nav\s*\{[^}]*gap:\s*10px/)
+    expect(source).not.toMatch(/\.logo[^{]*\{[^}]*(animation|transition|transform)/)
   })
 })
 

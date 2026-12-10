@@ -1,9 +1,10 @@
 <script setup lang="ts">
-// The top bar: the Tadaroll title, the two thin blue lines that open the menu and turn into its ✕, and the menu, which
-// covers everything under the title (spec 02-menu-button-and-menu.md in milestone 3). The app owns whether it is open;
-// the bar reports the press, the new Hints setting and the close. Turning Hints on closes the menu after a moment, so the
-// board shows. The menu is not a <dialog>: its ✕ is the bar's own button, which a modal would make inert, so the app
-// makes the stage inert instead and focus is moved here by hand.
+// The top bar: a small solved cube as a decorative logo (so the solved state is always quietly on screen), the Tadaroll
+// title, the two thin blue lines that open the menu and turn into its ✕, and the menu, which covers everything under the
+// title (spec 02-menu-button-and-menu.md in milestone 3). The app owns whether it is open; the bar reports the press, the
+// new Hints setting and the close. Turning Hints on closes the menu after a moment, so the board shows. The menu is not a
+// <dialog>: its ✕ is the bar's own button, which a modal would make inert, so the app makes the stage inert instead and
+// focus is moved here by hand.
 import { onBeforeUnmount, ref, useId, watch } from 'vue'
 import RollCube from './RollCube.vue'
 import { SOLVED } from '../roll/model'
@@ -39,6 +40,7 @@ onBeforeUnmount(stop)
 
 <template>
   <header class="nav">
+    <RollCube :way="SOLVED" class="logo" aria-hidden="true" />
     <h1>{{ TITLE }}</h1>
     <button ref="button" type="button" class="iconbtn burger" :aria-label="open ? CLOSE_MENU : MENU"
       :aria-expanded="open" @click="emit('menu')"><span></span><span></span></button>
@@ -60,10 +62,13 @@ onBeforeUnmount(stop)
 
 <style scoped>
 /* the bar and its menu sit above the stage */
-.nav { display: flex; align-items: center; gap: 8px; padding: 8px 8px 4px; min-height: 56px; position: relative; z-index: 16; }
-h1 { flex: 1; margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; user-select: none; -webkit-user-select: none; cursor: default; }
+.nav { display: flex; align-items: center; gap: 10px; padding: 8px 8px 4px; min-height: 56px; position: relative; z-index: 16; }
+/* the logo is fixed in size: the board sizes its cubes' corners from its width, this one can't */
+.logo { width: 28px; height: 28px; flex: none; cursor: default; }
+.logo :deep(.u) { border-radius: 8%; }
+h1 { flex: 1; margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; user-select: none; -webkit-user-select: none; cursor: default; }
 /* inside the bar the title and the button stay above the menu, which covers the screen */
-h1, .burger { position: relative; z-index: 1; }
+.logo, h1, .burger { position: relative; z-index: 1; }
 .iconbtn { appearance: none; border: 0; width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: var(--accent); background: none; cursor: pointer; }
 .iconbtn:active { background: var(--fill); }
 .burger { flex: none; }

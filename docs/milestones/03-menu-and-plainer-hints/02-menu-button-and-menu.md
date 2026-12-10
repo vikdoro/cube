@@ -14,7 +14,8 @@ file; the plan is `docs/plan.md`, section "3. Menu and plainer hints", points 1�
 Two thin blue lines top right replace the ?. A tap makes the menu cover everything under the title: the goal cube
 (large), "Drag a row or column to roll it." / "Get every cube like this one." on two lines, and the Hints switch.
 Meanwhile the lines turn into a ✕ in the same spot; the ✕ closes the menu and turns back into the lines. The title
-stays on screen and can't be selected. The app stops showing the help sheet; the menu lives in the bar, next to its
+stays on screen and can't be selected; it is 24px, with a small solved cube before it as a logo, so the solved
+state is always quietly on screen. The app stops showing the help sheet; the menu lives in the bar, next to its
 button.
 
 ## Non-goals
@@ -45,6 +46,7 @@ Hints timer) and `hints: [on: boolean]`. Markup:
 
 ```html
 <header class="nav">
+  <RollCube :way="SOLVED" class="logo" aria-hidden="true" />        <!-- div.box.logo with five <i> -->
   <h1>{TITLE}</h1>
   <button ref="button" type="button" class="iconbtn burger" aria-label="{open ? CLOSE_MENU : MENU}"
     aria-expanded="{open}" @click="emit('menu')"><span></span><span></span></button>
@@ -64,6 +66,10 @@ Hints timer) and `hints: [on: boolean]`. Markup:
 </header>
 ```
 
+- **The logo** (2026-12-10): the same `RollCube` as the menu's goal cube, solved, right before the `<h1>`. Purely
+  decorative: `aria-hidden="true"`, no click handler, no `tabindex`, no role, not a button; the title's accessible
+  name stays "Tadaroll" (the cube is outside the `<h1>`). It never moves or changes colour (its way is always
+  `SOLVED`, so RollCube's colour transition never runs). Reuse `RollCube`; no new markup or component.
 - The button: two empty `<span>`s, no `<svg>`, no `aria-haspopup` (not a popup menu of commands, not a dialog).
   `aria-expanded` renders `"false"` / `"true"`. While closed the bar has one button and no `<section>`.
 - **Focus**: `watch(() => props.open, open => …, { flush: 'post' })`: on open `switchrow.value?.focus()`; on close
@@ -76,13 +82,18 @@ Hints timer) and `hints: [on: boolean]`. Markup:
 - No words of its own in the template: `TITLE`, `MENU`, `CLOSE_MENU`, `MENU_LINES`, `HINTS`, `HINTS_NOTE` from
   `text.ts`.
 - Closing is instant (`v-if`, no leave transition), as in the prototype; only the ✕ turning back animates.
-- Header comment: the title, the lines that open the menu and become its ✕, the menu (spec: this file).
+- Header comment: the logo cube, the title, the lines that open the menu and become its ✕, the menu (spec: this file).
 
 CSS (scoped; the prototype's):
-- `.nav { …as now…; position: relative; z-index: 16; }` (the bar and its menu above the stage)
-- `h1 { …as now…; user-select: none; -webkit-user-select: none; cursor: default; }`
-- `h1, .burger { position: relative; z-index: 1; }` and `.takeover { …; z-index: 0; }`: inside the bar the title and
-  the button sit above the menu, which covers the screen.
+- `.nav { …as now, but gap: 10px (was 8px)…; position: relative; z-index: 16; }` (the bar and its menu above the
+  stage; 10px is the prototype's gap between the logo and the title)
+- `.logo { width: 28px; height: 28px; flex: none; cursor: default; }` and `.logo :deep(.u) { border-radius: 8%; }`
+  (the prototype's `.logo` / `.look-bevel .box.mini .u`: the board sizes the top's corner from its width, this cube
+  has a fixed size). No `animation`, `transition` or `transform` on `.logo`.
+- `h1 { …as now, but font-size: 24px (was 26px)…; font-weight: 700; letter-spacing: -0.02em; user-select: none; -webkit-user-select: none; cursor: default; }`
+- `.logo, h1, .burger { position: relative; z-index: 1; }` and `.takeover { …; z-index: 0; }`: inside the bar the
+  logo, the title and the button sit above the menu, which covers the screen (the logo too, as in the prototype's
+  takeover variant, so the solved cube stays before the title while the menu is open).
 - `.iconbtn`, `.iconbtn:active` as now; `.burger { flex: none; }`; `.nav .burger { margin-right: -11px; }`
   (replaces the ?'s `-16.5px`: the lines end at 11 + 22 = 33px of the 44px button, so 16px from the screen edge, as
   the title's left edge starts: the app's 8px padding plus the bar's 8px)
@@ -166,7 +177,12 @@ timer can't run without a DOM: they are pinned in the source and checked by eye.
   above the menu; the title can't be selected. The menu: a `section.takeover` named "Menu", `.menubody` with the goal
   (the solved cube, `aria-hidden`, then the two lines with a `<br>`) then the switch, its role, `aria-checked` off
   and on, labelled and described; no words in the template; the 260 ms timer, its clearing; the takeover, body,
-  goal, 120px cube, 17px muted text, card switch row, switch, keyframes and reduced-motion CSS. Replaces the ?
+  goal, 120px cube, 17px muted text, card switch row, switch, keyframes and reduced-motion CSS. The title (2026-12-10):
+  24px, 700, -0.02em, and no 26px left; the logo: the markup between `<header>` and `<h1>` is one `div.box.logo`,
+  `aria-hidden`, no button/tabindex/role, the solved colours side by side with `sideColours(SOLVED)`, the `<h1>` still
+  just "Tadaroll", `<RollCube :way="SOLVED" class="logo" aria-hidden="true" />` right before `<h1>` in the source;
+  `.logo` 28px square, `flex: none`, `cursor: default`, its top's corner 8%, the nav's gap 10px, nothing animating
+  `.logo`. Replaces the ?
   tests (`Q_PATH`, `rightmost`, the glyph, the `-16.5px` alignment, `aria-haspopup="dialog"`, `HELP_LABEL`, the
   `help` emit).
 - `src/App.test.ts`: the describe "the help sheet (feature 7)" becomes "the menu (milestone 3, feature 2)": the lines
@@ -196,6 +212,9 @@ Checked against a throwaway build of this spec: all 355 tests pass and `npm run 
 By eye, `npm run dev`, http://localhost:5173, dev tools' device mode at 390×844, next to `prototypes/roll/index.html`.
 Fixture: `localStorage.removeItem('tadaroll')` in the console, reload (Hints off, the fixed first scramble).
 
+- [ ] Top left: a small solved cube (28px, white top, blue far, green near, orange left, red right, drawn like the
+  board's cubes), 10px before "Tadaroll" in 24px bold. Tapping it does nothing; Tab never stops on it; VoiceOver
+  skips it and reads the heading as "Tadaroll". With the menu open it stays where it is, before the title.
 - [ ] Top right: two thin blue lines, 8px apart, their right end level with the board's right edge and as far from
   the screen edge as the title's left edge. No ?. Double-click or long-press the title: it doesn't select.
 - [ ] Tap the lines: the menu fades in over everything under the title with its content rising slightly; the lines
@@ -221,3 +240,9 @@ Fixture: `localStorage.removeItem('tadaroll')` in the console, reload (Hints off
   (the README must name every component) and the README waits for feature 6. Feature 6 can split it out.
 - **The menu's name** for a screen reader: "Menu", the same word as the closed button.
 - **Closing** is instant, as in the prototype; only opening fades and rises.
+
+## Changes
+
+- 2026-12-10: The title is 24px and a small solved cube sits before it as a logo.
+- 2026-12-10 (check): the logo joins the title and the button above the menu (`.logo, h1, .burger`), so the menu
+  no longer hides it; the Goal already said it is always on screen.
