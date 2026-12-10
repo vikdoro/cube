@@ -219,10 +219,10 @@ describe('milestone 3\'s docs (2026-12-10)', () => {
     expect(spec).not.toMatch(/thin blue \?/)
   })
 
-  // 2026-12-10: the bar is the logo cube and the 24px title; the menu moved to the handle at the bottom (GameMenu.vue)
-  it('docs/spec.md: the top bar is the logo cube and the 24px title, with no menu in it', () => {
+  // 2026-12-10: the bar is the logo cube and the 26px title; the menu moved to the handle at the bottom (GameMenu.vue)
+  it('docs/spec.md: the top bar is the logo cube and the 26px title, with no menu in it', () => {
     const bar = feature(line => line.startsWith('- The top bar'))
-    for (const word of [/solved cube/, /logo/, /"Tadaroll"/, /24\s*px/, /can't be selected/]) expect(bar, String(word)).toMatch(word)
+    for (const word of [/solved cube/, /logo/, /"Tadaroll"/, /26\s*px/, /can't be selected/]) expect(bar, String(word)).toMatch(word)
     for (const stale of [/✕/, /thin blue lines/, /menu/i]) expect(bar, String(stale)).not.toMatch(stale)
     expect(spec).not.toMatch(/two thin blue lines/)
   })
@@ -327,7 +327,7 @@ describe('milestone 3\'s docs (2026-12-10)', () => {
 })
 
 /*
- * The docs catch up with the handle and the logo (2026-12-10, after milestone 3): the title is 24px with a small solved
+ * The docs catch up with the handle and the logo (2026-12-10, after milestone 3): the title is 26px with a small solved
  * cube before it, the menu opens from a handle near the bottom as a sheet (GameMenu.vue), the tightening is back up to
  * 700px, and under about 636px the handle overlaps the hint's progress (accepted). The plan gets a dated note, the log
  * one line for PR #20. Spec: docs/milestones/03-menu-and-plainer-hints/06-docs.md (its 2026-12-10 change).
@@ -336,7 +336,7 @@ describe('the handle and the logo\'s docs (2026-12-10)', () => {
   it('docs/plan.md: milestone 3 notes what changed after it, pointing at PR #20, and keeps its history', () => {
     const three = planSection(3)
     const note = three.split(/\n\s*\n/).find(p => p.startsWith('Changed after the milestone (2026-12-10')) ?? ''
-    for (const word of [/handle/, /bottom/, /sheet/, /`GameMenu\.vue`/, /logo/, /24\s*px/, /700\s*px/, /636\s*px/]) {
+    for (const word of [/handle/, /bottom/, /sheet/, /`GameMenu\.vue`/, /logo/, /26\s*px/, /700\s*px/, /636\s*px/]) {
       expect(note, String(word)).toMatch(word)
     }
     expect(note).toContain('[PR #20](https://github.com/vikdoro/cube/pull/20)')
@@ -348,7 +348,7 @@ describe('the handle and the logo\'s docs (2026-12-10)', () => {
     const top = log.split('\n').find(line => line.startsWith('- ')) ?? ''
     expect(top.startsWith('- 2026-12-10: ')).toBe(true)
     expect(top.endsWith('([PR #20](https://github.com/vikdoro/cube/pull/20))')).toBe(true)
-    for (const word of [/handle/, /sheet/, /logo/, /24\s*px/, /700\s*px/, /636\s*px/, /docs/]) {
+    for (const word of [/handle/, /sheet/, /logo/, /26\s*px/, /700\s*px/, /636\s*px/, /docs/]) {
       expect(top, String(word)).toMatch(word)
     }
     expect(log.split('\n').filter(line => line.includes('/pull/20')).length).toBe(1)

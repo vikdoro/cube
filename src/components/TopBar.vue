@@ -16,7 +16,7 @@ import { TITLE } from '../text'
 <style scoped>
 .nav { display: flex; align-items: center; gap: 10px; padding: 8px 8px 4px; min-height: 56px; position: relative; z-index: 16; }
 /* the logo is fixed in size: the board sizes its cubes' corners from its width, this one can't */
-.logo { width: 28px; height: 28px; flex: none; cursor: default; }
+.logo { width: 32px; height: 32px; flex: none; cursor: default; }
 .logo :deep(.u) { border-radius: 8%; }
-h1 { flex: 1; margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; user-select: none; -webkit-user-select: none; cursor: default; }
+h1 { flex: 1; margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; user-select: none; -webkit-user-select: none; cursor: default; }
 </style>

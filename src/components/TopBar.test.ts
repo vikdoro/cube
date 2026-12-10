@@ -33,9 +33,9 @@ describe('the top bar', () => {
     expect(source).not.toMatch(/flatcube|useOpening|usePlayer|usePractice|useSheets|board'/)
   })
 
-  it('keeps the prototype\'s title: 24px bold', () => {
-    expect(source).toMatch(/h1\s*\{[^}]*font-size:\s*24px[^}]*font-weight:\s*700[^}]*letter-spacing:\s*-0?\.02em/)
-    expect(source).not.toMatch(/font-size:\s*26px/)
+  it('keeps the title at 26px bold', () => {
+    expect(source).toMatch(/h1\s*\{[^}]*font-size:\s*26px[^}]*font-weight:\s*700[^}]*letter-spacing:\s*-0?\.02em/)
+    expect(source).not.toMatch(/font-size:\s*24px/)
   })
 
   // The logo: a small solved cube before the title, so the solved state is always quietly on screen (2026-12-10).
@@ -51,8 +51,8 @@ describe('the top bar', () => {
     expect(source).toMatch(/<RollCube\b[^>]*:way="SOLVED"[^>]*class="logo"[^>]*aria-hidden="true"[^>]*\/>\s*<h1>/)
   })
 
-  it('draws the logo 28px square with the top\'s corner at 8%, 10px from the title, never moving', () => {
-    expect(source).toMatch(/\.logo\s*\{[^}]*width:\s*28px[^}]*height:\s*28px[^}]*flex:\s*none[^}]*cursor:\s*default/)
+  it('draws the logo 32px square with the top\'s corner at 8%, 10px from the title, never moving', () => {
+    expect(source).toMatch(/\.logo\s*\{[^}]*width:\s*32px[^}]*height:\s*32px[^}]*flex:\s*none[^}]*cursor:\s*default/)
     expect(source).toMatch(/\.logo :deep\(\.u\)\s*\{[^}]*border-radius:\s*8%/)
     expect(source).toMatch(/\.nav\s*\{[^}]*gap:\s*10px/)
     expect(source).not.toMatch(/\.logo[^{]*\{[^}]*(animation|transition|transform)/)
