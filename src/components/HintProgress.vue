@@ -24,6 +24,6 @@ defineProps<{ progress: Progress }>()
 .pips i.done { background: rgba(10, 132, 255, .45); }
 .pips i.now { background: var(--accent); }
 .label { color: var(--muted); font: 600 13px var(--round); margin-top: -4px; }
-/* Safari on an iPhone SE (390×553): tighter, with App's rule, so the stage name isn't cut off */
-@media (max-height: 640px) { .quiet { gap: 6px; } .label { margin-top: -2px; } }
+/* up to 700px tall: tighter, with App's rule, so the stage name clears the handle at 390×667 and isn't cut off at 390×553 */
+@media (max-height: 700px) { .quiet { gap: 6px; } .label { margin-top: -2px; } }
 </style>

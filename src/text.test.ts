@@ -20,14 +20,18 @@ describe('the words', () => {
 
   it('keep none of the ? and its sheet (milestone 3, feature 4): the menu has its own', () => {
     for (const gone of ['HELP_LABEL', 'HELP_TITLE', 'HELP_TEXT', 'CLOSE']) expect(text, gone).not.toHaveProperty(gone)
-    expect(source).not.toMatch(/How to play|\bsheet\b|\bhelp\b/i)
+    expect(source).not.toMatch(/\bsheet\b|\bhelp\b/i)
+  })
+
+  it('give the menu its heading (2026-12-10: the menu is a sheet from the bottom again)', () => {
+    expect((text as Record<string, unknown>).MENU_TITLE).toBe('How to play')
   })
 
   it('give the menu its words (milestone 3, feature 2): the button, and the two lines', () => {
     const t = text as Record<string, unknown>
     expect(t.MENU).toBe('Menu')
     expect(t.CLOSE_MENU).toBe('Close menu')
-    expect(t.MENU_LINES).toEqual(['Drag a row or column to roll it.', 'Get every cube like this one.'])
+    expect(t.MENU_LINES).toEqual(['Swipe either a row or column to make the cubes roll.', 'Goal: get all cubes to look like this one.'])
   })
 
   it('give the hint on the board its words (feature 8): plain words, no move letters', () => {

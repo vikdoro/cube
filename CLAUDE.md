@@ -8,7 +8,7 @@ Vue 3 (Composition API) + TypeScript + Vite + Vitest, deployed as static assets 
 
 - `src/roll/`: the Roll puzzle, pure (no Vue), each with a `.test.ts`: `model.ts` (board, rolls, scrambles), `hints.ts` (the hint planner), `save.ts` (the saved game), `geometry.ts` (where cubes sit, the slide), `drag.ts`, `keys.ts` (what a key means).
 - `src/composables/useRoll.ts`: the game on screen, shared. `src/composables/useKeys.ts`: the keyboard on screen.
-- `src/components/`: UI (`TopBar`, `RollBoard`, `RollCube`, `ScrambleButton`, `NextButton`, `HintProgress`).
+- `src/components/`: UI (`TopBar`, `GameMenu`, `RollBoard`, `RollCube`, `ScrambleButton`, `NextButton`, `HintProgress`).
 - `src/text.ts`, `src/analytics.ts`: player-facing wording, Umami events.
 
 ## Commands

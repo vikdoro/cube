@@ -3,52 +3,89 @@
 Status: done
 
 Milestone 3 "Menu and plainer hints", feature 2. The feature list and its decisions are in `README.md` next to this
-file; the plan is `docs/plan.md`, section "3. Menu and plainer hints", points 1–3 and "Decided" (**menu takes over**,
-**closing**, **for keyboard and screen reader**, **reduced motion**, **unchanged**). The reference is
-`prototypes/roll/index.html`: `.nav h1`, `.burger`, `.takeover`, `.menubody`, `menuBody()`, `act('menu')`,
-`act('hints')` and the `#menuView` part of `paint()`. It replaces what milestone 2, feature 7
-(`docs/milestones/02-tadaroll/07-help-sheet.md`) put on screen; that spec is history and stays as it is.
+file; the plan is `docs/plan.md`, section "3. Menu and plainer hints". The reference is `prototypes/roll/index.html`,
+variant `logo` (open `file:///Users/viktordorozsmai/dev/cube/prototypes/roll/index.html#logo`): its CSS `.nav h1`,
+`.logo`, `.pull`, `.veil.low`, `.bsheet`, `.grab`, `.head`, `.close`, `.bsheet .menubody`, `.goal`, `.switchrow`, and its
+JS `HANDLE`, `sheetHTML()`, `menuBody()`, the pull-up / pull-down pointer handlers with `swallow`, and `act('menu' |
+'close' | 'hints')`. It replaces what milestone 2, feature 7 (`docs/milestones/02-tadaroll/07-help-sheet.md`) put on
+screen; that spec is history and stays as it is.
+
+Built first (2026-12-10) as two thin blue lines top right and a menu that took over the view. Viktor then chose the
+prototype's "Logo cube" variant as the main screen: the menu button is a handle near the bottom edge with a ? in it,
+and the menu is a sheet from the bottom. This spec now describes that; the lines and the takeover are removed.
 
 ## Goal
 
-Two thin blue lines top right replace the ?. A tap makes the menu cover everything under the title: the goal cube
-(large), "Drag a row or column to roll it." / "Get every cube like this one." on two lines, and the Hints switch.
-Meanwhile the lines turn into a ✕ in the same spot; the ✕ closes the menu and turns back into the lines. The title
-stays on screen and can't be selected. The app stops showing the help sheet; the menu lives in the bar, next to its
-button.
+The top bar holds only a small solved cube as a logo and the title "Tadaroll" (26px). Near the bottom edge, centred,
+a handle (two short grey bars with a small grey ? between them) opens the menu, by a tap or a pull up. The menu is a
+sheet from the bottom over a dimming veil: a grab bar, "How to play" with a round ✕, the goal cube beside the two
+how-to lines, and the Hints switch. It closes by its ✕, a tap on the veil, a pull down by its top, and Esc.
 
 ## Non-goals
 
-- **Keys are feature 3's.** `src/roll/keys.ts` and `src/composables/useKeys.ts` keep their logic: the `?` key
-  (KeyAction `help`) now opens and closes the menu, because App passes the menu's ref where it passed `help`; the
-  other keys do nothing while it is open (`KeyState.sheet`, unchanged). Esc does nothing yet (the sheet's `<dialog>`
-  handled it; feature 3 adds it). Only comments in those two files may change ("sheet" → "menu").
-- **HelpSheet.vue, BottomSheet.vue and their tests stay** (unused); feature 4 deletes them and the words only they use
-  (`HELP_LABEL`, `HELP_TITLE`, `HELP_TEXT`, `CLOSE`). Leave those words in `text.ts`.
-- **Short screens are feature 5's.** No new rules for them; App's `@media (max-height: 700px)` stays as it is.
-- No change to `useRoll` (the `hints` event is sent by `setHints` as now), the save (the menu being open is not saved),
-  the board, Next, Scramble, the progress. No new analytics events.
-- `docs/spec.md`, `README.md`, `docs/log.md`, `CLAUDE.md` are not touched (feature 6; `src/docs.test.ts` pins them).
-  The milestone-2 specs are not edited.
+- **Keys don't change.** `src/roll/keys.ts` and `src/composables/useKeys.ts` stay as feature 3 left them: Esc toggles
+  `menu`, and while it is open only Esc acts. No new key handling in the menu.
+- No change to `useRoll` (the `hints` event is sent by `setHints` as now), the save (being open is not saved), the
+  board, Next, Scramble, the progress. No new analytics events.
+- **The short screens are feature 5's** (`05-short-screens-again.md`): the tightening moves to 700px there. This
+  feature adds no media query for height.
+- `docs/spec.md`, `docs/plan.md` and `docs/log.md` are left for a later docs step, except the one line `docs.test.ts`
+  forces (see Design, "Docs"). Milestone-2 specs are not edited.
+- The logo and the title (2026-12-10, commit a5db6c6) are not changed, apart from losing the z-index they needed above
+  the takeover.
 
 ## Behavior
 
-### The bar and its menu (`TopBar.vue`)
+### The bar (`TopBar.vue`)
 
-The menu lives in `TopBar.vue`, right after its button: no new component file. `src/docs.test.ts` requires the
-README's code layout to name every file in `src/components/`, and the README is not touched until feature 6, so a
-new `GameMenu.vue` would fail `npm test`. It also keeps the button and the region it opens together, with both
-focus moves in one place. (Feature 6 may split it out and name it in the README if it wants.)
-
-Props `open: boolean; hints: boolean`; emits `menu: []` (the button was pressed; the app toggles), `close: []` (the
-Hints timer) and `hints: [on: boolean]`. Markup:
+No props, no emits. Markup:
 
 ```html
 <header class="nav">
+  <RollCube :way="SOLVED" class="logo" aria-hidden="true" />        <!-- div.box.logo with five <i> -->
   <h1>{TITLE}</h1>
-  <button ref="button" type="button" class="iconbtn burger" aria-label="{open ? CLOSE_MENU : MENU}"
-    aria-expanded="{open}" @click="emit('menu')"><span></span><span></span></button>
-  <section v-if="open" class="takeover" aria-label="{MENU}">
+</header>
+```
+
+- **The logo**: the same `RollCube` as the menu's goal cube, solved, right before the `<h1>`. Purely decorative:
+  `aria-hidden="true"`, no click handler, no `tabindex`, no role, not a button; the title's accessible name stays
+  "Tadaroll". It never moves or changes colour (its way is always `SOLVED`).
+- No button, no `<section>`, no menu: the bar has no control.
+- CSS (scoped): `.nav { display: flex; align-items: center; gap: 10px; padding: 8px 8px 4px; min-height: 56px;
+  position: relative; z-index: 16; }` (as now); `.logo { width: 32px; height: 32px; flex: none; cursor: default; }`,
+  `.logo :deep(.u) { border-radius: 8%; }`; `h1 { flex: 1; margin: 0; font-size: 26px; font-weight: 700;
+  letter-spacing: -0.02em; user-select: none; -webkit-user-select: none; cursor: default; }`. Everything for the lines
+  (`.iconbtn`, `.burger`), the takeover, the menu, the switch, the keyframes, the reduced-motion rule and the
+  `.logo, h1, .burger` stacking rule goes.
+- Header comment: the logo cube and the title (spec: this file); the menu is `GameMenu.vue`.
+
+### The handle and the menu (`GameMenu.vue`, new)
+
+Props `open: boolean; hints: boolean`; emits `menu: []` (the handle was tapped or pulled up; the app toggles),
+`close: []` (the ✕, the veil, a pull down, the Hints timer) and `hints: [on: boolean]`. Two root nodes, the handle then
+the menu:
+
+```html
+<button ref="handle" type="button" class="pull" aria-label="{MENU}" aria-expanded="{open}" inert="{open}"
+  @pointerdown="lift" @click="tap">
+  <span class="rowq">
+    <span class="bar"></span>
+    <svg viewBox="0 0 16 16" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4.9 5.2C5.1 3.6 6.3 2.6 7.9 2.6c1.8 0 3 1.1 3 2.6 0 1.1-.6 1.8-1.5 2.4-1 .6-1.45 1.2-1.45 2.3v.3"/>
+      <circle cx="7.95" cy="13.08" r="1.1" fill="currentColor" stroke="none"/>
+    </svg>
+    <span class="bar"></span>
+  </span>
+</button>
+<div v-if="open" class="veil" @pointerdown="press" @click="tapOutside">
+  <section class="bsheet" role="dialog" aria-modal="true" aria-labelledby="{headId}"
+    :class="{ pulling: pull !== null }" :style="pull ? { transform: `translateY(${pull}px)` } : undefined">
+    <div class="grab" aria-hidden="true" @pointerdown="start"></div>
+    <div class="head" @pointerdown="start">
+      <h2 id="{headId}">{MENU_TITLE}</h2>
+      <button type="button" class="close" aria-label="{CLOSE_MENU}" @click="emit('close')">✕</button>
+    </div>
     <div class="menubody">
       <div class="goal">
         <RollCube :way="SOLVED" class="goalcube" aria-hidden="true" />   <!-- div.box with five <i> -->
@@ -61,163 +98,196 @@ Hints timer) and `hints: [on: boolean]`. Markup:
       </button>
     </div>
   </section>
-</header>
+</div>
 ```
 
-- The button: two empty `<span>`s, no `<svg>`, no `aria-haspopup` (not a popup menu of commands, not a dialog).
-  `aria-expanded` renders `"false"` / `"true"`. While closed the bar has one button and no `<section>`.
+- **The handle**: always rendered. `aria-label` is always "Menu"; `aria-expanded` renders `"false"` / `"true"`;
+  `inert` is rendered only while open (it sits under the veil then, so it can't be tabbed to or read; the ✕ closes).
+  The ? is the prototype's `MARK('q', …)` glyph only (no ✕ glyph: the veil covers the handle while open). No `<svg>`
+  other than the ?, no text.
+- **Opening**: a click on the handle emits `menu` (a tap, Enter or Space). A pull up: on `pointerdown` on the handle
+  while closed, remember the pointer and its `clientY` and listen on `window` for `pointermove`, `pointerup`,
+  `pointercancel`; when that pointer is more than 24px above where it started (`clientY - startY < -24`), stop
+  listening, set `swallow = true` and emit `menu`. The click that ends that pull (if it reaches the handle) is
+  swallowed: `tap()` with `swallow` set clears it and emits nothing. `swallow` is also cleared on every `pointerdown` on
+  the handle and when the menu closes, so a later keyboard press on the handle is never eaten.
+- **Closing**, each emits `close`: the ✕; a click on the veil outside the sheet, only if the press also started on the
+  veil (`press` records `e.target === e.currentTarget`; `tapOutside` checks it and `e.target === e.currentTarget`), so a
+  pull down released over the veil, or the pull up that opened it, never closes it; a pull down by the grab bar or the
+  head: `start` (one pointer at a time, `window` listeners, not pointer capture, which would retarget the ✕'s click)
+  sets `pull` to `max(0, clientY - startY)` as the pointer moves, the sheet follows it (`translateY`, no transition
+  while pulling), and on `pointerup` more than 80px down it emits `close`, otherwise (or on `pointercancel`) it springs
+  back (`pull = null`). Esc is the keys' (`createKeys` toggles `menu`).
+- **The switch** (as now): emit `hints` with the new setting; if on, `setTimeout` 260ms then emit `close`; off leaves it
+  open. A second tap, closing and `onBeforeUnmount` clear a pending timer (`clearTimeout`).
 - **Focus**: `watch(() => props.open, open => …, { flush: 'post' })`: on open `switchrow.value?.focus()`; on close
-  `stop()` (any pending Hints timer) and `button.value?.focus()`, whichever way it closed (the ✕, the timer, the `?`
-  key). Nothing on mount (the menu is closed then).
-- **The switch** (HelpSheet's `toggle()`): emit `hints` with the new setting; if it is on, `setTimeout` 260 ms then
-  emit `close` (long enough to see the switch move; then the board shows the first roll). Off leaves the menu open.
-  A second tap clears a pending timer (`clearTimeout`), and so do closing and `onBeforeUnmount`, so a menu closed
-  another way never gets a late close.
-- No words of its own in the template: `TITLE`, `MENU`, `CLOSE_MENU`, `MENU_LINES`, `HINTS`, `HINTS_NOTE` from
-  `text.ts`.
-- Closing is instant (`v-if`, no leave transition), as in the prototype; only the ✕ turning back animates.
-- Header comment: the title, the lines that open the menu and become its ✕, the menu (spec: this file).
+  clear the timer, end any pull (remove the `window` listeners, `pull = null`), clear `swallow`, then
+  `handle.value?.focus()`, whichever way it closed. Nothing on mount. `onBeforeUnmount` removes every `window`
+  listener and the timer.
+- No words in the template except the ✕ glyph: `MENU`, `CLOSE_MENU`, `MENU_TITLE`, `MENU_LINES`, `HINTS`, `HINTS_NOTE`
+  from `text.ts`.
+- Closing is instant (`v-if`, no leave transition), as in the prototype.
+- Header comment: the handle near the bottom edge that opens the menu by a tap or a pull up, and the menu as a sheet
+  over a veil, with how it closes (spec: this file). Not a `<dialog>` (see Design).
 
-CSS (scoped; the prototype's):
-- `.nav { …as now…; position: relative; z-index: 16; }` (the bar and its menu above the stage)
-- `h1 { …as now…; user-select: none; -webkit-user-select: none; cursor: default; }`
-- `h1, .burger { position: relative; z-index: 1; }` and `.takeover { …; z-index: 0; }`: inside the bar the title and
-  the button sit above the menu, which covers the screen.
-- `.iconbtn`, `.iconbtn:active` as now; `.burger { flex: none; }`; `.nav .burger { margin-right: -11px; }`
-  (replaces the ?'s `-16.5px`: the lines end at 11 + 22 = 33px of the 44px button, so 16px from the screen edge, as
-  the title's left edge starts: the app's 8px padding plus the bar's 8px)
-- `.burger span { position: absolute; left: 11px; top: 21px; width: 22px; height: 2px; border-radius: 1px;
-  background: currentColor; transition: transform .28s cubic-bezier(.4, 0, .2, 1); }`
-- `.burger span:first-child { transform: translateY(-4px); }`, `.burger span:last-child { transform:
-  translateY(4px); }` (8px apart)
-- `.burger[aria-expanded="true"] span:first-child { transform: rotate(45deg); }`,
-  `.burger[aria-expanded="true"] span:last-child { transform: rotate(-45deg); }` (the ✕, same centre)
-- `.takeover { position: fixed; inset: 0; z-index: 0; background: var(--bg); display: grid; place-items: center;
-  padding: 72px 24px calc(40px + env(safe-area-inset-bottom, 0px)); animation: fade-in .22s ease-out; }`
-- `.menubody { width: min(360px, 100%); display: grid; gap: 28px; font-size: 15px; line-height: 1.45; animation:
-  rise-in .3s ease-out; }`
-- `.goal { display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; }`
-- `.goalcube { width: 120px; height: 120px; flex: none; }` and `.goalcube :deep(.u) { border-radius: 7px; }` (the
-  board's cubes size that corner from the board's width; this cube has a fixed size)
-- `.goal p { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.45; }`
-- `.switchrow`: HelpSheet's rule with `padding: 14px 16px` and `background: var(--card)` (a card on the black menu);
-  `.switchrow span`, `.switchrow small`, `.switch`, `.switch::after`, `[aria-checked="true"] .switch`,
-  `[aria-checked="true"] .switch::after` exactly as HelpSheet's.
-- `@keyframes fade-in { from { opacity: 0; } }`, `@keyframes rise-in { from { opacity: 0; transform:
-  translateY(12px); } }`
-- last: `@media (prefers-reduced-motion: reduce) { .burger span { transition: none; } .takeover, .menubody {
-  animation: none; } .switch, .switch::after { transition: none; } }`
-
-At 390×553 the content is about 285px tall (cube 120, gap 22, two lines ≈ 49, gap 28, switch card ≈ 66) in the 441px
-between the paddings, so it fits without scrolling; feature 5 measures it.
+CSS (scoped; the prototype's values):
+- `.pull { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform:
+  translateX(-50%); appearance: none; border: 0; background: none; width: 160px; min-height: 44px; padding: 8px 0;
+  display: grid; justify-items: center; align-content: center; touch-action: none; z-index: 16; color: var(--muted);
+  cursor: pointer; }`
+- `.rowq { display: flex; align-items: center; gap: 7px; }`
+- `.bar { width: 22px; height: 5px; border-radius: 3px; background: #48484a; transition: background-color .2s, width
+  .2s; }` and `.pull:active .bar { background: var(--muted); width: 26px; }`
+- `.pull svg { display: block; }`
+- `.veil { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.6); display: grid; place-items: end center;
+  animation: fade-in .24s ease-out; }`
+- `.bsheet { width: 100%; max-width: 480px; max-height: 88%; overflow: auto; background: var(--card); border-radius:
+  20px 20px 0 0; padding: 8px 20px calc(24px + env(safe-area-inset-bottom, 0px)); font-size: 15px; line-height: 1.45;
+  overscroll-behavior: contain; animation: sheet-in .24s ease-out; transition: transform .2s ease-out; }` and
+  `.bsheet.pulling { transition: none; }`
+- `.grab { width: 36px; height: 5px; border-radius: 3px; background: var(--fill-press); margin: 0 auto 10px; }`
+- `.grab, .head { touch-action: none; user-select: none; -webkit-user-select: none; }`
+- `.head { display: flex; align-items: center; }`, `h2 { flex: 1; margin: 0; font-size: 20px; font-weight: 700; }`
+- `.close { appearance: none; border: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--fill);
+  color: var(--muted); font: 600 15px var(--sans); display: grid; place-items: center; padding: 0; cursor: pointer; }`
+- `.menubody { display: grid; gap: 16px; padding-top: 14px; }`
+- `.goal { display: flex; gap: 12px; align-items: center; }`, `.goalcube { width: 52px; height: 52px; flex: none; }`,
+  `.goalcube :deep(.u) { border-radius: 8%; }` (the board sizes that corner from its width; this cube is fixed),
+  `.goal p { margin: 0; color: var(--muted); }`
+- `.switchrow { appearance: none; border: 0; width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px
+  14px; border-radius: 14px; background: var(--bg); color: inherit; font: inherit; text-align: left; cursor: pointer; }`
+  (a black row on the card sheet); `.switchrow span`, `.switchrow small`, `.switch`, `.switch::after`,
+  `[aria-checked="true"] .switch`, `[aria-checked="true"] .switch::after` exactly as `TopBar.vue` has them now.
+- `@keyframes fade-in { from { opacity: 0; } }`, `@keyframes sheet-in { from { transform: translateY(24px); opacity: 0;
+  } }`
+- last: `@media (prefers-reduced-motion: reduce) { .veil, .bsheet { animation: none; } .bar, .switch, .switch::after {
+  transition: none; } }`
 
 ### Where it shows (`App.vue`)
 
-- `const help = ref(false)` becomes `const menu = ref(false)` (closed on every load; never saved), and
-  `createKeys(useRoll(), menu)`.
-- `<TopBar :open="menu" :hints="hints" @menu="menu = !menu" @close="menu = false" @hints="setHints" />`
-- `<main class="stage" :inert="menu">` (no `inert` rendered while closed): the board, Next and Scramble can't be
-  pressed, tabbed to or read while the menu is open. The menu covers them anyway.
-- `<HelpSheet …/>` and its import go; nothing takes their place after `</main>`. The word `help` is gone from
-  `App.vue`, comments included (the top comment says the lines open the menu; the keys list says the `?` key opens
-  and closes the menu).
+- `const menu = ref(false)` and `createKeys(useRoll(), menu)` as now (closed on every load; never saved).
+- `<TopBar />` (no props or events).
+- `<main class="stage" :inert="menu">` as now.
+- Right after `</main>`, inside `.app`: `<GameMenu :open="menu" :hints="hints" @menu="menu = !menu" @close="menu =
+  false" @hints="setHints" />`, imported from `./components/GameMenu.vue`.
+- The top comment: the handle near the bottom opens the menu, a sheet over a veil, with the stage inert behind it
+  (instead of "the two lines in the bar open the menu, which lives in the bar"). It still says "Esc opens and closes
+  the menu" and never says `help`.
 
 ### Words (`src/text.ts`)
 
-Add, before the Hints words:
-- `MENU = 'Menu'` (the button while closed, and the menu's name)
-- `CLOSE_MENU = 'Close menu'` (the button while open)
-- `MENU_LINES: readonly [string, string] = ['Drag a row or column to roll it.', 'Get every cube like this one.']`
-
-`HINTS`, `HINTS_NOTE` are reused. The help sheet's words stay until feature 4.
+Add after `CLOSE_MENU`: `MENU_TITLE = 'How to play'` (the menu's heading). `CLOSE_MENU`'s comment becomes "the menu's
+✕". `MENU`, `MENU_LINES`, `HINTS`, `HINTS_NOTE` stay. No "sheet" or "help" in `text.ts`.
 
 ## Design
 
-Files: `src/components/TopBar.vue`, `src/App.vue`, `src/text.ts`; comments only in `src/roll/keys.ts` /
-`src/composables/useKeys.ts` if wanted. No new file in `src/`. Nothing else in `src/` apart from the tests below.
+Files: `src/components/GameMenu.vue` (new), `src/components/TopBar.vue`, `src/App.vue`, `src/text.ts`; docs lines
+below; the tests below. `src/components/RollCube.vue`'s comment ("the goal cube in the menu") stays true.
 
-**Why not `<dialog>`**: the button that opens the menu is also its ✕, and it sits in the bar, outside the menu.
-`showModal()` makes everything outside the dialog inert, that button included, so the ✕ would have to be a second
-button inside the dialog laid exactly over the first, and the lines-to-✕ turn would be split across two elements.
-A plain region shown with `v-if`, with `inert` on the `<main>` behind it, does the same with one button: nothing
-behind can be pressed, tabbed to or read (`inert` covers pointer, keyboard and screen reader), the bar stays live,
-and focus is moved by hand. There is no backdrop or Esc to handle, since nothing shows behind the menu (README: no
-tap outside).
+**Why a new component**: the handle and the menu are no longer in the bar; keeping them in `TopBar.vue` would make the
+name lie. The handle and the sheet stay together in one file because the focus goes from one to the other and back,
+and the pull up must know when the menu opened. The name avoids "Sheet", which `src/removed.test.ts` still bans as a
+file name (`HelpSheet`, `BottomSheet`). Code may be ported from `git show 9259bf2^:src/components/BottomSheet.vue`
+(the pull down, the press-outside check, the CSS of `.grab`, `.head`, `.close`).
 
-**Why a `section` with `aria-label`, not `role="dialog"`**: a dialog whose close button lives outside it is not a
-pattern screen readers expect; the button's `aria-expanded` with the named region right after it is the disclosure
-pattern, which is what this is. No `aria-controls` (the region exists only while open). In tab and reading order the
-switch comes straight after the button, and the inert stage is skipped.
+**Why not `<dialog>` / `showModal()`**: the keys already toggle `menu` on Esc (feature 3) and `preventDefault` it; a
+modal dialog also closes itself on Esc, so the two would race (a cancel the app didn't ask for, or a reopen). The
+current way already works: `v-if`, `inert` on `<main>` (and now on the handle), focus moved by hand. With the ✕ inside
+the sheet, `role="dialog"` + `aria-modal="true"` + `aria-labelledby` the heading is now the right pattern (it was
+wrong for the takeover only because its ✕ sat outside it). The bar has no control left, so nothing outside the sheet
+can be reached while it is open.
 
-**Why focus the switch**: the plan wants focus in the menu. The switch is its only control: a keyboard player lands
-on it with Space ready, and a screen reader reads it with its note. Focusing the region itself would show no ring
-and need one more Tab.
+**Why the handle is inert while open**: it is under the veil; without `inert`, Shift+Tab from the ✕ would land on an
+invisible button. `aria-expanded` stays for the moment it closes and as the disclosure state.
+
+**Docs (forced by `src/docs.test.ts`)**: a new component must be named in the README's code layout and in
+`CLAUDE.md`'s component list, and a new test file changes the count `docs/spec.md` must state. So, and only this:
+- `README.md`, Code layout: the TopBar row becomes `| `src/components/TopBar.vue` | The logo cube and the title |`;
+  add after it `| `src/components/GameMenu.vue` | The handle at the bottom and the menu it opens |`. No "bottom sheet"
+  or "How to play" in either (`docs.test.ts` bans them in the README).
+- `CLAUDE.md` line 11: `` `GameMenu` `` added to the components list after `` `TopBar` ``.
+- `docs/spec.md`: only the `- Unit tests: N files, M tests` line, set to what the final `npm test` prints (expected 20
+  files). The rest of `docs/spec.md` (the two blue lines, 640px) is the later docs step's.
 
 ## Test plan
 
-Vitest, strings (SSR) and `?raw` sources; literal regexes only (no `new RegExp(variable)`, Semgrep). Focus and the
-timer can't run without a DOM: they are pinned in the source and checked by eye.
+Vitest, strings (SSR) and `?raw` sources; literal regexes only (no `new RegExp(variable)`, Semgrep). Focus, pulls and
+the timer can't run without a DOM: they are pinned in the source and checked by eye.
 
-- `src/components/TopBar.test.ts` (rewritten; describes "the top bar" and "the menu"): the lines button after the
-  title, two spans, no `<svg>`/`?`; "Menu" / `aria-expanded="false"` and no menu while closed; "Close menu" /
-  `"true"` with the `section` right after the button while open; the props and emits; `<section v-if="open"`; both
-  focus moves in a post-flush watch; the lines' CSS, the ✕ rotations, the .28s turn, reduced motion; the lines end
-  16px from the screen edge (from `left`, `width`, the margin); the bar above the stage and the title and button
-  above the menu; the title can't be selected. The menu: a `section.takeover` named "Menu", `.menubody` with the goal
-  (the solved cube, `aria-hidden`, then the two lines with a `<br>`) then the switch, its role, `aria-checked` off
-  and on, labelled and described; no words in the template; the 260 ms timer, its clearing; the takeover, body,
-  goal, 120px cube, 17px muted text, card switch row, switch, keyframes and reduced-motion CSS. Replaces the ?
-  tests (`Q_PATH`, `rightmost`, the glyph, the `-16.5px` alignment, `aria-haspopup="dialog"`, `HELP_LABEL`, the
-  `help` emit).
-- `src/App.test.ts`: the describe "the help sheet (feature 7)" becomes "the menu (milestone 3, feature 2)": the lines
-  in the bar named "Menu", not expanded; no `class="takeover"`, `<dialog`, `inert` or help-sheet title on load (Hints
-  off and on); the wiring (`menu` ref, TopBar's props and events, `:inert`, nothing after `</main>`, no
-  HelpSheet/`help`); `menu` appears in neither `useRoll.ts` nor `save.ts`. In "the keyboard (feature 9)" the keys
-  are wired with `menu` instead of `help`.
-- `src/text.test.ts`: new "give the menu its words (milestone 3, feature 2)".
+- `src/components/GameMenu.test.ts` (new): the handle (one `button.pull` first, "Menu", `aria-expanded` false/true,
+  no `inert` closed and `inert` open, the bars and the ? glyph's path, no text); closed renders no veil; open renders
+  `div.veil` > `section.bsheet` with `role="dialog"`, `aria-modal`, labelled by the `h2` "How to play"; the grab, the
+  head with the ✕ "Close menu", then the goal (52px solved cube, `aria-hidden`, the two lines with a `<br>`) and the
+  switch (labelled, described, checked off/on); props and emits; the pull up (> 24px, `window` listeners, `swallow`);
+  the pull down (> 80px, grab and head, `window` listeners); the veil's press-outside check; focus to the switch on
+  open and to the handle on close in a post-flush watch, clearing timer, pull and swallow; the 260ms timer; no words in
+  the template; the handle's, veil's, sheet's, grab's, head's, ✕'s, goal's and switch's CSS; the keyframes and
+  reduced motion; no `<dialog>`, `showModal`, `::backdrop`.
+- `src/components/TopBar.test.ts` (rewritten): the bar is the logo and the title, no button, no menu, no props or
+  emits; the logo tests as before; the title 26px; nothing of the lines or the takeover left.
+- `src/App.test.ts`, "the menu (milestone 3, feature 2)": no button in the bar; the handle after `</main>` named "Menu",
+  not expanded; no veil, `<dialog` or `inert` on load (Hints off and on); the wiring (`<TopBar />`, `GameMenu` after
+  `</main>` with its props and events, `:inert="menu"`).
+- `src/text.test.ts`: `MENU_TITLE` is "How to play"; `text.ts` still names no sheet or help.
+- `src/removed.test.ts`, "the sheet": the help sheet and the bottom sheet files stay gone and unimported, and no source
+  names `HelpSheet`, `BottomSheet`, `showModal` or `::backdrop`; the ban on the words "sheet" and "pull down" goes (the
+  menu is a sheet again); the kept-files check names `GameMenu.vue` (with the switch's words) instead of `TopBar.vue`.
+- `src/docs.test.ts`, milestone 3's docs: the README's TopBar row names the title and no menu; a `GameMenu.vue` row
+  names the handle and the menu.
 
-Unchanged and still passing: `HelpSheet.test.ts`, `BottomSheet.test.ts`, `keys.test.ts`, `useKeys.test.ts`,
-`useRoll.test.ts`, `analytics.test.ts`, `docs.test.ts` (which is why there is no new component and no new test file:
-it pins the README's file list and the spec's test-file count).
-
-Checked against a throwaway build of this spec: all 355 tests pass and `npm run build` is clean. Before it, 23 fail
-(TopBar 18, App 4, text 1), 332 pass.
+Unchanged and still passing: `keys.test.ts`, `useKeys.test.ts`, `useRoll.test.ts`, `analytics.test.ts`, the rest of
+`docs.test.ts` (it fails only on the count and the README/CLAUDE.md names until the Docs lines above are done).
 
 ## Acceptance criteria
 
-- [ ] `npx vitest run src/components/TopBar.test.ts src/App.test.ts src/text.test.ts` passes without editing the
-  tests.
+- [ ] `npx vitest run src/components/GameMenu.test.ts src/components/TopBar.test.ts src/App.test.ts src/text.test.ts src/removed.test.ts src/docs.test.ts`
+  passes without editing the tests.
 - [ ] `npm test` and `npm run build` pass.
-- [ ] `grep -n "HelpSheet\|help" src/App.vue` prints nothing.
-- [ ] `git diff --stat` touches only `TopBar.vue`, `App.vue`, `text.ts` (comments in `keys.ts` / `useKeys.ts` at
-  most), the three tests above and this milestone's docs; no new file in `src/`; `HelpSheet.vue`, `BottomSheet.vue`,
-  `docs/spec.md`, `README.md`, `docs/log.md`, `CLAUDE.md` are untouched.
+- [ ] `grep -n "burger\|takeover\|iconbtn" src/components/*.vue src/App.vue` prints nothing.
+- [ ] `git diff --stat` touches only `GameMenu.vue` (new), `TopBar.vue`, `App.vue`, `HintProgress.vue` (feature 5's
+  change), `text.ts`, their tests, `removed.test.ts`, `docs.test.ts`, `README.md`, `CLAUDE.md`, the one line of
+  `docs/spec.md`, and this milestone's docs; `docs/plan.md` and `docs/log.md` are untouched.
 
-By eye, `npm run dev`, http://localhost:5173, dev tools' device mode at 390×844, next to `prototypes/roll/index.html`.
+By eye, `npm run dev` (if port 5173 is taken, Vite picks the next; stop the server afterwards), dev tools' device mode
+at 390×844, next to `file:///Users/viktordorozsmai/dev/cube/prototypes/roll/index.html#logo` at the same size.
 Fixture: `localStorage.removeItem('tadaroll')` in the console, reload (Hints off, the fixed first scramble).
 
-- [ ] Top right: two thin blue lines, 8px apart, their right end level with the board's right edge and as far from
-  the screen edge as the title's left edge. No ?. Double-click or long-press the title: it doesn't select.
-- [ ] Tap the lines: the menu fades in over everything under the title with its content rising slightly; the lines
-  turn into a ✕ in the same spot. Centred: the goal cube (120px), the two lines of text, the Hints switch on a card.
-- [ ] Tap the ✕: the menu goes and the ✕ turns back into the lines. Reload with it open: it comes back closed.
-- [ ] Open it, turn Hints on: the switch goes green and about a quarter second later the menu closes, with the arrow
-  and Next showing. Open it again: the switch is on; turn it off: it stays open. Reload: the setting is kept.
-  In the network tab, each change sends one Umami `hints` event (on / off) as before.
-- [ ] Keyboard: Tab to the lines, Enter: the menu opens with the focus ring on the switch; Tab and Shift+Tab reach
-  only the switch and the ✕ (never the board, Next or Scramble); arrows, N, Enter (off the switch) do nothing; Enter
-  on the ✕ (or `?`) closes it and the ring is on the lines.
-- [ ] VoiceOver: the button reads "Menu, collapsed" then, opened, the focus reads the Hints switch; the board is not
-  reachable while open; closed, it reads "Menu" on the button again.
-- [ ] Reduced motion (macOS "Reduce motion", or dev tools' rendering emulation): the menu and the ✕ change at once.
+- [ ] Top: the 32px solved cube, then "Tadaroll" in 26px bold; nothing at the top right.
+- [ ] Bottom centre, 14px above the edge: two short grey bars with a small grey ? between them, 7px apart, no
+  background, as in the prototype. Pressing it: the bars go lighter and a little wider.
+- [ ] Tap it: the veil dims the screen and the sheet slides up from the bottom (card colour, round top corners): grab
+  bar, "How to play" with a round ✕, the 52px goal cube beside the two lines, the Hints switch on a black row.
+- [ ] Close it by the ✕, by a tap on the dim area above it, by Esc, and by dragging the grab bar or the title down past
+  about 80px (a shorter drag springs back). A drag that ends over the dim area doesn't close it by a click.
+- [ ] Press the handle and pull up about 30px: the menu opens and stays open when the finger lifts.
+- [ ] Turn Hints on: the switch goes green and about a quarter second later the sheet closes with the arrow and Next
+  showing; off leaves it open; reload keeps the setting; one Umami `hints` event per change as before.
+- [ ] Keyboard: Tab to the handle, Enter: the sheet opens with the focus ring on the switch; Tab and Shift+Tab reach
+  only the switch and the ✕; Esc closes it and the ring is on the handle; arrows, N, Enter do nothing while open.
+- [ ] VoiceOver: the handle reads "Menu, collapsed"; open, the dialog "How to play" and the switch are read, the board
+  is not reachable.
+- [ ] Reduced motion: the veil and the sheet show at once.
+- [ ] 390×667 with Hints on: the stage name clears the handle (feature 5).
 
 ## Open questions (with what this spec chose)
 
-- **Means**: a region with `inert` on `<main>`, not `<dialog>` (reason above).
-- **Focus on open**: the switch, not the region or the button.
-- **Esc** does nothing in this feature (the sheet's dialog handled it); feature 3 adds it. The `?` key opens and
-  closes the menu until then.
-- **Where the menu lives**: in `TopBar.vue`, not a new `GameMenu.vue`: a new component would fail `docs.test.ts`
-  (the README must name every component) and the README waits for feature 6. Feature 6 can split it out.
-- **The menu's name** for a screen reader: "Menu", the same word as the closed button.
-- **Closing** is instant, as in the prototype; only opening fades and rises.
+- **Means**: no `<dialog>`; `v-if`, `inert`, `role="dialog"` + `aria-modal` (reason above).
+- **Component**: a new `GameMenu.vue` holding the handle and the sheet; `TopBar.vue` keeps the logo and the title.
+- **The ✕'s name**: "Close menu" (`CLOSE_MENU`, as the lines' ✕ had), not the prototype's "Close".
+- **The heading**: "How to play" (`MENU_TITLE`), as the prototype; the menu stays named by it.
+- **The handle while open**: inert, with no ✕ glyph (the prototype's ✕ glyph is for its takeover variant only).
+- **The veil** fades in over .24s with the sheet (the prototype's veil shows at once; the old sheet's backdrop faded).
+- **Focus on open**: the switch, as before.
+
+## Changes
+
+- 2026-12-10: The title is 24px and a small solved cube sits before it as a logo.
+- 2026-12-10 (check): the logo joins the title and the button above the menu (`.logo, h1, .burger`), so the menu
+  no longer hides it; the Goal already said it is always on screen.
+- 2026-12-10: The two lines top right and the menu that took over the view are replaced by a handle near the bottom
+  edge (bars and a ?) that opens the menu by a tap or a pull up, and the menu is a sheet from the bottom over a veil,
+  closed by its ✕, the veil, a pull down and Esc (new `GameMenu.vue`; the bar keeps the logo and the title).
+- 2026-12-10: After comparing six title and cube sizes on a phone, Viktor chose a 24px title and a 32px logo cube.
+- 2026-12-10: "How to play" now reads "Swipe either a row or column to make the cubes roll." and "Goal: get all cubes to look like this one." (simpler words).
+- 2026-12-10: The two lines take the full width of the menu, with the goal cube under them (`.goal` is a column, its text balanced so the first sentence breaks at "to make the cubes roll.").
+- 2026-12-10: Back to a 26px title with the 32px logo cube, after trying 24px on the preview.

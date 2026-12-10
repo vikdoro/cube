@@ -82,11 +82,12 @@ describe('the hint\'s progress', () => {
     expect(source).toMatch(/\.label\s*\{[^}]*color:\s*var\(--muted\)[^}]*font:\s*600 13px var\(--round\)[^}]*margin-top:\s*-4px/)
   })
 
-  // Feature 5 (docs/milestones/03-menu-and-plainer-hints/05-short-screens-again.md) keeps it for Safari on an iPhone SE
-  // (390×553) only: at 390×667 the tall spacing fits.
-  it('keeps the short-screen rule for the dots and the name below 640px only', () => {
-    expect(source).not.toContain('700px')
-    const short = source.indexOf('@media (max-height: 640px)')
+  // Feature 5 (docs/milestones/03-menu-and-plainer-hints/05-short-screens-again.md) kept it for Safari on an iPhone SE
+  // (390×553); since the handle at the bottom (2026-12-10) it applies up to 700px, so the name clears it at 390×667.
+  it('keeps the short-screen rule for the dots and the name up to 700px', () => {
+    expect(source).not.toContain('640px')
+    const short = source.indexOf('@media (max-height: 700px)')
+    expect(short).toBeGreaterThan(-1)
     expect(short).toBeGreaterThan(source.indexOf('.label {'))
     const block = source.slice(short, source.indexOf('</style>'))
     expect(block).toMatch(/\.quiet\s*\{\s*gap:\s*6px;?\s*\}/)
@@ -94,6 +95,7 @@ describe('the hint\'s progress', () => {
     expect(block.match(/\{/g)).toHaveLength(3)
     const why = source.slice(source.lastIndexOf('/*', short), short)
     expect(why).toMatch(/553/)
-    expect(why).not.toMatch(/667/)
+    expect(why).toMatch(/667/)
+    expect(why).toMatch(/handle/)
   })
 })

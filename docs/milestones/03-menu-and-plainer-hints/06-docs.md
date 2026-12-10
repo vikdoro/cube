@@ -2,6 +2,10 @@
 
 Status: done
 
+**Reopened 2026-12-10 for the handle and the logo: work from section 7 of Behavior and the 2026-12-10 parts of the
+test plan and acceptance criteria; sections 1–6 are what this feature did first and are history where section 7 says
+otherwise.**
+
 Milestone 3 "Menu and plainer hints", feature 6. The feature list and its decisions are in `README.md` next to this
 file; the plan is `docs/plan.md`, section "3. Menu and plainer hints". Features 1–5 are built (specs `01`–`05` here):
 the menu replaced the ? and its sheet, Esc opens and closes it, the progress is dots without boxes, the sheet is
@@ -133,6 +137,77 @@ docs describe it all ([PR #19](https://github.com/vikdoro/cube/pull/19))` (one l
 
 This spec's `Status:` and feature 6's in `README.md` next to it: `built` when done.
 
+### 7. The handle and the logo (2026-12-10)
+
+After the milestone, Viktor took the prototype's variant 1 "Logo cube" (`prototypes/roll/index.html`) as the main
+screen: "I'd make the title 24px" and, for short screens, "Accept the overlap". It is built in two commits on the
+branch `tadaroll-handle` (a5db6c6, 6cefa4e; specs `02`–`05` here, each with a `## Changes` entry of 2026-12-10). The
+code now does this (checked in `src/components/TopBar.vue`, `src/components/GameMenu.vue`, `src/App.vue`,
+`src/components/HintProgress.vue`):
+
+- The bar: a small solved cube (28px, decorative) and "Tadaroll" at 24px, unselectable. No button.
+- The handle: near the bottom edge, two grey bars with a small ? between them. A tap opens the menu, and so does a pull
+  up (24px). It is inert while the menu is open.
+- The menu: a sheet from the bottom over a dimming veil, headed "How to play" with a ✕, the goal cube beside the two
+  lines, and the Hints switch. It closes by the ✕, a tap on the veil (the press must start there), a pull down by the
+  grab bar or the head (past 80px; less springs back) and Esc. Hints on closes it after 260ms; off leaves it open.
+  Focus goes to the switch on opening, back to the handle on closing. The stage is inert while it is open. It fades and
+  slides in (none with reduced motion), and closes at once.
+- Short screens: both tightening rules (`App.vue`, `HintProgress.vue`) apply up to 700px tall again, so the stage name
+  clears the handle at 390×667. With Hints on, under about 636px tall the handle overlaps the dots and the stage name
+  (accepted by Viktor, 2026-12-10). Under about 535px the name is still cut off, by about 18px at 390×500 (the
+  tightening's values didn't change, so feature 5's measure holds).
+- Keys, Hints, saving and analytics: unchanged. README and `CLAUDE.md` were already updated in 6cefa4e.
+
+Change only these files:
+
+**`docs/spec.md`** (one line per bullet, as before):
+
+- The board bullet: its last sentence becomes `On screens up to 700px tall the space under the board is a little
+  tighter, so the hint's stage name clears the handle (the board doesn't change).`
+- The top bar bullet, replaced whole: `- The top bar: a small solved cube as a logo, then "Tadaroll" at 24px (it can't
+  be selected). It has no buttons.` (It must not say "menu", "✕" or "thin blue lines".)
+- A new bullet right after it, starting `- The menu: `:
+  `- The menu: a handle near the bottom edge, two grey bars with a small ? between them, opens it by a tap or a pull up.
+  It is a sheet from the bottom over a dimming veil: "How to play" with a ✕, the goal cube beside "Drag a row or column
+  to roll it." and "Get every cube like this one." on two lines, and the Hints switch ("Shows each roll, one routine at
+  a time"). It closes by its ✕, a tap on the veil, a pull down by its top (a short one springs back) or Esc. Turning
+  Hints on saves it and closes the menu a moment later, so the first roll shows; off leaves it open. The menu is closed
+  on a first visit and after a reload (being open isn't saved). While it is open the board, Next and Scramble can't be
+  reached by touch, keyboard or screen reader; focus moves to the switch, and back to the handle when it closes. It
+  fades and slides in (at once with reduced motion) and closes at once.`
+- Keyboard, Hints and the rest of Current features stay. `Unit tests: N files, M tests` from the final `npm test`.
+- **Known bugs and limits**: the 535px item is replaced by one merged item (no second short-screen item):
+  `- With Hints on, on screens under about 636px tall the handle at the bottom overlaps the hint's dots and stage name;
+  Viktor accepted this on 2026-12-10. Under about 535px the stage name is also cut off, by about 18px at 390×500
+  (measured in milestone 3, feature 5). Fixing either means letting the board shrink on short screens, which needs
+  Viktor's say (the board's look is out of scope).` The other items stay.
+- No `640px` and no "two thin blue lines" anywhere in the file. Purpose, Next up and Out of scope stay.
+
+**`docs/plan.md`**, section 3 only: a new paragraph between the "Settled in the build (2026-12-10)" list and the
+`Features:` line, with a blank line before and after it. Nothing above it changes (it is history):
+
+`Changed after the milestone (2026-12-10, Viktor, [PR #20](https://github.com/vikdoro/cube/pull/20)): the two lines
+and the menu that took over the view became a handle near the bottom edge (two bars and a ?) that opens the menu as a
+sheet from the bottom (`GameMenu.vue`), and the title became 24px with a small solved cube before it as a logo, both
+from the prototype's "Logo cube" variant. The tightening applies up to 700px tall again; under about 636px the handle
+overlaps the hint's progress, an accepted limit in `docs/spec.md`.`
+
+**`docs/log.md`**: one new line at the top (above the PR #19 line, which stays as written):
+
+`- 2026-12-10: The menu moved to a handle near the bottom edge (two grey bars and a ?) that opens it as a sheet from
+the bottom, closed by its ✕, the veil, a pull down or Esc; the title is 24px with a small solved cube before it as a
+logo; short screens are tightened up to 700px again, and under about 636px the handle overlaps the hint's progress
+(accepted); the docs describe it all ([PR #20](https://github.com/vikdoro/cube/pull/20))` (one line in the file).
+
+**`src/text.ts`**, the comment on `MENU` only: `/** The handle's name for a screen reader (it opens the menu). */`
+(one line; no "button"). No code changes.
+
+**`docs/backlog.md`**: unchanged (checked: every item still holds). README, `CLAUDE.md`, `docs/analytics.md`: unchanged
+(already right after 6cefa4e).
+
+**Statuses**: this spec's and feature 6's in `README.md` next to it go to `built` when done.
+
 ## Design
 
 Docs only. Decisions:
@@ -180,7 +255,27 @@ Added, `describe('milestone 3's docs (2026-12-10)')`:
 Kept as they are: everything else, including the PR #18 log test (that line stays) and the 390×667 / mouse rule on the
 limits (still true).
 
-Run before the change: 12 of 38 in `src/docs.test.ts` fail (the 12 above that pin new text); the CLAUDE.md component
+**2026-12-10 (the handle and the logo).** Changed in `src/docs.test.ts`:
+- The stale list no longer bans "bottom sheet" and "How to play" (the menu is a sheet headed so again).
+- The top bar test: the bar bullet says solved cube, logo, "Tadaroll", 24px, can't be selected, and no ✕, thin blue
+  lines or menu; no "two thin blue lines" in the spec.
+- New: the `- The menu` bullet says handle, bottom edge, ?, a tap, pull up, sheet, veil, ✕, pull down, Esc, goal cube,
+  a moment later, first visit, isn't saved, focus, switch, can't be reached, back to the handle, reduced motion, and
+  quotes `MENU_TITLE`, `MENU_LINES` and `HINTS_NOTE` from `src/text.ts`.
+- The tightening test: a bullet with 700px says under the board and handle; no 640px in the spec.
+- The limit test: exactly one item names 636px or 535px, and it says Hints, handle, overlaps, dots, stage name,
+  accepted, 2026-12-10, 535px, 390×500, 18px, cut off, shrink, Viktor; no 553, bare 35px, boxes, iPhone SE or 640px.
+- The PR #19 log test finds its line by the link, not as the top line.
+- New `describe('the handle and the logo's docs (2026-12-10)')`: the plan's section 3 has a paragraph starting
+  `Changed after the milestone (2026-12-10` before `Features:` that says handle, bottom, sheet, `` `GameMenu.vue` ``,
+  logo, 24px, 700px, 636px and links PR #20, and section 3 still says "two thin blue lines top right"; the log's top
+  line is dated 2026-12-10, ends with the PR #20 link, says handle, sheet, logo, 24px, 700px, 636px, docs, and only
+  one line has `/pull/20`; the doc comment right above `export const MENU =` in `src/text.ts` is one `/** … */` line
+  naming the handle and not "button".
+
+Run on 2026-12-10 before the change: 7 of 42 in `src/docs.test.ts` fail (the seven above that pin new text).
+
+Run before the change (first pass): 12 of 38 in `src/docs.test.ts` fail (the 12 above that pin new text); the CLAUDE.md component
 guard passes.
 
 ## Acceptance criteria
@@ -197,3 +292,19 @@ guard passes.
       switch) and turn into a ✕; Esc opens and closes it, `?` does nothing; Hints on closes it after a moment and the
       progress is dots and a stage name only; each claim in the changed bullets holds.
 - [ ] `docs/log.md` has exactly one line with `/pull/19`, dated 2026-12-10, at the top.
+
+2026-12-10 (the handle and the logo):
+- [ ] `npm test` and `npm run build` pass; `docs/spec.md`'s "Unit tests" line matches the final `npm test` output.
+- [ ] `git diff --stat` lists only `docs/spec.md`, `docs/plan.md`, `docs/log.md`, `src/text.ts` (the one comment line)
+      and the two status lines in `docs/milestones/03-menu-and-plainer-hints/`, besides `src/docs.test.ts` and this spec.
+- [ ] `grep -n "640px\|thin blue lines" docs/spec.md` prints nothing (the Hints bullet's "thin blue frame" stays); `docs/log.md`'s top line links PR #20.
+- [ ] Read-through at `npm run dev` (http://localhost:5173): each claim in the top bar, menu, board and limit bullets
+      holds (the logo and 24px title; the handle opens the sheet by a tap and a pull up; ✕, veil, pull down and Esc
+      close it; with Hints on at 390×600 the handle sits on the dots and name, at 390×667 it clears them).
+
+## Changes
+
+- 2026-12-10: Reopened for the handle and the logo (Viktor took the prototype's "Logo cube" variant, a 24px title and
+  the overlap on short screens): `docs/spec.md` describes the logo bar, the handle and its sheet, the tightening up to
+  700px and one merged short-screen limit (636px overlap, 535px cut-off); the plan gets a dated note; the log a line for
+  PR #20; `src/text.ts`'s `MENU` comment names the handle. See Behavior section 7.

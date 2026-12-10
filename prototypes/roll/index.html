@@ -13,15 +13,18 @@
   Roll won the flat-puzzle round (the other seven are in ../flat-puzzles), the Menu layout won the next.
   Now: 2×2 only, always a full scramble, nothing on screen but the board, Scramble once solved and, while hints
   are on, Next and the hint's progress (a dot per stage, all the same size, and the stage's name; no box per roll).
-  The menu won the last round: two lines top right; a tap and the menu (the goal cube, how to play in one line, the
-  Hints switch) takes over the whole view under the title, while the lines turn into a ✕ in the same spot to close
-  it. Esc opens and closes it too (the usual menu key in games), and switching Hints on closes it so the first roll
-  shows. No ?, no sheet. The title can't be selected.
+  This round: the two lines top right are gone again. The menu button is a grey handle near the bottom edge, broken
+  in the middle by a ?; a tap or a pull up opens the menu (the goal cube, how to play in one line, the Hints switch)
+  as a sheet from the bottom, or, in the last variant, as the view-covering menu, the ? turning into a ✕. Esc opens
+  and closes it too, and switching Hints on closes it so the first roll shows.
+  The variants are ways of showing the solved state without opening the menu: a solved cube as a logo before the
+  title, as the o in the title, top right with the word Goal, or as a frame round the board in a solved cube's
+  side colours. The title can't be selected.
 
   Data model this prototype assumes (keep this current; it is what the spec will be written from):
-    state = { variant, hints, game }
+    state = { variant, hints, game }   (nothing new this round: the goal cube on screen is always the solved cube)
       hints  hint mode is on: every new scramble comes planned, and the plan follows each roll
-    menuOpen (not saved)  the menu is covering the view
+    menuOpen (not saved)  the menu is showing, as a sheet or covering the view
     game  = { at, rot, hist, moves, from, won, hint }
       at[piece]   the cell the cube is on (the cubes are alike, so only their way up matters)
       rot[piece]  the cube's six colours as a string, in the order top, bottom, far, near, left, right ("WYBGOR" solved)
@@ -52,16 +55,31 @@
   /* ---- the shell: a phone-wide column; "wide" ones give the board almost the whole width ---- */
   .app { max-width: 480px; margin: 0 auto; padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
   .app.wide { padding-inline: 8px; }
-  .nav { display: flex; align-items: center; gap: 8px; padding: 8px 0 4px; min-height: 56px; position: relative; z-index: 16; }
+  .nav { display: flex; align-items: center; gap: 10px; padding: 8px 0 4px; min-height: 56px; position: relative; z-index: 16; }
   .wide .nav { padding-inline: 8px; }
   .nav h1 { flex: 1; margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.02em; user-select: none; -webkit-user-select: none; cursor: default; }
 
-  /* ---- the menu button: two lines that turn into a ✕ while the menu is open ---- */
-  .burger { position: relative; margin-right: -11px; flex: none; }   /* the lines, not the 44px button, end level with the board's edge */
-  .burger span { position: absolute; left: 11px; top: 21px; width: 22px; height: 2px; border-radius: 1px; background: currentColor; transition: transform .28s cubic-bezier(.4, 0, .2, 1); }
-  .burger span:first-child { transform: translateY(-4px); } .burger span:last-child { transform: translateY(4px); }
-  .burger[aria-expanded="true"] span:first-child { transform: rotate(45deg); }
-  .burger[aria-expanded="true"] span:last-child { transform: rotate(-45deg); }
+  /* ---- the menu button: a grey stripe near the bottom edge, broken in the middle by a ?, lifted clear of the phone's
+     home bar. A tap or a pull up opens the menu. Where the menu covers the view, the ? turns into a ✕ ---- */
+  .pull { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); appearance: none; border: 0; background: none; width: 160px; min-height: 44px; padding: 8px 0; display: grid; justify-items: center; align-content: center; touch-action: none; z-index: 16; color: var(--muted); }
+  .pull .rowq { display: flex; align-items: center; gap: 7px; }
+  .pull .bar { width: 22px; height: 5px; border-radius: 3px; background: #48484a; transition: background-color .2s, width .2s; }
+  .pull:active .bar { background: var(--muted); width: 26px; }
+  .pull svg { display: block; }
+  .pull .x, .pull[aria-expanded="true"] .q { display: none; } .pull[aria-expanded="true"] .x { display: block; }
+  /* ---- the solved cube off the board: a logo before the title, the o in the title, the goal top right ---- */
+  .pc.mini { position: relative; transform: none; flex: none; cursor: default; transition: none; }
+  .look-bevel .box.mini .u { border-radius: 8%; }
+  .logo { width: 32px; height: 32px; }
+  .pc.ocube { display: inline-block; width: .7em; height: .7em; margin: 0 .05em; vertical-align: -.06em; }
+  .goalchip { display: flex; align-items: center; gap: 8px; color: var(--muted); font: 600 13px var(--round); user-select: none; -webkit-user-select: none; }
+  /* the board framed in a solved cube's side colours: the board is the top of one big cube, and every cube ends up matching it */
+  .frame { position: absolute; inset: -6px calc(2% - 6px); pointer-events: none; }
+  .frame i { position: absolute; inset: 0; filter: brightness(.86); }
+  .frame .f { background: var(--blue); clip-path: polygon(2px 0, calc(100% - 2px) 0, calc(100% - 6px) 4px, 6px 4px); }
+  .frame .n { background: var(--green); clip-path: polygon(6px calc(100% - 4px), calc(100% - 6px) calc(100% - 4px), calc(100% - 2px) 100%, 2px 100%); }
+  .frame .l { background: var(--orange); clip-path: polygon(0 2px, 4px 6px, 4px calc(100% - 6px), 0 calc(100% - 2px)); }
+  .frame .r { background: var(--red); clip-path: polygon(100% 2px, 100% calc(100% - 2px), calc(100% - 4px) calc(100% - 6px), calc(100% - 4px) 6px); }
   /* the menu taking over the whole view under the title */
   .takeover { position: fixed; inset: 0; z-index: 15; background: var(--bg); display: grid; place-items: center; padding: 72px 24px calc(40px + env(safe-area-inset-bottom, 0px)); animation: fade-in .22s ease-out; }
   .takeover .menubody { width: min(360px, 100%); display: grid; gap: 28px; animation: rise-in .3s ease-out; }
@@ -72,7 +90,18 @@
   .takeover .switchrow { background: var(--card); padding: 14px 16px; }
   @keyframes fade-in { from { opacity: 0; } }
   @keyframes rise-in { from { opacity: 0; transform: translateY(12px); } }
-  @media (prefers-reduced-motion: reduce) { .takeover, .takeover .menubody { animation: none; } .burger span { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .takeover, .takeover .menubody, .bsheet { animation: none; } }
+  /* the menu as a sheet from the bottom; it closes by its ✕, a tap outside, or a pull down by its top */
+  .veil.low { place-items: end center; padding: 0; z-index: 20; }
+  .bsheet { width: 100%; max-width: 480px; max-height: 88%; overflow: auto; background: var(--card); border-radius: 20px 20px 0 0; padding: 8px 20px calc(24px + env(safe-area-inset-bottom, 0px)); animation: sheet-in .24s ease-out; transition: transform .2s ease-out; }
+  @keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } }
+  .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--fill-press); margin: 0 auto 10px; }
+  .bsheet .grab, .head { touch-action: none; }
+  .head { display: flex; align-items: center; } .head h2 { flex: 1; margin: 0; font-size: 20px; }
+  .close { appearance: none; border: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--fill); color: var(--muted); font: 600 15px var(--sans); display: grid; place-items: center; padding: 0; }
+  .bsheet .menubody { display: grid; gap: 16px; padding-top: 14px; }
+  .bsheet .goal p { margin: 0; color: var(--muted); text-wrap: balance; }
+  .bsheet .look-bevel .box .u { border-radius: 8%; }
   .text { appearance: none; border: 0; background: none; color: var(--accent); font: 500 16px var(--sans); padding: 8px 6px; min-height: 40px; }
   .mid { display: grid; } .mid > * { grid-area: 1 / 1; justify-self: center; }
   .row { min-height: 72px; display: grid; justify-content: center; align-items: center; padding-inline: 8px; }
@@ -124,7 +153,7 @@
   @media (prefers-reduced-motion: reduce) { .pc { transition: none; } }
 
   /* ---- the goal cube and its line, the Hints switch's row ---- */
-  .goal { display: flex; gap: 12px; align-items: center; }
+  .goal { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
   .goal .pc { position: relative; transform: none; width: 52px; height: 52px; flex: none; }
 
   /* ---- harness chrome (switcher sheet, toast) ---- */
@@ -146,12 +175,15 @@
   .stage { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-bottom: 56px; }
   .boardwrap { position: relative; }
   .under { position: absolute; left: 0; right: 0; top: 100%; padding-top: 24px; }
+  /* short screens: the buttons and the hint's progress sit closer to the board, to stay clear of the handle */
+  @media (max-height: 700px) { .under { padding-top: 12px; } .row { min-height: 56px; } #plan { padding-top: 4px; } }
 </style>
 </head>
 <body>
 
 <main id="view"></main>
 
+<div class="veil low" id="notesVeil" hidden><div class="bsheet" id="notesSheet"></div></div>
 <div class="veil" id="switcher" hidden><div class="sheet" id="switcherSheet"></div></div>
 <div class="toast" id="toast"></div>
 
@@ -160,7 +192,7 @@
    1. SHARED DATA + STATE  (hardcoded; every variant reads and writes the same state,
       so what you do in one alternative is still there when you switch to another)
    ===================================================================== */
-const STORE_KEY = 'proto-roll-v6';   // bump the version whenever the shape of state changes
+const STORE_KEY = 'proto-roll-v7';   // bump the version whenever the shape of state changes
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -304,7 +336,7 @@ function roll(id, back) {   // one roll by the player (back: Undo taking one off
   follow(geo, g, id);
   commit();
 }
-let menuOpen = false;   // the takeover or the dropdown is showing (never saved)
+let menuOpen = false;   // the sheet or the takeover is showing (never saved)
 function act(name) {   // everything a button does
   const g = state.game;
   if (name === 'undo') { if (g.hist.length) roll(geoOf().moves[g.hist[g.hist.length - 1]].inv, true); return; }
@@ -338,7 +370,7 @@ const icon = (name, size = 24) => `<svg viewBox="0 0 24 24" width="${size}" heig
 const ARROW = { 'r+': '→', 'r-': '←', 'c+': '↓', 'c-': '↑' };
 const arrowOf = m => ARROW[m[0] + m[2]];
 const lineName = m => (m[0] === 'r' ? ['Top', 'Bottom'] : ['Left', 'Right'])[+m[1]];
-const cubeHTML = (p, style = '') => `<div class="pc box" data-p="${p}" style="${style}"><i class="u"></i><i class="f"></i><i class="n"></i><i class="l"></i><i class="r"></i></div>`;
+const cubeHTML = (p, style = '', cls = '') => `<div class="pc box ${cls}" data-p="${p}" style="${style}"><i class="u"></i><i class="f"></i><i class="n"></i><i class="l"></i><i class="r"></i></div>`;
 const paintCube = (el, o) => [0, 2, 3, 4, 5].forEach((face, i) => { el.children[i].style.backgroundColor = `var(--${CUBE[o[face]]})`; });   // top, far, near, left, right
 const boardHTML = look => `<div class="board look-${look}" id="board">${geoOf().cells.map((_, p) => cubeHTML(p, `width:${geoOf().w}%;height:${geoOf().w}%`)).join('')}</div>`;
 
@@ -350,22 +382,38 @@ function plan(h) {
 }
 // Below the board: Scramble once the board is solved, and Next
 // while hints are on. No Undo: a roll is undone by rolling the line back. Nothing for hints on screen until they are switched on.
-const shell = (foot = '', corner = '', title = 'Tadaroll') => `<div class="app wide">
-  <header class="nav"><h1>${title}</h1>${corner}</header>
-  <div class="stage"><div class="boardwrap">${boardHTML('bevel')}<div class="under">
+const shell = ({ lead = '', title = 'Tadaroll', corner = '', frame = '', foot = '' } = {}) => `<div class="app wide">
+  <header class="nav look-bevel">${lead}<h1 aria-label="Tadaroll">${title}</h1>${corner}</header>
+  <div class="stage"><div class="boardwrap">${frame}${boardHTML('bevel')}<div class="under">
   <div class="row">
     <span class="mid"><button class="roundbtn go pill" data-act="scramble">${icon('shuffle', 17)}<span>Scramble</span></button>
       <button class="roundbtn" data-act="next" aria-label="Make the next roll">${icon('next')}</button></span></div>
-  <div id="plan"></div></div></div></div>${foot}</div>`;
-const BURGER = '<button class="iconbtn burger" data-act="menu" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>';
+  <div id="plan"></div></div></div></div>${HANDLE}${foot}</div>`;
+// the ? as a line with round ends, and the ✕ it turns into where the menu covers the view
+const MARK = (cls, d) => `<svg class="${cls}" viewBox="0 0 16 16" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const HANDLE = `<button class="pull" data-act="menu" data-pull aria-label="Menu" aria-expanded="false"><span class="rowq"><span class="bar"></span>${
+  MARK('q', '<path d="M4.9 5.2C5.1 3.6 6.3 2.6 7.9 2.6c1.8 0 3 1.1 3 2.6 0 1.1-.6 1.8-1.5 2.4-1 .6-1.45 1.2-1.45 2.3v.3"/><circle cx="7.95" cy="13.08" r="1.1" fill="currentColor" stroke="none"/>')}${
+  MARK('x', '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>')}<span class="bar"></span></span></button>`;
+const goalCube = cls => cubeHTML('goal', '', 'mini ' + cls);   // the solved cube, off the board
 // what the menu holds: the goal, the one line, the Hints switch
 const menuBody = () => `<div class="menubody">
-  <div class="goal look-bevel">${cubeHTML('goal')}<p>Drag a row or column to roll it.<br>Get every cube like this one.</p></div>
+  <div class="goal look-bevel"><p>Swipe either a row or column to make the cubes roll.<br>Goal: get all cubes to look like this one.</p>${cubeHTML('goal')}</div>
   <button class="switchrow" data-act="hints" role="switch" aria-checked="${state.hints}"><span><b>Hints</b><small>Shows each roll, one routine at a time</small></span><i class="switch"></i></button></div>`;
 
+const sheetHTML = () => `<div class="grab"></div>
+  <div class="head"><h2>How to play</h2><button class="close" data-act="close" aria-label="Close">✕</button></div>${menuBody()}`;
+
 const VARIANTS = [
-  { id: 'takeover', name: 'Roll', note: 'The chosen layout: two lines top right; the menu takes over the whole view and the lines turn into a ✕.',
-    shell: () => shell('<div class="takeover" id="menuView" hidden></div>', BURGER) },
+  { id: 'logo', name: 'Logo cube', note: 'A small solved cube before the title, as the game\'s logo. Nothing says it is the goal; it is just always there, white side up.',
+    shell: () => shell({ lead: goalCube('logo') }) },
+  { id: 'letter', name: 'Cube for the o', note: 'The o in Tadaroll is a solved cube seen from above. The quietest: the title is the goal.',
+    shell: () => shell({ title: `Tadar${goalCube('ocube')}ll` }) },
+  { id: 'corner', name: 'Goal, top right', note: 'The solved cube top right, where the menu button was, with the word Goal: said outright, the way a puzzle shows its target.',
+    shell: () => shell({ corner: `<span class="goalchip">Goal${goalCube('logo')}</span>` }) },
+  { id: 'frame', name: 'Framed board', note: 'No extra cube: the board sits in a frame in a solved cube\'s side colours (blue far, green near, orange left, red right), so a solved cube matches the frame.',
+    shell: () => shell({ frame: '<div class="frame" aria-hidden="true"><i class="f"></i><i class="n"></i><i class="l"></i><i class="r"></i></div>' }) },
+  { id: 'takeover', name: 'Logo, menu takes over', note: 'The logo cube again, but the handle opens the menu over the whole view (as in the app now) instead of a sheet; the ? turns into a ✕.', menu: 'takeover',
+    shell: () => shell({ lead: goalCube('logo'), foot: '<div class="takeover" id="menuView" hidden></div>' }) },
 ].map(v => ({ ...v, render: root => paint(root, v) }));
 
 // the arrow on the row or column to roll, and a frame round the cubes the routine changes, wherever they are now
@@ -381,7 +429,7 @@ function guideSVG(geo, step, framed) {
 let drag = null;
 function paint(root, v) {
   const geo = geoOf(), g = state.game, key = v.id + geo.n;
-  if (root.dataset.shape !== key) { root.dataset.shape = key; drag = null; leaving = {}; menuOpen = false; root.innerHTML = v.shell(); }
+  if (root.dataset.shape !== key) { root.dataset.shape = key; drag = null; leaving = {}; menuOpen = false; root.innerHTML = v.shell(); $$('.mini', root).forEach(el => paintCube(el, SOLVED)); }
   const board = $('#board', root);
   g.at.forEach((cell, p) => {
     const el = $(`[data-p="${p}"]`, board), { x, y } = geo.cells[cell], out = leaving[p];
@@ -403,17 +451,20 @@ function paint(root, v) {
   g.at.forEach((_, p) => $(`[data-p="${p}"]`, board).classList.toggle('still', !!now?.routine && !h.pieces.includes(p)));
   const done = solved(g);
   $('#plan', root).innerHTML = now ? plan(h) : '';
-  const mv = $('#menuView', root), bb = $('.burger', root);
-  if (bb) { bb.setAttribute('aria-expanded', menuOpen); bb.setAttribute('aria-label', menuOpen ? 'Close the menu' : 'Menu'); }
+  const mv = $('#menuView', root), pb = $('.pull', root), veil = $('#notesVeil'), sheet = v.menu !== 'takeover';
+  pb.setAttribute('aria-expanded', menuOpen); pb.setAttribute('aria-label', menuOpen ? 'Close the menu' : 'Menu');
   if (mv) {
     if (menuOpen && mv.hidden) { mv.innerHTML = menuBody(); paintCube($('.box', mv), SOLVED); }
     mv.hidden = !menuOpen;
     $('.switchrow', mv)?.setAttribute('aria-checked', state.hints);
   }
+  if (sheet && menuOpen && veil.hidden) { $('#notesSheet').innerHTML = sheetHTML(); paintCube($('#notesSheet .box'), SOLVED); }
+  veil.hidden = !(sheet && menuOpen);
+  $('#notesSheet .switchrow')?.setAttribute('aria-checked', state.hints);
   $('[data-act="next"]', root).classList.toggle('off', !h);
   $('[data-act="scramble"]', root).classList.toggle('off', !done);
 
-  root.onclick = e => { const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act); };
+  root.onclick = e => { const b = e.target.closest('[data-act]'); if (b && !swallow) act(b.dataset.act); swallow = false; };
   // a drag rolls a line one place each time the finger has gone a cube further, and back if it comes back
   board.onpointerdown = e => {
     const el = e.target.closest('[data-p]');
@@ -430,6 +481,29 @@ function paint(root, v) {
   };
   board.onpointerup = board.onpointercancel = () => { drag = null; };
 }
+$('#notesVeil').onclick = e => {
+  const b = e.target.closest('[data-act]');
+  if (b) act(b.dataset.act);
+  else if (e.target === e.currentTarget) act('close');
+};
+// the handle opens the menu when pulled up (a tap opens it too, as a click), and the sheet closes when pulled down by its top
+let pull = null, swallow = false;   // swallow: the click that ends a pull up must not close the menu again
+document.addEventListener('pointerdown', e => {
+  swallow = false;
+  if (e.target.closest('.bsheet .grab, .bsheet .head')) pull = { y: e.clientY };
+  else if (e.target.closest('[data-pull]') && !menuOpen) pull = { y: e.clientY, open: true };
+});
+document.addEventListener('pointermove', e => {
+  if (!pull) return;
+  const dy = e.clientY - pull.y;
+  if (pull.open && dy < -24) { pull = null; swallow = true; act('menu'); }
+  else if (!pull.open && dy > 0) $('#notesSheet').style.transform = `translateY(${dy}px)`;
+});
+const endPull = e => {
+  if (pull && !pull.open) { const far = e.clientY - pull.y > 80; $('#notesSheet').style.transform = ''; if (far) act('close'); }
+  pull = null;
+};
+document.addEventListener('pointerup', endPull); document.addEventListener('pointercancel', endPull);
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('#switcher').hidden) act('menu');   // Esc opens and closes the menu, as a game's menu key does
   else if (e.key === 'z' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); act('undo'); }

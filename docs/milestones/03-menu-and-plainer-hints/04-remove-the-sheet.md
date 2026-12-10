@@ -26,8 +26,9 @@ The app looks and behaves exactly as after feature 3.
 
 1. `src/components/HelpSheet.vue`, `HelpSheet.test.ts`, `BottomSheet.vue` and `BottomSheet.test.ts` don't exist, and
    no file imports them.
-2. No non-test source under `src/` names `HelpSheet`, `BottomSheet`, a sheet, a pull down, `showModal` or `::backdrop`
-   (spec paths such as `07-help-sheet.md` don't count: they are history).
+2. No non-test source under `src/` names `HelpSheet`, `BottomSheet`, `showModal` or `::backdrop` (spec paths such as
+   `07-help-sheet.md` don't count: they are history). Since 2026-12-10 the menu is a sheet again, with a pull down
+   (`GameMenu.vue`, feature 2), so the words "sheet" and "pull down" are allowed in sources; the two files stay gone.
 3. `src/text.ts` no longer exports `HELP_LABEL`, `HELP_TITLE`, `HELP_TEXT` or `CLOSE`, and says nothing about help or a
    sheet. Everything else in it stays.
 4. `src/style.css` has no sheet rule and no "sheet" in its comments.
@@ -84,9 +85,10 @@ When done, set this spec's `Status:` and feature 4's `Status:` in `README.md` (t
 ## Test plan
 
 - **`src/removed.test.ts`** (extended by this spec; don't edit): a new `the sheet` block checks the four files are
-  gone, nothing imports them, no source names a sheet / pull down / `showModal` / `::backdrop` (spec paths stripped),
-  `style.css` has no sheet rule, `TopBar.vue` and `RollCube.vue` stay with the switch's words, and neither README nor
-  `CLAUDE.md` names `HelpSheet` or `BottomSheet`. The 3×3 block's "keep" list no longer names `BottomSheet.vue`.
+  gone, nothing imports them, no source names `HelpSheet` / `BottomSheet` / `showModal` / `::backdrop` (spec paths
+  stripped; until 2026-12-10 it also banned "sheet" and "pull down"), `style.css` has no sheet rule, `GameMenu.vue`
+  (was `TopBar.vue`) and `RollCube.vue` stay with the switch's words, and neither README nor `CLAUDE.md` names
+  `HelpSheet` or `BottomSheet`. The 3×3 block's "keep" list no longer names `BottomSheet.vue`.
 - **`src/text.test.ts`** (changed): the "help sheet words" test keeps only `HINTS` and `HINTS_NOTE`; a new test checks
   `HELP_LABEL`, `HELP_TITLE`, `HELP_TEXT` and `CLOSE` are gone and `text.ts` says nothing of "How to play", help or a sheet.
 - **`src/App.test.ts`** (changed): no longer imports `HELP_LABEL` / `HELP_TITLE`; it checks the same absences with the
@@ -109,3 +111,9 @@ When done, set this spec's `Status:` and feature 4's `Status:` in `README.md` (t
       switch), the ✕ and Esc close it, Hints on closes it with the first roll's arrow showing, a drag rolls a row. The
       console shows no errors.
 - [ ] This spec and feature 4 in `README.md` say `Status: built`.
+
+## Changes
+
+- 2026-12-10: The menu comes back as a sheet from the bottom with a pull down (`GameMenu.vue`, feature 2's
+  change), so `src/removed.test.ts` no longer bans the words "sheet" and "pull down" in sources; `HelpSheet.vue`,
+  `BottomSheet.vue`, `showModal` and `::backdrop` stay gone.
