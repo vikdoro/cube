@@ -110,13 +110,13 @@ Checked against a throwaway build of this spec: all 364 tests pass and `npm run 
 By eye, `npm run dev`, http://localhost:5173, desktop browser. Fixture: `localStorage.removeItem('tadaroll')` in the
 console, reload (Hints off, the fixed first scramble).
 
-- [ ] Click the board, press Esc: the menu opens with the focus ring on the Hints switch. Esc again: it closes and the
+- [ ] Click the board, press Esc: the menu opens with the focus ring on the Hints switch (on the ✕ while hints are off for now, 2026-12-10). Esc again: it closes and the
   ring is on the handle at the bottom.
 - [ ] Tab to the handle, Esc: opens; Esc: closes, ring on the handle.
 - [ ] Hold Esc down for a second: the menu opens once and stays open, no flicker.
 - [ ] With the menu open: arrows, Shift+arrow, ⌘Z, N, Enter (focus off the switch), `?` do nothing to the board.
 - [ ] Menu closed: `?` and Shift+`?` do nothing.
-- [ ] Open the menu, turn Hints on and press Esc at once: the menu closes once, the ring is on the handle, the first
+- [ ] (Only with hints on, `HINTS_ENABLED` in `src/flags.ts`.) Open the menu, turn Hints on and press Esc at once: the menu closes once, the ring is on the handle, the first
   roll shows.
 
 ## Open questions (with what this spec chose)

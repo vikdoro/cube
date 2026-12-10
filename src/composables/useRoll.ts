@@ -4,6 +4,7 @@ import { follow, nextRoll, planRoll, type Hint } from '../roll/hints'
 import { MOVES, roll as rollGame, scrambled, solved, stepBack as stepBackGame, type Game, type MoveId } from '../roll/model'
 import { loadRoll, saveRoll } from '../roll/save'
 import { rollsBucket, track, visit } from '../analytics'
+import { HINTS_ENABLED } from '../flags'
 
 /*
  * The Roll game on screen, shared: loaded once from the save, saved after each roll. A roll also notes the cube it
@@ -14,6 +15,8 @@ import { rollsBucket, track, visit } from '../analytics'
  * (a reload plans again). `next` makes the hinted roll; `stepBack` undoes the last roll (only ⌘Z / Ctrl+Z reaches it, feature 9: no Undo button).
  * Umami events too (feature 10), as every change passes through here: `solved` (once per scramble), `scramble`, `hints`,
  * and each roll counts a visit turn (step backs don't).
+ * Hints are off for now (2026-12-10): while `HINTS_ENABLED` is false a saved Hints on loads off and `setHints` does nothing,
+ * so no hint is ever planned; the hint code stays, ready to be turned back on.
  * Specs: docs/milestones/02-tadaroll/04-roll-board-on-screen.md, 06-scramble-once-solved.md, 07-help-sheet.md,
  * 08-hints-on-the-board.md, 09-keyboard.md, 10-analytics.md.
  */
@@ -39,7 +42,7 @@ export interface RollPlayer {
 export function createRoll(): RollPlayer {
   const saved = loadRoll()
   const game = shallowRef<Game>(saved.game)
-  const hints = ref(saved.hints)
+  const hints = ref(HINTS_ENABLED && saved.hints)
   const slides = shallowRef<readonly Slide[]>([])
   const hint = shallowRef<Hint | null>(hints.value ? planRoll(game.value) : null)
   // `solved` can be sent exactly while this is true: set by a scramble, cleared by the solve. In memory only, so a reload
@@ -76,7 +79,7 @@ export function createRoll(): RollPlayer {
 
   // the one place Hints changes
   function setHints(on: boolean) {
-    if (hints.value === on) return
+    if (!HINTS_ENABLED || hints.value === on) return
     hints.value = on
     hint.value = on ? planRoll(game.value) : null
     saveRoll({ game: game.value, hints: hints.value })

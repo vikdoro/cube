@@ -4,7 +4,7 @@ A small puzzle on a 2×2 board of cubes, seen from above with their sides folded
 cube in it one place over; the one leaving an edge comes in at the other. The goal is every cube white side up and
 turned like the goal cube. It replaced the app's first version, a cube-solving teacher, whose last version is the git tag `tadacube-3x3`.
 
-Hints (on in the menu) show an arrow on the roll to make, a Next button that makes it, and the routine's progress: a
+Hints (off for now: one flag, `HINTS_ENABLED` in `src/flags.ts`, turns them back on with their switch in the menu) show an arrow on the roll to make, a Next button that makes it, and the routine's progress: a
 dot per stage and the stage's name. A frame shows round the cubes a half or quarter spin changes, only in step 2;
 "Whites on top" has none. The keyboard works too: arrows move an outline, Shift+arrow rolls, ⌘Z / Ctrl+Z steps back, N
 makes the next hinted roll, Enter scrambles once solved, and Esc opens and closes the menu.
@@ -41,7 +41,7 @@ still named `cube` (renaming it is in the backlog). Analytics are Umami events, 
 | `src/components/GameMenu.vue` | The handle at the bottom and the menu it opens |
 | `src/components/ScrambleButton.vue`, `NextButton.vue`, `HintProgress.vue` | Scramble, Next, the hint's progress |
 | `src/App.vue`, `src/main.ts` | The one screen, and its start |
-| `src/text.ts`, `src/analytics.ts` | Player-facing wording, Umami events |
+| `src/text.ts`, `src/analytics.ts`, `src/flags.ts` | Player-facing wording, Umami events, the hints flag (off for now) |
 
 `src/roll/` is pure (no Vue), and every module has a `.test.ts` next to it. `prototypes/roll/index.html` is the
 reference the game was ported from.

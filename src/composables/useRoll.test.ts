@@ -8,6 +8,11 @@ import { readSaved, ROLL_KEY, VERSION } from '../roll/save'
 import { createRoll, useRoll } from './useRoll'
 import { visit } from '../analytics'
 
+// Hints are off for now (`HINTS_ENABLED` in src/flags.ts, 2026-12-10); these tests run with it on, as the hint code
+// stays in place to be turned back on, and "hints off for now" at the end turns it off.
+const flags = vi.hoisted(() => ({ HINTS_ENABLED: true }))
+vi.mock('../flags', () => flags)
+
 /** A localStorage holding the given items, which notes every write. */
 function storage(items: Record<string, string> = {}) {
   const writes: [string, string][] = []
@@ -21,7 +26,7 @@ function storage(items: Record<string, string> = {}) {
 const stored = (game: Game, hints: boolean) => JSON.stringify({ v: VERSION, game, hints })
 const plain = (g: Game): Game => ({ at: [...g.at], rot: [...g.rot], hist: [...g.hist], won: g.won })
 
-afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); flags.HINTS_ENABLED = true })
 
 // a seeded generator, so failures can be reproduced
 function seeded(seed: number) {
@@ -669,5 +674,49 @@ describe('the shared game', () => {
 
   it('does not touch storage at import', () => {
     expect(source).not.toMatch(/^(const|let|export const) \w+ = (loadRoll|createRoll)\(/m)
+  })
+})
+
+/*
+ * Hints are off for now (2026-12-10): one flag, `HINTS_ENABLED` in src/flags.ts, false. A saved Hints on loads off,
+ * nothing turns it on, and the planner is never asked. Spec: docs/milestones/03-menu-and-plainer-hints/02-menu-button-and-menu.md.
+ */
+describe('hints off for now (2026-12-10)', () => {
+  beforeEach(() => { flags.HINTS_ENABLED = false })
+
+  it('reads the one flag from src/flags.ts', () => {
+    expect(source).toMatch(/import \{ HINTS_ENABLED \} from '\.\.\/flags'/)
+  })
+
+  it('loads a saved Hints on as off, with no hint', () => {
+    const game = roll(roll(firstGame(), 'r0+'), 'c1-')
+    storage({ [ROLL_KEY]: stored(game, true) })
+    const r = createRoll()
+    expect(plain(r.game.value)).toEqual(game)
+    expect(r.hints.value).toBe(false)
+    expect(r.hint.value).toBeNull()
+  })
+
+  it('keeps Hints off: setHints does nothing, writes nothing and sends no event', () => {
+    const umami = { track: vi.fn() }
+    vi.stubGlobal('umami', umami)
+    const { writes } = storage()
+    const r = createRoll()
+    r.setHints(true)
+    expect(r.hints.value).toBe(false)
+    expect(r.hint.value).toBeNull()
+    expect(writes).toEqual([])
+    expect(umami.track).not.toHaveBeenCalled()
+  })
+
+  it('makes no hint on a roll, a scramble or Next, and saves Hints off', () => {
+    const { items } = storage({ [ROLL_KEY]: stored(firstGame(), true) })
+    const r = createRoll()
+    r.roll('r0+')
+    expect(r.hint.value).toBeNull()
+    expect(readSaved(JSON.parse(items[ROLL_KEY]))).toEqual({ game: roll(firstGame(), 'r0+'), hints: false })
+    const before = r.game.value
+    r.next()
+    expect(r.game.value).toBe(before)
   })
 })

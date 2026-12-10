@@ -8,13 +8,17 @@ import source from './useKeys.ts?raw'
 import { createKeys } from './useKeys'
 import { createRoll } from './useRoll'
 
+// Hints are off for now (`HINTS_ENABLED` in src/flags.ts, 2026-12-10); the keys are tested with it on, as N's code stays
+const flags = vi.hoisted(() => ({ HINTS_ENABLED: true }))
+vi.mock('../flags', () => flags)
+
 /*
  * The keyboard on screen, end to end on a real game (`createRoll` over a fake localStorage) and a fake event target,
  * as there is no DOM environment. What each key means is `src/roll/keys.test.ts`; here, what it does.
  * Specs: docs/milestones/02-tadaroll/09-keyboard.md, docs/milestones/03-menu-and-plainer-hints/03-esc-for-the-menu.md.
  */
 
-afterEach(() => { vi.unstubAllGlobals() })
+afterEach(() => { vi.unstubAllGlobals(); flags.HINTS_ENABLED = true })
 
 const plain = (g: Game): Game => ({ at: [...g.at], rot: [...g.rot], hist: [...g.hist], won: g.won })
 const solvedGame = (): Game => roll(newGame(['c1+']), 'c1-')
@@ -159,6 +163,14 @@ describe('the keys', () => {
       press('n')
       expect(player.game.value).toBe(before)
     }
+  })
+
+  it('N does nothing while hints are off for now, even with Hints saved on (2026-12-10)', () => {
+    flags.HINTS_ENABLED = false
+    const { press, player } = setup(firstGame(), true)
+    const before = player.game.value
+    press('n')
+    expect(player.game.value).toBe(before)
   })
 
   it('Enter scrambles once solved, and does nothing before', () => {

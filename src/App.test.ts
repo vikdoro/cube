@@ -18,7 +18,14 @@ import { MENU, NEXT_LABEL, SCRAMBLE, STAGE_NAMES, TITLE } from './text'
 
 const saved = roll(roll(firstGame(), 'r0+'), 'c1+')
 
-afterEach(() => { vi.unstubAllGlobals() })
+// Hints are off for now (`HINTS_ENABLED` in src/flags.ts, 2026-12-10). The hint's code stays, so it is tested with the
+// flag on; "hints off for now" turns it off. The mock outlives `vi.resetModules`, so each render reads it.
+const flags = vi.hoisted(() => ({ HINTS_ENABLED: true }))
+vi.mock('./flags', () => flags)
+/** src/flags.ts as written, not mocked. */
+const flagSource = import.meta.glob<string>('./flags.ts', { query: '?raw', import: 'default', eager: true })['./flags.ts'] ?? ''
+
+afterEach(() => { vi.unstubAllGlobals(); flags.HINTS_ENABLED = true })
 
 /** The markup of the stage, the board and what hangs under it, without the top bar or the menu. */
 const stageOf = (html: string) => html.slice(html.indexOf('class="stage"'), html.indexOf('</main>'))
@@ -250,6 +257,27 @@ describe('the hint on the board (feature 8)', () => {
     expect(appSource).toMatch(/<RollBoard\b[^>]*:arrow="[^"]+"[^>]*:frame="[^"]+"/)
     expect(appSource).toMatch(/<Transition name="fade"><NextButton v-if="hint" @click="next" \/><\/Transition>/)
     expect(appSource).toMatch(/<Transition name="fade"><HintProgress v-if="\w+" :progress="\w+" \/><\/Transition>/)
+  })
+})
+
+/*
+ * Hints are off for now (2026-12-10): one flag turns them off, so no arrow, frame, Next or progress shows, even with
+ * Hints saved on. Spec: docs/milestones/03-menu-and-plainer-hints/02-menu-button-and-menu.md (its 2026-12-10 change).
+ */
+describe('hints off for now (2026-12-10)', () => {
+  const under = (html: string) => html.slice(html.indexOf('class="under"'), html.indexOf('</main>'))
+
+  it('are turned off by one flag, HINTS_ENABLED in src/flags.ts, set to false', () => {
+    expect(flagSource).toMatch(/^export const HINTS_ENABLED = false$/m)
+    expect(flagSource.match(/export /g)).toHaveLength(1)
+  })
+
+  it('show no arrow, frame, Next or progress, even with Hints saved on', async () => {
+    flags.HINTS_ENABLED = false
+    const html = await render(saved, true)
+    expect(stageOf(html)).not.toMatch(/class="guide"|class="quiet"|<button/)
+    expect(html).not.toContain(NEXT_LABEL)
+    expect(under(html)).not.toMatch(/<i\b/)
   })
 })
 
