@@ -125,6 +125,8 @@ describe('the app', () => {
 /*
  * The ? and its sheet are gone (milestone 3, feature 4): the menu in the top bar replaced the help sheet and the bottom
  * sheet it was built on, with its pull down. Spec: docs/milestones/03-menu-and-plainer-hints/04-remove-the-sheet.md.
+ * Since 2026-12-10 the menu is a sheet from the bottom again, with a pull down (GameMenu.vue), so the words "sheet" and
+ * "pull down" are allowed; the old files, `showModal` and `::backdrop` stay gone.
  */
 describe('the sheet', () => {
   const gone = ['./components/HelpSheet.vue', './components/HelpSheet.test.ts',
@@ -142,9 +144,9 @@ describe('the sheet', () => {
     expect(offenders).toEqual([])
   })
 
-  it('is named in no source file, comments included, and nothing pulls down or opens a modal', () => {
+  it('is named in no source file, comments included, and nothing opens a modal', () => {
     const offenders = sources
-      .filter(([, code]) => /HelpSheet|BottomSheet|\bsheets?\b|\bpull(ing)? down\b|showModal|::backdrop/i.test(withoutSpecs(code)))
+      .filter(([, code]) => /HelpSheet|BottomSheet|showModal|::backdrop/i.test(withoutSpecs(code)))
       .map(([path]) => path)
     expect(offenders).toEqual([])
   })
@@ -155,8 +157,8 @@ describe('the sheet', () => {
   })
 
   it('keeps the menu, the goal cube it draws and the switch\'s words', () => {
-    for (const kept of ['./components/TopBar.vue', './components/RollCube.vue']) expect(files, kept).toHaveProperty([kept])
-    expect(files['./components/TopBar.vue']).toMatch(/\bHINTS\b[\s\S]*\bHINTS_NOTE\b/)
+    for (const kept of ['./components/GameMenu.vue', './components/RollCube.vue']) expect(files, kept).toHaveProperty([kept])
+    expect(files['./components/GameMenu.vue']).toMatch(/\bHINTS\b[\s\S]*\bHINTS_NOTE\b/)
   })
 
   it('is no longer named in the code layout of the README or CLAUDE.md', () => {

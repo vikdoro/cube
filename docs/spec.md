@@ -14,7 +14,7 @@ Tadaroll is a small public puzzle game, mobile first: a 2×2 board of cubes, see
 - Saving: the game in progress (where each cube is, its way up, the rolls since the scramble) and the Hints setting, in `localStorage` under `tadaroll`, after each change; a reload carries on. Missing, old (from the first version), broken or impossible data starts fresh; storage that throws leaves the game working, unsaved. The hint is replanned on load.
 - Dark theme only, the system font.
 - Analytics: Umami, cookieless, production builds with `VITE_UMAMI_WEBSITE_ID` only: `solved` (rolls bucket, Hints on), `scramble`, `hints` (on or off) and `visit-end` (rolls and visible time per visit, as buckets); see `docs/analytics.md`.
-- Unit tests: 19 files, 369 tests (`npm test`).
+- Unit tests: 20 files, 378 tests (`npm test`).
 
 ## Next up
 

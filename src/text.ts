@@ -7,8 +7,10 @@ export const BOARD_LABEL = 'Four cubes. Drag a row or column to roll it.'
 export const SCRAMBLE = 'Scramble'
 /** The menu's button while it is closed, and the menu's name. */
 export const MENU = 'Menu'
-/** The menu's button while it is open (the ✕). */
+/** The menu's ✕. */
 export const CLOSE_MENU = 'Close menu'
+/** The menu's heading. */
+export const MENU_TITLE = 'How to play'
 /** The menu's two lines, under the goal cube. */
 export const MENU_LINES: readonly [string, string] = ['Drag a row or column to roll it.', 'Get every cube like this one.']
 /** The Hints switch, and the line under it. */

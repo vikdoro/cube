@@ -71,16 +71,18 @@ describe('the app', () => {
     expect(appSource).toMatch(/\.under\s*\{[^}]*position:\s*absolute[^}]*top:\s*100%/)
   })
 
-  // Measured in milestone 3, feature 5 (docs/milestones/03-menu-and-plainer-hints/05-short-screens-again.md): at
-  // 390×667 the dots and the stage name fit with the tall spacing, so 667 looks like 844; in Safari on an iPhone SE
-  // (390×553) the name is cut off without the tightening, and has 9px under it with the 56px row.
-  it('tightens the space under the board below 640px only, never the board', () => {
+  // Measured in milestone 3, feature 5 (docs/milestones/03-menu-and-plainer-hints/05-short-screens-again.md): in
+  // Safari on an iPhone SE (390×553) the name is cut off without the tightening, and has 9px under it with the 56px
+  // row. Since the handle at the bottom (2026-12-10) the tall spacing puts the name on it at 390×667, so the rule
+  // applies up to 700px again; below about 636px the handle overlaps the name (accepted).
+  it('tightens the space under the board up to 700px, so the stage name clears the handle, never the board', () => {
     expect(appSource).toMatch(/\.stage\s*\{[^}]*padding-bottom:\s*56px/)
     expect(appSource).toMatch(/\.boardwrap :deep\(\.board\)\s*\{\s*width:\s*min\(96%,\s*100cqh\)/)
     expect(appSource).toMatch(/\.under\s*\{[^}]*padding-top:\s*24px/)
     expect(appSource).toMatch(/\.row\s*\{[^}]*min-height:\s*72px/)
-    expect(appSource).not.toContain('700px')
-    const short = appSource.indexOf('@media (max-height: 640px)')
+    expect(appSource).not.toContain('640px')
+    const short = appSource.indexOf('@media (max-height: 700px)')
+    expect(short).toBeGreaterThan(-1)
     expect(short).toBeGreaterThan(appSource.indexOf('@media (prefers-reduced-motion'))
     // the last rule in the style, so it outranks the rules above it
     const block = appSource.slice(short, appSource.indexOf('</style>'))
@@ -88,11 +90,12 @@ describe('the app', () => {
     expect(block).toMatch(/\.row\s*\{\s*min-height:\s*56px;?\s*\}/)
     expect(block.match(/\{/g)).toHaveLength(3)
     expect(block).not.toMatch(/board|stage|cq[hw]/)
-    // the comment right above it says why: Safari's 553px on an iPhone SE, not the 667px device size
+    // the comment right above it says why: the handle at 390×667, and Safari's 553px on an iPhone SE
     const why = appSource.slice(appSource.lastIndexOf('/*', short), short)
     expect(why).toMatch(/553/)
     expect(why).toMatch(/Safari/)
-    expect(why).not.toMatch(/667/)
+    expect(why).toMatch(/667/)
+    expect(why).toMatch(/handle/)
   })
 })
 
@@ -138,31 +141,34 @@ describe('Scramble once solved (feature 6)', () => {
   })
 })
 
+// 2026-12-10: the lines top right and the takeover became the handle at the bottom and a sheet (GameMenu.vue)
 describe('the menu (milestone 3, feature 2)', () => {
-  it('has the two lines in the top bar, after the title: "Menu", not expanded', async () => {
+  it('has no button in the top bar, and the handle after the stage: "Menu", not expanded', async () => {
     const html = await render()
     const bar = html.slice(html.indexOf('<header'), html.indexOf('</header>'))
-    const tag = bar.match(/<\/h1><button[^>]*>/)?.[0] ?? ''
-    expect(tag).toMatch(/class="[^"]*\bburger\b/)
+    expect(bar).not.toMatch(/<button|class="burger"/)
+    const after = html.slice(html.indexOf('</main>'))
+    const tag = after.match(/<button[^>]*class="pull"[^>]*>/)?.[0] ?? ''
     expect(tag).toContain(`aria-label="${MENU}"`)
     expect(tag).toContain('aria-expanded="false"')
-    expect(bar).not.toContain('How to play and hints') // the ?'s label, gone with it
+    expect(html).not.toContain('How to play and hints') // the ?'s label, gone with it
   })
 
-  it('is closed on load, with nothing behind it made inert, and the help sheet is gone', async () => {
+  it('is closed on load, with nothing made inert and no veil or sheet', async () => {
     for (const hints of [false, true]) {
       const html = await render(saved, hints)
-      expect(html).not.toMatch(/class="takeover"|<dialog|\binert\b/)
-      expect(html).not.toContain('How to play') // the help sheet's title
+      expect(html).not.toMatch(/class="takeover"|class="veil"|class="bsheet"|role="dialog"|<dialog|\binert\b/)
+      expect(html).not.toContain('How to play') // the menu's heading shows only while it is open
     }
   })
 
-  it('wires the bar (its button, its menu and the switch) to the game, the stage inert behind the menu', () => {
-    expect(appSource).not.toMatch(/HelpSheet|GameMenu|\bhelp\b/)
+  it('wires the handle, its menu and the switch to the game after the stage, the stage inert behind the menu', () => {
+    expect(appSource).not.toMatch(/HelpSheet|\bhelp\b/)
+    expect(appSource).toMatch(/import GameMenu from '\.\/components\/GameMenu\.vue'/)
     expect(appSource).toMatch(/const menu = ref\(false\)/)
-    expect(appSource).toMatch(/<TopBar :open="menu" :hints="hints" @menu="menu = !menu" @close="menu = false" @hints="setHints" \/>/)
+    expect(appSource).toMatch(/<TopBar \/>/)
     expect(appSource).toMatch(/<main class="stage" :inert="menu">/)
-    expect(appSource).toMatch(/<\/main>\s*<\/div>\s*<\/template>/)
+    expect(appSource).toMatch(/<\/main>\s*<GameMenu :open="menu" :hints="hints" @menu="menu = !menu" @close="menu = false" @hints="setHints" \/>\s*<\/div>\s*<\/template>/)
     expect(appSource).toMatch(/\bsetHints\b[^\n]*= useRoll\(\)|= useRoll\(\)[^\n]*\bsetHints\b/)
   })
 

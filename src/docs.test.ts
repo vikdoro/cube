@@ -265,11 +265,15 @@ describe('milestone 3\'s docs (2026-12-10)', () => {
     for (const stale of [/553/, /(?<!\d)35\s*px/, /\bboxes\b/, /iPhone SE/]) expect(limits, String(stale)).not.toMatch(stale)
   })
 
-  it('README.md: Hints are turned on in the menu, and TopBar is the title, the menu button and the menu', () => {
+  // 2026-12-10: the menu moved from the bar to the handle at the bottom (GameMenu.vue)
+  it('README.md: Hints are turned on in the menu, TopBar is the logo and the title, GameMenu the handle and the menu', () => {
     expect(readmePara('frame')).toMatch(/\(on in the menu\)/)
     const row = readme.split('\n').find(line => line.includes('`src/components/TopBar.vue`')) ?? ''
-    expect(row).toMatch(/menu button/)
-    expect(row).not.toContain('?')
+    expect(row).toMatch(/title/)
+    expect(row).not.toMatch(/menu|\?/i)
+    const menu = readme.split('\n').find(line => line.includes('`src/components/GameMenu.vue`')) ?? ''
+    expect(menu).toMatch(/handle/)
+    expect(menu).toMatch(/menu/)
   })
 
   it('CLAUDE.md lists every component', () => {
