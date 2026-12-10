@@ -288,3 +288,5 @@ Fixture: `localStorage.removeItem('tadaroll')` in the console, reload (Hints off
   edge (bars and a ?) that opens the menu by a tap or a pull up, and the menu is a sheet from the bottom over a veil,
   closed by its ✕, the veil, a pull down and Esc (new `GameMenu.vue`; the bar keeps the logo and the title).
 - 2026-12-10: After comparing six title and cube sizes on a phone, Viktor chose a 24px title and a 32px logo cube.
+- 2026-12-10: "How to play" now reads "Swipe either a row or column to make the cubes roll." and "Goal: get all cubes to look like this one." (simpler words).
+- 2026-12-10: The two lines take the full width of the menu, with the goal cube under them (`.goal` is a column, its text balanced so the first sentence breaks at "to make the cubes roll.").

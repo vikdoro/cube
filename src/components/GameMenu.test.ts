@@ -8,7 +8,7 @@ import { CLOSE_MENU, HINTS, HINTS_NOTE, MENU, MENU_LINES } from '../text'
 /*
  * The handle near the bottom edge and the menu it opens, rendered to a string (there is no DOM test environment): two
  * grey bars with a small ? between them, a tap or a pull up opens the menu, a sheet from the bottom over a veil with
- * a grab bar, "How to play" and its ✕, the goal cube beside the two lines, and the Hints switch. It replaces the two
+ * a grab bar, "How to play" and its ✕, the two lines with the goal cube under them, and the Hints switch. It replaces the two
  * lines top right and the menu that took over the view. Pulls, focus and the timer are read from the source; their
  * feel is checked by eye. Spec: docs/milestones/03-menu-and-plainer-hints/02-menu-button-and-menu.md (2026-12-10).
  *
@@ -150,17 +150,17 @@ describe('the menu', () => {
     expect(body).toMatch(/<\/h2><button[^>]*class="close"[^>]*>✕<\/button><\/div><div class="menubody"/)
   })
 
-  it('shows the goal cube, solved and hidden from a screen reader, beside the two lines', async () => {
+  it('shows the two lines, then the goal cube under them, solved and hidden from a screen reader', async () => {
     const menu = menuOf(await render(true))
     const goal = menu.slice(menu.indexOf('class="goal"'))
     expect(menu).toMatch(/<div class="menubody"[^>]*><div class="goal"/)
-    expect(goal).toMatch(/^class="goal"[^>]*><div[^>]*class="[^"]*\bbox\b/)
-    const cube = goal.slice(0, goal.indexOf('<p'))
+    expect(goal).toMatch(/^class="goal"[^>]*><p[^>]*>[\s\S]*?<\/p><div[^>]*class="[^"]*\bbox\b/)
+    const cube = goal.slice(goal.indexOf('</p>'), goal.indexOf('<button'))
     expect(cube).toMatch(/class="[^"]*\bgoalcube\b/)
     expect(cube).toContain('aria-hidden="true"')
     expect(sidesOf(cube)).toEqual(SIDES.map(s => [s, sideColours(SOLVED)[s]]))
     expect(goal.match(/<p[^>]*>([\s\S]*?)<\/p>/)?.[1].replace(/<br[^>]*>/, '<br>')).toBe(`${MENU_LINES[0]}<br>${MENU_LINES[1]}`)
-    expect(goal).toMatch(/<\/p><\/div><button/)
+    expect(goal).not.toMatch(/<\/p><\/div><button/)
     expect(source).toMatch(/<RollCube\b[^>]*:way="SOLVED"[^>]*class="goalcube"/)
   })
 
@@ -280,12 +280,12 @@ describe('the menu\'s look', () => {
     }
   })
 
-  it('lays out the body: the 52px goal cube beside the muted lines, the switch on a black row', () => {
+  it('lays out the body: the muted lines with the 52px goal cube under them, the switch on a black row', () => {
     expect(rule('.menubody')).toMatch(/display:\s*grid[\s\S]*gap:\s*16px[\s\S]*padding-top:\s*14px/)
-    expect(rule('.goal')).toMatch(/display:\s*flex[\s\S]*gap:\s*12px[\s\S]*align-items:\s*center/)
+    expect(rule('.goal')).toMatch(/display:\s*flex[\s\S]*flex-direction:\s*column[\s\S]*gap:\s*12px[\s\S]*align-items:\s*flex-start/)
     expect(rule('.goalcube')).toMatch(/width:\s*52px[\s\S]*height:\s*52px[\s\S]*flex:\s*none/)
     expect(rule('.goalcube :deep(.u)')).toMatch(/border-radius:\s*8%/)
-    expect(rule('.goal p')).toMatch(/margin:\s*0[\s\S]*color:\s*var\(--muted\)/)
+    expect(rule('.goal p')).toMatch(/margin:\s*0[\s\S]*color:\s*var\(--muted\)[\s\S]*text-wrap:\s*balance/)
     expect(rule('.switchrow')).toMatch(/width:\s*100%[\s\S]*display:\s*flex[\s\S]*padding:\s*12px 14px[\s\S]*border-radius:\s*14px[\s\S]*background:\s*var\(--bg\)/)
     expect(rule('.switch')).toMatch(/width:\s*51px[\s\S]*height:\s*31px[\s\S]*background:\s*var\(--fill-press\)/)
     expect(rule('[aria-checked="true"] .switch')).toMatch(/background:\s*var\(--green\)/)

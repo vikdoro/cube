@@ -143,8 +143,8 @@ onBeforeUnmount(() => { stop(); endLift(); endPull() })
       </div>
       <div class="menubody">
         <div class="goal">
-          <RollCube :way="SOLVED" class="goalcube" aria-hidden="true" />
           <p>{{ MENU_LINES[0] }}<br>{{ MENU_LINES[1] }}</p>
+          <RollCube :way="SOLVED" class="goalcube" aria-hidden="true" />
         </div>
         <button ref="switchrow" type="button" class="switchrow" role="switch" :aria-checked="hints"
           :aria-labelledby="nameId" :aria-describedby="noteId" @click="toggle">
@@ -174,10 +174,10 @@ onBeforeUnmount(() => { stop(); endLift(); endPull() })
 h2 { flex: 1; margin: 0; font-size: 20px; font-weight: 700; }
 .close { appearance: none; border: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--fill); color: var(--muted); font: 600 15px var(--sans); display: grid; place-items: center; padding: 0; cursor: pointer; }
 .menubody { display: grid; gap: 16px; padding-top: 14px; }
-.goal { display: flex; gap: 12px; align-items: center; }
+.goal { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
 .goalcube { width: 52px; height: 52px; flex: none; }
 .goalcube :deep(.u) { border-radius: 8%; }
-.goal p { margin: 0; color: var(--muted); }
+.goal p { margin: 0; color: var(--muted); text-wrap: balance; }
 .switchrow { appearance: none; border: 0; width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--bg); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .switchrow span { flex: 1; display: grid; }
 .switchrow small { color: var(--muted); font-size: 13px; }

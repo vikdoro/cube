@@ -31,7 +31,7 @@ describe('the words', () => {
     const t = text as Record<string, unknown>
     expect(t.MENU).toBe('Menu')
     expect(t.CLOSE_MENU).toBe('Close menu')
-    expect(t.MENU_LINES).toEqual(['Drag a row or column to roll it.', 'Get every cube like this one.'])
+    expect(t.MENU_LINES).toEqual(['Swipe either a row or column to make the cubes roll.', 'Goal: get all cubes to look like this one.'])
   })
 
   it('give the hint on the board its words (feature 8): plain words, no move letters', () => {

@@ -12,7 +12,7 @@ export const CLOSE_MENU = 'Close menu'
 /** The menu's heading. */
 export const MENU_TITLE = 'How to play'
 /** The menu's two lines, under the goal cube. */
-export const MENU_LINES: readonly [string, string] = ['Drag a row or column to roll it.', 'Get every cube like this one.']
+export const MENU_LINES: readonly [string, string] = ['Swipe either a row or column to make the cubes roll.', 'Goal: get all cubes to look like this one.']
 /** The Hints switch, and the line under it. */
 export const HINTS = 'Hints'
 export const HINTS_NOTE = 'Shows each roll, one routine at a time'
