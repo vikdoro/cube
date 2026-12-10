@@ -10,7 +10,8 @@ import log from '../docs/log.md?raw'
 import analyticsDoc from '../docs/analytics.md?raw'
 import scrambleTest from './components/ScrambleButton.test.ts?raw'
 import nextTest from './components/NextButton.test.ts?raw'
-import { HINTS_NOTE, MENU_LINES, STAGE_NAMES } from './text'
+import textSource from './text.ts?raw'
+import { HINTS_NOTE, MENU_LINES, MENU_TITLE, STAGE_NAMES } from './text'
 
 /*
  * The rename finished outside the screen (milestone 2, feature 11): the package is `tadaroll`, the deploy config is
@@ -208,21 +209,30 @@ describe('milestone 3\'s docs (2026-12-10)', () => {
   const feature = (test: (line: string) => boolean) =>
     specSection('Current features').split('\n').find(line => line.startsWith('- ') && test(line)) ?? ''
 
-  it('README.md, CLAUDE.md and docs/spec.md name no ?, help sheet, bottom sheet or box per roll as current', () => {
+  // 2026-12-10: the menu is a sheet from the bottom again, headed "How to play" (GameMenu.vue), so those may be named
+  it('README.md, CLAUDE.md and docs/spec.md name no ?, help sheet or box per roll as current', () => {
     for (const [name, text] of Object.entries(current)) {
-      for (const stale of [/help sheet/i, /bottom sheet/i, /HelpSheet|BottomSheet/, /box(es)? per roll/i, /How to play/]) {
+      for (const stale of [/help sheet/i, /HelpSheet|BottomSheet/, /box(es)? per roll/i]) {
         expect(text, `${name}: ${stale}`).not.toMatch(stale)
       }
     }
     expect(spec).not.toMatch(/thin blue \?/)
   })
 
-  it('docs/spec.md: the top bar holds the title and the menu, as the code has it', () => {
-    const bar = feature(line => line.includes('✕'))
-    expect(bar).toMatch(/^- The top bar/)
-    for (const word of [/"Tadaroll"/, /can't be selected/, /two thin blue lines/, /goal cube/, /a moment later/,
-      /first visit/, /isn't saved/, /focus/, /switch/, /can't be reached/]) expect(bar, String(word)).toMatch(word)
-    for (const text of [MENU_LINES[0], MENU_LINES[1], HINTS_NOTE]) expect(bar, text).toContain(text)
+  // 2026-12-10: the bar is the logo cube and the 24px title; the menu moved to the handle at the bottom (GameMenu.vue)
+  it('docs/spec.md: the top bar is the logo cube and the 24px title, with no menu in it', () => {
+    const bar = feature(line => line.startsWith('- The top bar'))
+    for (const word of [/solved cube/, /logo/, /"Tadaroll"/, /24\s*px/, /can't be selected/]) expect(bar, String(word)).toMatch(word)
+    for (const stale of [/✕/, /thin blue lines/, /menu/i]) expect(bar, String(stale)).not.toMatch(stale)
+    expect(spec).not.toMatch(/two thin blue lines/)
+  })
+
+  it('docs/spec.md: the handle at the bottom opens the menu, a sheet over a veil, as the code has it', () => {
+    const menu = feature(line => line.startsWith('- The menu'))
+    for (const word of [/handle/, /bottom edge/, /\?/, /a tap/, /pull up/, /sheet/, /veil/, /✕/, /pull down/, /Esc/,
+      /goal cube/, /a moment later/, /first visit/, /isn't saved/, /focus/, /switch/, /can't be reached/,
+      /back to the handle/, /reduced motion/]) expect(menu, String(word)).toMatch(word)
+    for (const text of [`"${MENU_TITLE}"`, MENU_LINES[0], MENU_LINES[1], HINTS_NOTE]) expect(menu, text).toContain(text)
   })
 
   it('docs/spec.md: Esc opens and closes the menu, the ? key does nothing, and only Esc acts while it is open', () => {
@@ -243,9 +253,12 @@ describe('milestone 3\'s docs (2026-12-10)', () => {
     expect(hints).not.toMatch(/\bbox/i)
   })
 
-  it('docs/spec.md: the space under the board tightens up to 640px tall, not 700px', () => {
-    expect(feature(line => /640\s*px/.test(line))).toMatch(/under the board/)
-    expect(spec).not.toMatch(/700\s*px/)
+  // 2026-12-10: up to 700px again, so the stage name clears the handle at 390×667 (spec 05's change)
+  it('docs/spec.md: the space under the board tightens up to 700px tall, not 640px', () => {
+    const board = feature(line => /700\s*px/.test(line))
+    expect(board).toMatch(/under the board/)
+    expect(board).toMatch(/handle/)
+    expect(spec).not.toMatch(/640\s*px/)
   })
 
   it('docs/spec.md: Next up has no milestone after 3, keeps the Cloudflare task and adds the unused CSS', () => {
@@ -258,11 +271,16 @@ describe('milestone 3\'s docs (2026-12-10)', () => {
     for (const word of ['`.btn`', '`.chips`', '`.actions`', '`src/style.css`', 'unused']) expect(items[1], word).toContain(word)
   })
 
-  it('docs/spec.md: the short-screen limit is feature 5\'s (under about 535px, 18px at 500px), not Safari\'s 553px', () => {
+  // 2026-12-10: the handle overlaps the progress under about 636px (accepted by Viktor), merged with the 535px cut-off
+  it('docs/spec.md: one short-screen limit: the handle over the progress under about 636px, the name cut off under 535px', () => {
     const limits = specSection('Known bugs and limits')
-    const short = limits.split(/^- /m).find(item => /535\s*px/.test(item)) ?? ''
-    for (const word of [/390×500/, /18\s*px/, /stage name/, /shrink/, /Viktor/]) expect(short, String(word)).toMatch(word)
-    for (const stale of [/553/, /(?<!\d)35\s*px/, /\bboxes\b/, /iPhone SE/]) expect(limits, String(stale)).not.toMatch(stale)
+    const short = limits.split(/^- /m).filter(item => /636\s*px|535\s*px/.test(item))
+    expect(short.length).toBe(1)
+    for (const word of [/636\s*px/, /Hints/, /handle/, /overlaps/, /dots/, /stage name/, /accepted/, /2026-12-10/,
+      /535\s*px/, /390×500/, /18\s*px/, /cut off/, /shrink/, /Viktor/]) expect(short[0], String(word)).toMatch(word)
+    for (const stale of [/553/, /(?<!\d)35\s*px/, /\bboxes\b/, /iPhone SE/, /640\s*px/]) {
+      expect(limits, String(stale)).not.toMatch(stale)
+    }
   })
 
   // 2026-12-10: the menu moved from the bar to the handle at the bottom (GameMenu.vue)
@@ -297,13 +315,51 @@ describe('milestone 3\'s docs (2026-12-10)', () => {
     expect(three).toContain('Features: `docs/milestones/03-menu-and-plainer-hints/README.md`.')
   })
 
-  it('docs/log.md: one line for the whole PR #19, dated 2026-12-10, at the top', () => {
-    const top = log.split('\n').find(line => line.startsWith('- ')) ?? ''
+  it('docs/log.md: one line for the whole PR #19, dated 2026-12-10', () => {
+    const top = log.split('\n').find(line => line.includes('https://github.com/vikdoro/cube/pull/19')) ?? ''   // PR #20 goes above it
     expect(top.startsWith('- 2026-12-10: ')).toBe(true)
     expect(top.endsWith('([PR #19](https://github.com/vikdoro/cube/pull/19))')).toBe(true)
     for (const word of [/planned and built/, /menu/, /sheet/, /Esc/, /dots of one size/, /640\s*px/, /docs/]) {
       expect(top, String(word)).toMatch(word)
     }
     expect(log.split('\n').filter(line => line.includes('/pull/19')).length).toBe(1)
+  })
+})
+
+/*
+ * The docs catch up with the handle and the logo (2026-12-10, after milestone 3): the title is 24px with a small solved
+ * cube before it, the menu opens from a handle near the bottom as a sheet (GameMenu.vue), the tightening is back up to
+ * 700px, and under about 636px the handle overlaps the hint's progress (accepted). The plan gets a dated note, the log
+ * one line for PR #20. Spec: docs/milestones/03-menu-and-plainer-hints/06-docs.md (its 2026-12-10 change).
+ */
+describe('the handle and the logo\'s docs (2026-12-10)', () => {
+  it('docs/plan.md: milestone 3 notes what changed after it, pointing at PR #20, and keeps its history', () => {
+    const three = planSection(3)
+    const note = three.split(/\n\s*\n/).find(p => p.startsWith('Changed after the milestone (2026-12-10')) ?? ''
+    for (const word of [/handle/, /bottom/, /sheet/, /`GameMenu\.vue`/, /logo/, /24\s*px/, /700\s*px/, /636\s*px/]) {
+      expect(note, String(word)).toMatch(word)
+    }
+    expect(note).toContain('[PR #20](https://github.com/vikdoro/cube/pull/20)')
+    expect(three.indexOf(note)).toBeLessThan(three.indexOf('Features: '))
+    expect(three).toMatch(/two thin blue lines top right/)   // the "What the player sees" history stays
+  })
+
+  it('docs/log.md: one line for PR #20, dated 2026-12-10, at the top', () => {
+    const top = log.split('\n').find(line => line.startsWith('- ')) ?? ''
+    expect(top.startsWith('- 2026-12-10: ')).toBe(true)
+    expect(top.endsWith('([PR #20](https://github.com/vikdoro/cube/pull/20))')).toBe(true)
+    for (const word of [/handle/, /sheet/, /logo/, /24\s*px/, /700\s*px/, /636\s*px/, /docs/]) {
+      expect(top, String(word)).toMatch(word)
+    }
+    expect(log.split('\n').filter(line => line.includes('/pull/20')).length).toBe(1)
+  })
+
+  it('src/text.ts: MENU\'s comment names the handle, not a button', () => {
+    const lines = textSource.split('\n')
+    const at = lines.findIndex(line => line.startsWith('export const MENU ='))
+    const doc = lines[at - 1] ?? ''
+    expect(doc).toMatch(/^\/\*\*.*\*\/$/)
+    expect(doc).toMatch(/handle/)
+    expect(doc).not.toMatch(/button/)
   })
 })

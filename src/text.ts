@@ -5,7 +5,7 @@ export const TITLE = 'Tadaroll'
 export const BOARD_LABEL = 'Four cubes. Drag a row or column to roll it.'
 /** The button that deals a new scramble once the board is solved. */
 export const SCRAMBLE = 'Scramble'
-/** The menu's button while it is closed, and the menu's name. */
+/** The handle's name for a screen reader (it opens the menu). */
 export const MENU = 'Menu'
 /** The menu's ✕. */
 export const CLOSE_MENU = 'Close menu'
