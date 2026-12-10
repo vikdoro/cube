@@ -152,7 +152,7 @@ Settled in the build (2026-12-10):
 
 Changed after the milestone (2026-12-10, Viktor, [PR #20](https://github.com/vikdoro/cube/pull/20)): the two lines
 and the menu that took over the view became a handle near the bottom edge (two bars and a ?) that opens the menu as a
-sheet from the bottom (`GameMenu.vue`), and the title became 24px with a small solved cube before it as a logo, both
+sheet from the bottom (`GameMenu.vue`), and the title became 26px with a small solved cube before it as a logo, both
 from the prototype's "Logo cube" variant. The tightening applies up to 700px tall again; under about 636px the handle
 overlaps the hint's progress, an accepted limit in `docs/spec.md`.
 
