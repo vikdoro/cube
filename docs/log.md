@@ -2,6 +2,7 @@
 
 Newest first: date, what changed, link.
 
+- 2026-12-11: A favicon and Apple touch icon, both the solved logo cube ([PR #22](https://github.com/vikdoro/cube/pull/22))
 - 2026-12-10: Hints are off for now behind one flag (`src/flags.ts`): the Hints switch is hidden, a saved "on" is ignored and no hint shows; the goal cube is centred in How to play ([PR #21](https://github.com/vikdoro/cube/pull/21))
 - 2026-12-10: The menu moved to a handle near the bottom edge (two grey bars and a ?) that opens it as a sheet from the bottom, closed by its ✕, the veil, a pull down or Esc; the title is 26px with a small solved cube before it as a logo; "How to play" reads "Swipe either a row or column to make the cubes roll. Goal: get all cubes to look like this one."; short screens are tightened up to 700px again, and under about 636px the handle overlaps the hint's progress (accepted); the docs describe it all ([PR #20](https://github.com/vikdoro/cube/pull/20))
 - 2026-12-10: Milestone 3 planned and built: a two-line menu button whose menu takes over the view replaces the ? and its help sheet, Esc opens and closes the menu (the `?` key is gone), the hint's progress is stage dots of one size with no box per roll, the help sheet and bottom sheet are removed, short screens are tightened only under 640px, and the docs describe it all ([PR #19](https://github.com/vikdoro/cube/pull/19))
