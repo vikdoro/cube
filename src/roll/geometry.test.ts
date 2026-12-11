@@ -14,8 +14,8 @@ describe('where the cubes sit', () => {
     expect([0, 1, 2, 3].map(centre)).toEqual([{ x: 25.5, y: 25.5 }, { x: 74.5, y: 25.5 }, { x: 25.5, y: 74.5 }, { x: 74.5, y: 74.5 }])
   })
 
-  it('draws each cube 47.3% wide, so they never touch and fit inside the board', () => {
-    expect(CUBE_WIDTH).toBe(47.3)
+  it('draws each cube 46% wide, so they never touch and fit inside the board', () => {
+    expect(CUBE_WIDTH).toBe(46)
     expect(CUBE_WIDTH).toBeLessThan(PITCH)
     expect(centre(0).x - CUBE_WIDTH / 2).toBeGreaterThan(0)
     expect(centre(3).x + CUBE_WIDTH / 2).toBeLessThan(100)

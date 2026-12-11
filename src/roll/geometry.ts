@@ -12,7 +12,7 @@ export interface Slide { piece: number; way: string; from: Point; to: Point; ent
 export type Side = 'u' | 'f' | 'n' | 'l' | 'r'
 
 export const PITCH = 49
-export const CUBE_WIDTH = 47.3
+export const CUBE_WIDTH = 46
 export const SIDES: readonly Side[] = ['u', 'f', 'n', 'l', 'r']
 export const COLOUR_NAME: Readonly<Record<Colour, string>> = { W: 'white', Y: 'yellow', B: 'blue', G: 'green', O: 'orange', R: 'red' }
 
